@@ -1,0 +1,5 @@
+# DLW Launcher 官网（GitHub Pages）
+User-agent: *
+Allow: /
+
+Sitemap: https://dlwnb666.github.io/DLW-Launcher/sitemap.xml

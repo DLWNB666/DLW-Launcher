@@ -1,0 +1,10 @@
+# Runtime / user-specific generated files
+app/ui/assets/skin-current.png
+app/ui/assets/avatars/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DLW · Minecraft Launcher</title>
+  <link rel="stylesheet" href="/ui.css">
+</head>
+<body data-mode="light">
+  <div class="bg" id="bg" data-mode="default">
+    <img class="bg-logo" id="bg-logo" src="/assets/dlw-logo.png" alt="">
+    <img class="bg-still" id="bg-still" alt="">
+    <video class="bg-video" id="bg-video" muted loop playsinline preload="auto"></video>
+    <div class="bg-shade"></div>
+  </div>
+
+  <div class="app">
+    <header class="titlebar">
+      <div class="brand">
+        <img src="/assets/dlw-mark.png" alt="" class="brand-mark">
+        <span class="brand-name">DLW</span>
+        <span class="brand-tag">Minecraft Launcher</span>
+      </div>
+      <div class="win-actions">
+        <button class="win-btn" data-win="minimize" title="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+        <button class="win-btn danger" data-win="close" title="关闭"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="rail glass">
+        <nav class="nav" id="nav"></nav>
+        <div class="rail-footer">
+          <div class="rail-version"><span class="dot" id="rail-dot"></span><span id="rail-version">DLW 0.2.0</span></div>
+        </div>
+      </aside>
+
+      <main class="pane" id="pane"></main>
+    </div>
+
+    <footer class="statusbar" id="statusbar"></footer>
+  </div>
+
+  <div id="process-dock"></div>
+  <div id="install-hud" class="install-hud" aria-live="polite"></div>
+  <div id="toasts" class="toasts"></div>
+  <div id="acc-drawer-root"></div>
+  <div id="modal-root"></div>
+
+  <script type="module" src="/ui.js"></script>
+</body>
+</html>

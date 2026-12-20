@@ -1,0 +1,63 @@
+{
+  "version": "0.2.0-beta.1",
+  "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe",
+  "sha256": "afe65bcce1d36a7c1fb4637f992a7e0420470cd6f0b2a884edec06a621e0a0a6",
+  "signature": "",
+
+  "fileName": "DLW-0.2.0-win-x64-Setup-beta.exe",
+  "size": 118834805,
+  "date": "2026-12-20",
+  "channel": "beta",
+  "platform": "Windows x64",
+  "name": "DLW Launcher",
+  "description": "Windows 专用 · 内测版 Minecraft Java 版第三方启动器（尚未申请 Microsoft 白名单，仅供下载参考）",
+  "notes": "0.2.0 内测版（v0.2.0-beta.1）：仅支持 Microsoft 正版账户登录，当前尚未申请 Microsoft 白名单、未配置 Client ID，登录与启动暂不可用，安装包仅供下载参考。已移除内置预设皮肤，仅保留用户自行导入的本地 PNG 皮肤。其余功能：Modrinth 在线资源库、整合包导入（.zip / .mrpack）、16 线程分段下载、自动 Java 下载、服务器直连与状态检测、崩溃分析与启动前体检、存档一键导入、实例快照与导出、3D 皮肤预览。",
+
+  "requires": {
+    "os": "Windows 10 / 11 / Server 2016 及以上，64 位",
+    "arch": "x64（不支持 32 位系统与 ARM64 原生）",
+    "memory": "8 GB 及以上，推荐 16 GB",
+    "disk": "安装包约 113 MB，另需为游戏与 Java 预留 3 GB 以上",
+    "gpu": "支持 OpenGL 3.2 的显卡",
+    "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
+  },
+
+  "changelog": [
+    "内测版：仅支持 Microsoft 正版账户登录；尚未申请 Microsoft 白名单，当前登录与启动暂不可用",
+    "移除内置预设皮肤，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
+    "Modrinth 在线资源库：模组 / 光影 / 材质 / 整合包搜索与一键安装",
+    "整合包导入（.zip / .mrpack）与 16 线程分段下载",
+    "装完自动生效：光影写 iris.properties，材质改 options.txt",
+    "自动 Java 下载（华为云镜像），按 MC 版本自动匹配 Java 8 / 17 / 21",
+    "服务器直连（--server / --port）与服务器状态检测（延迟 / 在线人数 / MOTD）",
+    "崩溃分析与启动前体检：12 条规则匹配崩溃报告",
+    "存档一键检测并导入：扫描官方启动器 / HMCL / PCL / MultiMC 等常见目录",
+    "版本隔离、实例复制 / 重命名 / 删除、实例导出整合包、存档备份与快照",
+    "在线资源按当前 MC 版本与加载器严格过滤，不兼容卡片自动禁用",
+    "推荐模组：性能优化 / 基础体验 / 光影加载器三组一键补装",
+    "新手教程与新手模式四步指引，可随时重看",
+    "分辨率设置、窗口不显示修复、单实例锁、3D 首页皮肤预览"
+  ],
+
+  "releases": [
+    {
+      "version": "0.2.0-beta.1",
+      "date": "2026-12-20",
+      "fileName": "DLW-0.2.0-win-x64-Setup-beta.exe",
+      "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe",
+      "size": 118834805,
+      "sha256": "afe65bcce1d36a7c1fb4637f992a7e0420470cd6f0b2a884edec06a621e0a0a6",
+      "current": true,
+      "changelog": [
+        "内测版：仅支持 Microsoft 正版账户登录；尚未申请 Microsoft 白名单，当前登录与启动暂不可用",
+        "移除内置预设皮肤，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
+        "Modrinth 在线资源库、整合包导入（.zip / .mrpack）与 16 线程分段下载",
+        "自动 Java 下载（华为云镜像），按 MC 版本自动匹配 Java 8 / 17 / 21",
+        "服务器直连与状态检测、崩溃分析与启动前体检",
+        "存档一键导入、版本隔离、实例快照、3D 首页皮肤预览"
+      ]
+    }
+  ],
+
+  "termsUpdated": "2026-12-20"
+}
