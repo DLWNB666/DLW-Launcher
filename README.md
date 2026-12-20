@@ -34,11 +34,7 @@ The MIT license in `LICENSE` applies only to the files published here. See `CRED
 
 ## 内测版下载 / Beta download
 
-- Release 页面：https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.2.0-beta.1
-- 安装包：`DLW-0.2.0-win-x64-Setup-beta.exe`（约 113 MB）
-- SHA-256：`ADA14869D7A21E368E2A264A967D21329A0B4C865CBCC9EEB9DC8CA6C2E2B546`
-
-请从本仓库 Releases 下载并核对 SHA-256。当前为内测版，功能与稳定性仍在持续改进；允许列表审核通过前，请勿将安装包用于正式发布或商业分发。
+**旧测试安装包已下架，当前暂不提供下载。** 等待重新打包并上传新的审核版安装包；新包上传后会同步更新 Release、文件名与 SHA-256 校验值。
 
 ## Features
 

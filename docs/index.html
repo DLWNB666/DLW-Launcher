@@ -494,7 +494,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
   <noscript>
     <div class="noscript-note">
       当前浏览器已禁用 JavaScript，<b>版本信息、系统要求与更新日志无法自动显示</b>。
-      下载按钮仍可正常使用：<code>DLW-0.2.0-win-x64-Setup-beta.exe</code>（Windows x64 内测版安装包）。
+      旧测试安装包已下架，等待重新打包并上传新的审核版安装包；当前暂不提供下载。
       启用 JavaScript 可查看完整信息与新版本提示。
     </div>
   </noscript>
@@ -525,10 +525,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     </div>
 
     <div class="btns">
-      <a class="btn btn-primary" id="downLink" href="https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe" download="DLW-0.2.0-win-x64-Setup-beta.exe">下载内测版安装包</a>
+      <a class="btn btn-primary" id="downLink" aria-disabled="true" style="opacity:.55;pointer-events:none;cursor:not-allowed">安装包暂未开放下载</a>
       <a class="btn btn-ghost" href="#guide">查看新手教程</a>
     </div>
-    <p class="hint-warn" style="margin:10px 0 0">下载按钮直接获取 <b>与 GitHub Release 相同</b> 的安装包（同一文件名、大小与 SHA-256）。当前为允许列表审核内测版，请核对校验值并从官方 Releases 下载。</p>
+    <p class="hint-warn" style="margin:10px 0 0"><b>旧测试安装包已下架</b>，等待重新打包并上传新的审核版安装包；当前暂不提供下载，新包上传后会同步更新校验值。</p>
 
     <div class="meta" id="metaText">正在读取版本信息…</div>
 
@@ -547,7 +547,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <div class="info-row"><span>发布日期</span><b id="dateText">—</b></div>
         <div class="info-row"><span>运行平台</span><b id="platformText">Windows x64</b></div>
         <div class="info-row"><span>Game Service API 允许列表</span><b>审核版本（allowlist review build）</b></div>
-        <div class="info-row" style="border:none;padding-bottom:0"><span>状态</span><b class="ver-badge beta"><i></i>内测版</b></div>
+        <div class="info-row" style="border:none;padding-bottom:0"><span>状态</span><b class="ver-badge beta"><i></i><span id="statusText">已下架</span></b></div>
       </div>
 
       <div class="card info-card">
@@ -588,7 +588,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     </div>
     <div class="hint-warn" style="margin:-12px 0 18px">注：以下流程适用于完成 Minecraft: Java Edition Game Service API 允许列表审核并配置自有 Azure Client ID 的构建。</div>
     <div class="steps">
-      <div class="card step" data-n="1"><span class="no">1</span><div><strong>安装</strong>运行安装包 <code>DLW-0.2.0-win-x64-Setup-beta.exe</code>，按提示安装到纯英文路径，不要只单独拖出 DLW.exe 运行。</div></div>
+      <div class="card step" data-n="1"><span class="no">1</span><div><strong>安装</strong>运行新审核版安装包（上传后在本页下载），按提示安装到纯英文路径，不要只单独拖出 DLW.exe 运行。</div></div>
       <div class="card step" data-n="2"><span class="no">2</span><div><strong>基础设置</strong>设置游戏目录、分配内存（推荐 4G 以上，别拉满）。</div></div>
       <div class="card step" data-n="3"><span class="no">3</span><div><strong>账户</strong>仅支持 Microsoft 正版账户登录；不提供离线账户，登录在微软官方页面完成。</div></div>
       <div class="card step" data-n="4"><span class="no">4</span><div><strong>版本</strong>选游戏版本再装加载器（Fabric 轻量，Forge 适合整合包）。</div></div>
@@ -702,7 +702,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     <div class="faq">
       <div class="faq-item open">
         <div class="faq-q" id="fq1" role="button" tabindex="0" aria-expanded="true" aria-controls="fa1">运行安装包没反应？</div>
-        <div class="faq-a" id="fa1" role="region" aria-labelledby="fq1">请确认下载的是完整安装包 <b>DLW-0.2.0-win-x64-Setup-beta.exe</b>（约 113 MB），并核对 SHA256。内测版是未签名的个人程序，如被系统或杀毒软件拦截，请先确认来源可信再添加信任；安装目录建议使用纯英文路径。</div>
+        <div class="faq-a" id="fa1" role="region" aria-labelledby="fq1">请等待本页重新开放下载后，确认下载的是完整的新审核版安装包，并核对页面标注的 SHA256。内测版是未签名的个人程序，如被系统或杀毒软件拦截，请先确认来源可信再添加信任；安装目录建议使用纯英文路径。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq2" role="button" tabindex="0" aria-expanded="false" aria-controls="fa2">提示缺少 Java？</div>
@@ -988,8 +988,12 @@ function renderReleases(releases) {
       head.appendChild(sz);
     }
     if (rel.current) {
-      var tag = document.createElement('span'); tag.className = 'rel-tag'; tag.textContent = '当前版本';
+      var tag = document.createElement('span'); tag.className = 'rel-tag';
+      tag.textContent = (rel.localPath || rel.url) ? '当前版本' : '已下架';
       head.appendChild(tag);
+    } else if (!(rel.localPath || rel.url) && rel.withdrawn) {
+      var tagW = document.createElement('span'); tagW.className = 'rel-tag'; tagW.textContent = '已下架';
+      head.appendChild(tagW);
     }
     if (rel.localPath || rel.url) {
       var dl = document.createElement('a');
@@ -1072,28 +1076,45 @@ $('bannerClose').addEventListener('click', function () {
 function renderData(data, isPreview) {
   var version = data.version || '未知';
 
-  $('verText').textContent = version + (isPreview ? ' · 预览模式' : '');
+  var available = data.available !== false && !!(data.localPath || data.url);
+  $('verText').textContent = version + (available ? '' : ' · 已下架') + (isPreview ? ' · 预览模式' : '');
   if (data.date) $('dateText').textContent = data.date;
   $('platformText').textContent = data.platform || 'Windows x64';
+  if ($('statusText')) $('statusText').textContent = available ? '内测版' : '已下架';
 
-  // 下载链接：优先用相对路径（子目录托管也能用），其次用清单里的绝对地址
   var link = $('downLink');
   var path = data.localPath || data.url;
-  if (path) {
+  if (available) {
+    link.textContent = '下载内测版安装包';
     link.href = path;
+    link.removeAttribute('aria-disabled');
+    link.style.opacity = '';
+    link.style.pointerEvents = '';
+    link.style.cursor = '';
     if (data.fileName) link.setAttribute('download', data.fileName);
     checkDownload(path, link);
+  } else {
+    link.removeAttribute('href');
+    link.removeAttribute('download');
+    link.textContent = '安装包暂未开放下载';
+    link.setAttribute('aria-disabled', 'true');
+    link.style.opacity = '.55';
+    link.style.pointerEvents = 'none';
+    link.style.cursor = 'not-allowed';
   }
 
-  var size = data.size ? fmtSize(data.size) : '大小未知';
-  $('metaText').textContent = (data.fileName || '安装包') + ' · ' + size + (data.date ? ' · ' + data.date : '');
+  var size = data.size ? fmtSize(data.size) : '暂未提供';
+  $('metaText').textContent = available
+    ? ((data.fileName || '安装包') + ' · ' + size + (data.date ? ' · ' + data.date : ''))
+    : '旧测试安装包已下架，等待新安装包上传';
+  $('metaText').classList.remove('warn');
   $('sizeText').textContent = size;
 
   var sha = String(data.sha256 || '').trim();
-  $('shaText').textContent = sha || '未配置 SHA256';
+  $('shaText').textContent = isHex64(sha) && available ? sha : '新包上传后更新';
   var copySha = $('copySha');
-  copySha.disabled = !isHex64(sha);
-  copySha.onclick = function () { copyText(sha, copySha); };
+  copySha.disabled = !(isHex64(sha) && available);
+  copySha.onclick = function () { if (isHex64(sha) && available) copyText(sha, copySha); };
 
   renderChangelog(Array.isArray(data.changelog) ? data.changelog : (data.changelog ? [data.changelog] : []));
   renderRequires(data.requires);
@@ -1106,10 +1127,7 @@ function renderData(data, isPreview) {
 /* ================= 读取 latest.json，失败回落预览数据 ================= */
 var PREVIEW_DATA = {
   version: "0.2.0-beta.1",
-  fileName: "DLW-0.2.0-win-x64-Setup-beta.exe",
-  url: "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe",
-  size: 118861002,
-  sha256: "ada14869d7a21e368e2a264a967d21329a0b4c865cbcc9eeb9dc8ca6c2e2b546",
+  available: false,
   date: "2026-12-20",
   changelog: [
     "内测版：仅支持 Microsoft 正版账户登录，不提供离线账户；登录使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务",
@@ -1131,18 +1149,9 @@ var PREVIEW_DATA = {
     {
       version: "0.2.0-beta.1",
       date: "2026-12-20",
-      fileName: "DLW-0.2.0-win-x64-Setup-beta.exe",
-      url: "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe",
-      size: 118861002,
-      sha256: "ada14869d7a21e368e2a264a967d21329a0b4c865cbcc9eeb9dc8ca6c2e2b546",
-      current: true,
+      withdrawn: true,
       changelog: [
-        "内测版：仅支持 Microsoft 正版账户登录，不提供离线账户；登录使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务",
-        "不内置预设皮肤素材，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
-        "Modrinth 在线资源库、整合包导入（.zip / .mrpack）与 16 线程分段下载",
-        "自动 Java 下载（Adoptium 官方 API，SHA-256 校验），按 MC 版本自动匹配 Java 8 / 17 / 21",
-        "服务器直连与状态检测、崩溃分析与启动前体检",
-        "存档一键导入、版本隔离、实例快照、3D 首页皮肤预览"
+        "旧测试安装包已下架，等待重新打包并上传新的审核版安装包"
       ]
     }
   ],
@@ -1150,7 +1159,7 @@ var PREVIEW_DATA = {
     os: "Windows 10 / 11 / Server 2016 及以上，64 位",
     arch: "x64",
     memory: "8 GB 及以上，推荐 16 GB",
-    disk: "安装包约 113 MB，另需为游戏与 Java 预留 3 GB 以上",
+    disk: "安装包大小将在新包上传后更新，另需为游戏与 Java 预留 3 GB 以上",
     gpu: "支持 OpenGL 3.2 的显卡",
     network: "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   }

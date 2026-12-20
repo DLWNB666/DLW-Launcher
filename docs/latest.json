@@ -1,20 +1,16 @@
 {
   "version": "0.2.0-beta.1",
-  "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe",
-  "sha256": "ada14869d7a21e368e2a264a967d21329a0b4c865cbcc9eeb9dc8ca6c2e2b546",
-  "fileName": "DLW-0.2.0-win-x64-Setup-beta.exe",
-  "size": 118861002,
   "date": "2026-12-20",
   "channel": "beta",
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "description": "DLW Launcher · Windows 内测版 Minecraft Java 版第三方启动器（非官方项目，与 Mojang 或 Microsoft 无关联）",
-  "notes": "0.2.0 内测版（v0.2.0-beta.1）：仅支持 Microsoft 正版账户登录，不提供离线账户，登录使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务。不内置预设皮肤素材，仅保留用户自行导入的本地 PNG 皮肤。其余功能：Modrinth 在线资源库、整合包导入（.zip / .mrpack）、16 线程分段下载、自动 Java 下载（Adoptium 官方 API，SHA-256 校验）、服务器直连与状态检测、崩溃分析与启动前体检、存档一键导入、实例快照与导出、3D 皮肤预览。",
+  "notes": "旧测试安装包已下架，等待重新打包并上传新的审核版安装包；当前暂不提供下载。新包上传后会更新版本号、文件名与 SHA-256 校验值。",
   "requires": {
     "os": "Windows 10 / 11 / Server 2016 及以上，64 位",
     "arch": "x64（不支持 32 位系统与 ARM64 原生）",
     "memory": "8 GB 及以上，推荐 16 GB",
-    "disk": "安装包约 113 MB，另需为游戏与 Java 预留 3 GB 以上",
+    "disk": "安装包大小将在新包上传后更新，另需为游戏与 Java 预留 3 GB 以上",
     "gpu": "支持 OpenGL 3.2 的显卡",
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
@@ -38,20 +34,13 @@
     {
       "version": "0.2.0-beta.1",
       "date": "2026-12-20",
-      "fileName": "DLW-0.2.0-win-x64-Setup-beta.exe",
-      "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe",
-      "size": 118861002,
-      "sha256": "ada14869d7a21e368e2a264a967d21329a0b4c865cbcc9eeb9dc8ca6c2e2b546",
-      "current": true,
+      "current": false,
       "changelog": [
-        "内测版：仅支持 Microsoft 正版账户登录，不提供离线账户；登录使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务",
-        "不内置预设皮肤素材，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
-        "Modrinth 在线资源库、整合包导入（.zip / .mrpack）与 16 线程分段下载",
-        "自动 Java 下载（Adoptium 官方 API，SHA-256 校验），按 MC 版本自动匹配 Java 8 / 17 / 21",
-        "服务器直连与状态检测、崩溃分析与启动前体检",
-        "存档一键导入、版本隔离、实例快照、3D 首页皮肤预览"
-      ]
+        "旧测试安装包已下架，等待重新打包并上传新的审核版安装包"
+      ],
+      "withdrawn": true
     }
   ],
-  "termsUpdated": "2026-12-20"
+  "termsUpdated": "2026-12-20",
+  "available": false
 }
