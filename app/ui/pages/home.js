@@ -56,7 +56,7 @@ function pageHome() {
     return Math.max(Number(p.usedAt) || 0, Number(p.addedAt) || 0, 0)
   }
   const presetRecent = [...presetList].sort((a, b) => recentScore(b) - recentScore(a))
-  // 首页固定展示 6 个头像；进入全部预设皮肤的入口只保留卡片底部那个「更多皮肤」按钮
+  // 首页固定展示 6 个头像；进入全部本地皮肤的入口只保留卡片底部那个「更多皮肤」按钮
   const presetShown = presetRecent.slice(0, 6)
   const verRowHtml = (x) => {
     const isCur = x.id === st.selectedVersion
@@ -185,9 +185,9 @@ function pageHome() {
           <div class="hm-res-spec"><span>游戏盘</span><b id="res-root">正在读取…</b></div>
         </div>
       </section>
-      <section class="glass card hm-preset-card" id="home-presets" aria-label="预设皮肤">
+      <section class="glass card hm-preset-card" id="home-presets" aria-label="本地皮肤">
         <div class="hm-res-head">
-          <div class="card-title hm-res-title">预设皮肤</div>
+          <div class="card-title hm-res-title">本地皮肤</div>
           <span class="hm-ps-count">${presetList.length} 个</span>
         </div>
         <div class="hm-ps-grid">${presetTiles}</div>

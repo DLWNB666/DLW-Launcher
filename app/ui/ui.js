@@ -41,11 +41,11 @@ const S = {
   installCancelSent: false, // 已发出取消，等内核收尾
   lastInstall: null,     // 上一次安装，用于失败后重试
   skinOpen: false,       // 首页「更换皮肤」弹窗
-  presetOpen: false,     // 首页「预设皮肤」弹窗
+  presetOpen: false,     // 首页「本地皮肤」弹窗
   presetCompat: null,    // 场景预设当前版本兼容项缓存 { key, incompatible: string[] }
   presetCompatLoading: '', // 正在检查场景兼容性的 key
-  presetSel: '',         // 预设皮肤弹窗当前选中的预设 id
-  presetView: null,      // 预设皮肤 3D 预览记住的视角
+  presetSel: '',         // 本地皮肤弹窗当前选中的皮肤 id
+  presetView: null,      // 本地皮肤 3D 预览记住的视角
   javaListOpen: false,   // 设置页「本机 Java」列表默认折叠
   javaDeckOpen: false,   // 设置页 Java 运行时叠卡默认收起，点卡片展开
   setAdvancedOpen: false, // 设置页「高级设置」折叠区
@@ -1170,7 +1170,7 @@ function currentAccount() {
   const st = S.st
   return st.accounts.find((a) => a.id === st.selectedAccountId) ?? st.accounts[0]
 }
-/** 账户头像：所有账户默认皮肤头部渲染图；微软正版账户可切换为自定义头像，离线账户只有皮肤头像 */
+/** 账户头像：所有账户默认皮肤头部渲染图；微软正版账户可切换为自定义头像 */
 const skinFaceCache = new Map()
 function paintSkinFaces(src, dataUrl) {
   document.querySelectorAll('.skin-pic').forEach((el) => {
@@ -1953,7 +1953,7 @@ function skinModalHtml() {
   </div>`
 }
 
-/* ---------------- 预设皮肤：首页卡片 + 弹窗 3D 预览 + 可拖动滑块 ---------------- */
+/* ---------------- 本地皮肤：首页卡片 + 弹窗 3D 预览 + 可拖动滑块 ---------------- */
 let psPreview = null
 let psPreviewUrl = ''
 let psScrollCleanup = null
@@ -2002,11 +2002,11 @@ function presetModalHtml() {
     : `<div class="ps-stage ps-stage-empty"><div class="ps-empty-right">添加本地 PNG 后，可在这里 3D 预览。</div></div>
           <div class="ps-info"><div class="hint">仅添加你确认有权使用的皮肤文件；启动器不内置第三方皮肤。</div></div>`
   return `<div class="modal-mask preset-mask">
-    <div class="modal preset-modal" role="dialog" aria-modal="true" aria-label="预设皮肤">
+    <div class="modal preset-modal" role="dialog" aria-modal="true" aria-label="本地皮肤">
       <div class="pending-head ps-head">
         <div class="grow">
           <div class="ps-title-row">
-            <h3>预设皮肤</h3>
+            <h3>本地皮肤</h3>
             <button class="ps-export-btn" id="ps-export" type="button" title="把当前正在使用的皮肤 PNG 导出到桌面">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
               <span id="ps-export-txt">导出当前皮肤到桌面</span>
@@ -2235,7 +2235,7 @@ function deletePresetSkinFlow(id) {
   if (!p) return
   modal({
     title: '删除自定义皮肤',
-    desc: `确定从预设皮肤里删除「${esc(p.name)}」吗？删除后可以重新添加，不会影响当前已经使用的皮肤。`,
+    desc: `确定从本地皮肤里删除「${esc(p.name)}」吗？删除后可以重新添加，不会影响当前已经使用的皮肤。`,
     confirmText: '删除',
     cancelText: '取消',
     danger: true,
@@ -4685,7 +4685,7 @@ function bind() {
       if (r.added && ids.length) S.presetSel = ids[ids.length - 1]
       render()
       if (r.failed) toast(r.added ? `已添加 ${r.added} 个，${r.failed} 个失败：${r.error}` : `添加失败：${r.error}`, r.added ? 'ok' : 'err')
-      else if (r.added) toast(`已添加 ${r.added} 个预设皮肤`, 'ok')
+      else if (r.added) toast(`已添加 ${r.added} 个本地皮肤`, 'ok')
       requestAnimationFrame(() => {
         const hit = [...document.querySelectorAll('.ps-item')].find((el) => el.dataset.psId === S.presetSel)
         hit?.scrollIntoView({ block: 'nearest' })

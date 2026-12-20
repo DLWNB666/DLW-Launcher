@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#eceef2">
 
-<title>DLW Launcher · Minecraft Java 版第三方启动器（Windows x64 内测版）</title>
-<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。当前为内测版，尚未申请 Minecraft: Java Edition Game Service API 允许列表（allowlist），微软登录与启动暂不可用，安装包仅供下载参考；GitHub 仅公开 UI 与操作映射源码，其余核心源码暂未开源。">
+<title>DLW Launcher · 非官方 Minecraft Java 版第三方启动器（Windows x64 内测版）</title>
+<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。DLW Launcher 是非官方项目，与 Mojang 或 Microsoft 无隶属、合作或背书关系；GitHub 公开 UI 与操作映射源码，其余核心源码暂未开源。">
 <meta name="keywords" content="Minecraft 启动器,Minecraft Java版,DLW Launcher,Windows,Electron,Modrinth,微软正版登录,Fabric,Forge,内测版">
 <meta name="author" content="DLWNB666">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -22,16 +22,16 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="DLW Launcher">
-<meta property="og:title" content="DLW Launcher · Minecraft Java 版第三方启动器（内测版）">
-<meta property="og:description" content="Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。当前内测版尚未申请 Minecraft: Java Edition Game Service API 允许列表（allowlist），安装包仅供下载参考。">
+<meta property="og:title" content="DLW Launcher · 非官方 Minecraft Java 版第三方启动器（内测版）">
+<meta property="og:description" content="Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
 <meta property="og:image" content="https://dlwnb666.github.io/DLW-Launcher/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="DLW Launcher — Windows 专用 Minecraft Java 版第三方启动器（内测版）">
 <meta property="og:url" content="https://dlwnb666.github.io/DLW-Launcher/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="DLW Launcher · Minecraft Java 版第三方启动器（内测版）">
-<meta name="twitter:description" content="Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。当前内测版尚未申请 Minecraft: Java Edition Game Service API 允许列表（allowlist），安装包仅供下载参考。">
+<meta name="twitter:title" content="DLW Launcher · 非官方 Minecraft Java 版第三方启动器（内测版）">
+<meta name="twitter:description" content="Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
 <meta name="twitter:image" content="https://dlwnb666.github.io/DLW-Launcher/og-image.jpg">
 
 <!--
@@ -494,7 +494,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
   <noscript>
     <div class="noscript-note">
       当前浏览器已禁用 JavaScript，<b>版本信息、系统要求与更新日志无法自动显示</b>。
-      下载按钮仍可正常使用：<code>DLW-0.2.0-win-x64-Setup-beta.exe</code>（Windows x64，内测版安装包；尚未申请 Minecraft: Java Edition Game Service API 允许列表，仅供下载参考）。
+      下载按钮仍可正常使用：<code>DLW-0.2.0-win-x64-Setup-beta.exe</code>（Windows x64 内测版安装包）。
       启用 JavaScript 可查看完整信息与新版本提示。
     </div>
   </noscript>
@@ -511,8 +511,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     <p class="tag">面向 <em>Minecraft Java 版</em> 的免费、非商业 Windows 第三方启动器 —— <em>Modrinth</em> 资源库、整合包导入、自动 Java、微软正版账户、服务器直连，一个启动器全包。</p>
 
     <div class="beta-alert" role="note">
-      <b>内测版 · 尚未申请 Minecraft: Java Edition Game Service API 允许列表（allowlist）</b>
-      <span>当前版本（v0.2.0-beta.1）尚未申请上述允许列表，且未配置 Microsoft Client ID，微软登录暂不可用，无法登录正版账户，也无法启动游戏。当前安装包<strong>仅供下载参考</strong>，请勿当作正式可用版本，也不要用于正式游戏流程；安装后仅可查看界面。</span>
+      <b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b>
+      <span>DLW Launcher 是免费、非商业的第三方启动器，与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系。当前为内测版（v0.2.0-beta.1）；Microsoft 登录通过官方 OAuth 设备码流程完成，需在构建时配置本应用自有的 Azure Application Client ID，并完成 Minecraft: Java Edition Game Service API 允许列表（allowlist）审核。</span>
     </div>
 
     <div class="chips">
@@ -528,7 +528,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <a class="btn btn-primary" id="downLink" href="https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-beta.1/DLW-0.2.0-win-x64-Setup-beta.exe" download="DLW-0.2.0-win-x64-Setup-beta.exe">下载内测版安装包</a>
       <a class="btn btn-ghost" href="#guide">查看新手教程</a>
     </div>
-    <p class="hint-warn" style="margin:10px 0 0">下载按钮直接获取 <b>与 GitHub Release 相同</b> 的安装包（同一文件名、大小与 SHA-256）。当前内测版<strong>无法启动游戏</strong>，安装后仅可观看界面与作参考。</p>
+    <p class="hint-warn" style="margin:10px 0 0">下载按钮直接获取 <b>与 GitHub Release 相同</b> 的安装包（同一文件名、大小与 SHA-256）。当前为允许列表审核内测版，请核对校验值并从官方 Releases 下载。</p>
 
     <div class="meta" id="metaText">正在读取版本信息…</div>
 
@@ -546,7 +546,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <div class="info-row"><span>安装包大小</span><b id="sizeText">—</b></div>
         <div class="info-row"><span>发布日期</span><b id="dateText">—</b></div>
         <div class="info-row"><span>运行平台</span><b id="platformText">Windows x64</b></div>
-        <div class="info-row"><span>Game Service API 允许列表</span><b>尚未申请</b></div>
+        <div class="info-row"><span>Game Service API 允许列表</span><b>审核版本（allowlist review build）</b></div>
         <div class="info-row" style="border:none;padding-bottom:0"><span>状态</span><b class="ver-badge beta"><i></i>内测版</b></div>
       </div>
 
@@ -563,7 +563,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
       <div class="card info-card">
         <h3>更新清单（latest.json）</h3>
-        <p class="hint-ok" style="margin-top:0">内测阶段该清单仅用于展示版本号、安装包信息与 SHA256 校验值；自动更新替换功能暂未开放，请以 GitHub Releases 下载为准。</p>
+        <p class="hint-ok" style="margin-top:0">该清单用于展示版本号、安装包信息与 SHA-256 校验值；启动器内自动更新会校验 SHA-256，并仅接受本项目 GitHub Releases 的更新包地址。</p>
         <div class="info-row"><span>清单地址</span><b id="manifestUrl" style="font-size:12px">—</b></div>
         <button class="mini-btn" id="copyManifest">复制清单地址</button>
         <div id="manifestWarn"></div>
@@ -573,7 +573,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <h3>联系我们</h3>
         <div class="info-row"><span>建言献策</span><b><a href="mailto:dlwlaunchernb@qq.com">dlwlaunchernb@qq.com</a></b></div>
         <div class="info-row"><span>反馈方式</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/issues" target="_blank" rel="noopener">GitHub Issues</a></b></div>
-        <div class="info-row" style="border:none;padding-bottom:0"><span>公开源码</span><b><a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">GitHub · UI + 操作映射（MIT）</a></b></div>
+        <div class="info-row"><span>公开源码</span><b><a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">GitHub · UI + 操作映射（MIT）</a></b></div>
+        <div class="info-row"><span>隐私政策</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md</a></b></div>
+        <div class="info-row" style="border:none;padding-bottom:0"><span>安全策略</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a></b></div>
       </div>
     </aside>
 
@@ -584,11 +586,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <h2>六步进游戏</h2>
       <p>照着做一遍就能进游戏，卡住先看下面的常见问题。</p>
     </div>
-    <div class="hint-warn" style="margin:-12px 0 18px">注：以下流程适用于 Minecraft: Java Edition Game Service API 允许列表审核通过后的正式版本；当前内测版尚未申请该允许列表，暂无法登录和启动。</div>
+    <div class="hint-warn" style="margin:-12px 0 18px">注：以下流程适用于完成 Minecraft: Java Edition Game Service API 允许列表审核并配置自有 Azure Client ID 的构建。</div>
     <div class="steps">
       <div class="card step" data-n="1"><span class="no">1</span><div><strong>安装</strong>运行安装包 <code>DLW-0.2.0-win-x64-Setup-beta.exe</code>，按提示安装到纯英文路径，不要只单独拖出 DLW.exe 运行。</div></div>
       <div class="card step" data-n="2"><span class="no">2</span><div><strong>基础设置</strong>设置游戏目录、分配内存（推荐 4G 以上，别拉满）。</div></div>
-      <div class="card step" data-n="3"><span class="no">3</span><div><strong>账户</strong>当前仅支持微软正版账户登录（内测版尚未配置 Client ID，暂时无法登录）；不再提供离线账户。</div></div>
+      <div class="card step" data-n="3"><span class="no">3</span><div><strong>账户</strong>仅支持 Microsoft 正版账户登录；不提供离线账户，登录在微软官方页面完成。</div></div>
       <div class="card step" data-n="4"><span class="no">4</span><div><strong>版本</strong>选游戏版本再装加载器（Fabric 轻量，Forge 适合整合包）。</div></div>
       <div class="card step" data-n="5"><span class="no">5</span><div><strong>Mod</strong>在资源面板装模组、光影、资源包，装完自动生效。</div></div>
       <div class="card step" data-n="6"><span class="no">6</span><div><strong>启动</strong>确认配置无误，点击开始游戏，首次启动编译着色器会慢。</div></div>
@@ -601,13 +603,13 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <h2>装之前，先看看长什么样</h2>
       <p>真实界面截图，来自当前内测版构建（v0.2.0）。截图中的演示账户、服务器与版本为示例数据。</p>
     </div>
-    <div class="hint-warn" style="margin:-10px 0 18px">素材说明：截图中的“鸡骑士”皮肤下载自 <a href="https://littleskin.cn/skinlib" target="_blank" rel="noopener">LittleSkin 皮肤库（littleskin.cn/skinlib）</a>，仅作界面演示，版权归原作者所有；启动器不内置任何预设皮肤。</div>
+    <div class="hint-warn" style="margin:-10px 0 18px">素材说明：截图中的“鸡骑士”皮肤下载自 <a href="https://littleskin.cn/skinlib" target="_blank" rel="noopener">LittleSkin 皮肤库（littleskin.cn/skinlib）</a>，仅作界面演示，版权归原作者所有；启动器不内置任何预设皮肤素材，用户自行导入的本地皮肤仅保存在本机。</div>
     <div class="shots">
       <figure class="card shot">
         <div class="shot-img">
           <img src="shot-home.png" alt="DLW Launcher 首页与 3D 皮肤预览" loading="lazy">
         </div>
-        <figcaption><b>首页</b>账户与 3D 皮肤（演示用“鸡骑士”皮肤来自 LittleSkin 皮肤库）、已安装版本、最近联机一屏可见；不内置预设皮肤。</figcaption>
+        <figcaption><b>首页</b>账户与 3D 皮肤（演示用“鸡骑士”皮肤来自 LittleSkin 皮肤库）、已安装版本、最近联机一屏可见；不内置预设皮肤素材。</figcaption>
       </figure>
 
       <figure class="card shot">
@@ -712,7 +714,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq4" role="button" tabindex="0" aria-expanded="false" aria-controls="fa4">点启动没反应？</div>
-        <div class="faq-a" id="fa4" role="region" aria-labelledby="fq4">当前内测版尚未申请 Minecraft: Java Edition Game Service API 允许列表，无法登录正版账户，也无法启动游戏。该允许列表审核通过后的版本如果点启动没反应，请检查内存分配、目录权限与日志；常见原因是路径带中文或同时开了两个实例。</div>
+        <div class="faq-a" id="fa4" role="region" aria-labelledby="fq4">请先确认已使用 Microsoft 正版账户登录，且 Java 版本与所选游戏版本匹配；再检查内存分配、目录权限与日志。常见原因包括安装路径带中文、同时开了两个实例，或未安装对应版本的 Java。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq5" role="button" tabindex="0" aria-expanded="false" aria-controls="fa5">Mod 不生效？</div>
@@ -723,8 +725,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <div class="faq-a" id="fa6" role="region" aria-labelledby="fq6">降低渲染距离和画质预设，关掉光影，并确认笔记本走的是独显而不是核显。</div>
       </div>
       <div class="faq-item">
-        <div class="faq-q" id="fq7" role="button" tabindex="0" aria-expanded="false" aria-controls="fa7">为什么现在登录不了，也启动不了游戏？</div>
-        <div class="faq-a" id="fa7" role="region" aria-labelledby="fq7">当前内测版仅支持 Microsoft 正版账户登录，但尚未申请 Minecraft: Java Edition Game Service API 允许列表，也未配置自有 Client ID，因此登录不可用，也无法进入游戏。当前安装包仅供下载体验界面与参考；另外，为符合 Microsoft 正版登录要求，当前版本已移除离线账户入口。</div>
+        <div class="faq-q" id="fq7" role="button" tabindex="0" aria-expanded="false" aria-controls="fa7">支持哪些账户？为什么没有离线登录？</div>
+        <div class="faq-a" id="fa7" role="region" aria-labelledby="fq7">DLW Launcher 仅支持 Microsoft 正版账户登录：在微软官方页面完成 OAuth 设备码流程后，启动器会通过 Xbox Live / XSTS 验证，并检查该账户是否拥有 Minecraft: Java Edition，之后才允许启动游戏。启动器不提供离线账户入口，不索取 Microsoft 密码，也不会绕过正版验证。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq8" role="button" tabindex="0" aria-expanded="false" aria-controls="fa8">旧存档怎么迁移？</div>
@@ -762,12 +764,13 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     <div class="card terms">
       <div class="clause">
         <h4>1. 非官方声明</h4>
-        <p>DLW Launcher 是个人开发的非官方 Minecraft 启动器，与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系。Minecraft 名称、商标、游戏内容及相关素材归 Mojang Synergies AB 所有。</p>
+        <p><b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b></p>
+        <p>DLW Launcher 是个人开发的免费、非商业第三方启动器，与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系。Minecraft 名称、商标、游戏内容及相关素材归 Mojang Synergies AB 所有。</p>
       </div>
 
       <div class="clause">
         <h4>2. 软件性质与资源来源</h4>
-        <p>本启动器仅提供游戏管理、下载调度、账户管理与启动辅助功能，不重新分发 Minecraft 专有客户端本体。启动器可能访问或调用 Mojang / Microsoft、Modrinth、华为云镜像及其他第三方镜像或 API 获取游戏文件、Java、加载器、模组、光影、材质包与整合包；相关文件的知识产权归各自作者或权利人所有，使用时请遵守对应许可证、Minecraft EULA 及服务器规则。</p>
+        <p>本启动器仅提供游戏管理、下载调度、账户管理与启动辅助功能，不重新分发 Minecraft 专有客户端本体。启动器通过 Microsoft / Xbox / Mojang 官方服务获取账户验证与游戏元数据、文件，通过官方加载器仓库获取加载器，通过 Adoptium 官方 API 获取 Java 运行时并校验 SHA-256，通过 Modrinth API 获取模组、光影、材质包与整合包，通过本项目的 GitHub Releases 获取更新包。相关文件的知识产权归各自作者或权利人所有，使用时请遵守对应许可证、Minecraft EULA 及服务器规则。</p>
       </div>
 
       <div class="clause">
@@ -802,7 +805,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
       <div class="clause">
         <h4>9. 第三方素材与开源许可</h4>
-        <p>启动器 UI 与 Logo 为开发者自行设计；使用的字体、图标等第三方素材仅在对应许可证允许范围内使用，并保留必要归属说明；开源组件遵循其各自许可证。公开仓库仅包含 UI 与操作映射源码（MIT 协议），其余核心源码暂未开源。演示截图中的“鸡骑士”皮肤下载自 LittleSkin 皮肤库（https://littleskin.cn/skinlib），仅作界面展示，版权归原作者所有。当前版本不内置任何预设皮肤，用户自行导入的本地皮肤仅保存在本机，相关权利与责任由用户自行承担。</p>
+        <p>启动器 UI 与 Logo 为开发者自行设计；使用的字体、图标等第三方素材仅在对应许可证允许范围内使用，并保留必要归属说明；开源组件遵循其各自许可证。公开仓库仅包含 UI 与操作映射源码（MIT 协议），其余核心源码暂未开源。演示截图中的“鸡骑士”皮肤下载自 LittleSkin 皮肤库（https://littleskin.cn/skinlib），仅作界面展示，版权归原作者所有。当前版本不内置任何预设皮肤素材，用户自行导入的本地皮肤仅保存在本机，相关权利与责任由用户自行承担。</p>
       </div>
 
       <div class="clause">
@@ -822,7 +825,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <img src="logo.png" alt="DLW Launcher">
         <b>DLW Launcher</b>
       </div>
-      <p>Windows 专用 · Minecraft Java 版第三方启动器（内测版）。<br>UI 与操作映射源码以 MIT 协议在 GitHub 公开，其余核心源码暂未开源；当前尚未申请 Minecraft: Java Edition Game Service API 允许列表，安装包仅供下载参考。</p>
+      <p><b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b><br>Windows 专用 · Minecraft Java 版第三方启动器（内测版）。<br>UI 与操作映射源码以 MIT 协议在 GitHub 公开，其余核心源码暂未开源。</p>
     </div>
     <div>
       <h5>导航</h5>
@@ -839,6 +842,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <h5>联系</h5>
       <p>建言献策：<a href="mailto:dlwlaunchernb@qq.com">dlwlaunchernb@qq.com</a></p>
       <p>公开仓库：<a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">github.com/DLWNB666/DLW-Launcher</a></p>
+      <p>隐私政策：<a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md</a></p>
+      <p>安全策略：<a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a></p>
       <p>版本信息自动读取自 latest.json</p>
     </div>
   </div>
@@ -1107,12 +1112,12 @@ var PREVIEW_DATA = {
   sha256: "ada14869d7a21e368e2a264a967d21329a0b4c865cbcc9eeb9dc8ca6c2e2b546",
   date: "2026-12-20",
   changelog: [
-    "内测版：仅支持 Microsoft 正版账户登录；尚未申请 Minecraft: Java Edition Game Service API 允许列表，当前登录与启动暂不可用",
-    "移除内置预设皮肤，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
+    "内测版：仅支持 Microsoft 正版账户登录，不提供离线账户；登录使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务",
+    "不内置预设皮肤素材，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
     "Modrinth 在线资源库：模组 / 光影 / 材质 / 整合包搜索与一键安装",
     "整合包导入（.zip / .mrpack）与 16 线程分段下载",
     "装完自动生效：光影写 iris.properties，材质改 options.txt",
-    "自动 Java 下载（华为云镜像），按 MC 版本自动匹配 Java 8 / 17 / 21",
+    "自动 Java 下载（Adoptium 官方 API，SHA-256 校验），按 MC 版本自动匹配 Java 8 / 17 / 21",
     "服务器直连（--server / --port）与服务器状态检测（延迟 / 在线人数 / MOTD）",
     "崩溃分析与启动前体检：12 条规则匹配崩溃报告",
     "存档一键检测并导入：扫描官方启动器 / HMCL / PCL / MultiMC 等常见目录",
@@ -1132,10 +1137,10 @@ var PREVIEW_DATA = {
       sha256: "ada14869d7a21e368e2a264a967d21329a0b4c865cbcc9eeb9dc8ca6c2e2b546",
       current: true,
       changelog: [
-        "内测版：仅支持 Microsoft 正版账户登录；尚未申请 Minecraft: Java Edition Game Service API 允许列表，当前登录与启动暂不可用",
-        "移除内置预设皮肤，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
+        "内测版：仅支持 Microsoft 正版账户登录，不提供离线账户；登录使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务",
+        "不内置预设皮肤素材，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
         "Modrinth 在线资源库、整合包导入（.zip / .mrpack）与 16 线程分段下载",
-        "自动 Java 下载（华为云镜像），按 MC 版本自动匹配 Java 8 / 17 / 21",
+        "自动 Java 下载（Adoptium 官方 API，SHA-256 校验），按 MC 版本自动匹配 Java 8 / 17 / 21",
         "服务器直连与状态检测、崩溃分析与启动前体检",
         "存档一键导入、版本隔离、实例快照、3D 首页皮肤预览"
       ]

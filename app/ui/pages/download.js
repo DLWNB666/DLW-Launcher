@@ -46,7 +46,7 @@ function pageDownload() {
   } else if (!S.remote) {
     remoteBody = `<div class="empty">
         <div class="big"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></div>
-        <b>尚未加载</b><span>从 Mojang 官方清单拉取（piston-meta，BMCLAPI 兜底）</span>
+        <b>尚未加载</b><span>从 Mojang 官方清单拉取（piston-meta）</span>
         <button class="btn sm primary" id="load-remote">加载版本列表</button>
       </div>`
   } else {
