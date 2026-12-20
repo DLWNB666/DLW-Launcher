@@ -6,9 +6,9 @@ DLW Launcher is a free, non-commercial, third-party desktop launcher for **Minec
 >
 > **当前版本是内测版，仍有很多 bug 待修复，功能和稳定性都可能随时变化。**
 >
-> **尚未申请 Microsoft 白名单（Minecraft Game Service API allow-list）**：本版本中的微软登录目前不可用，点击登录会提示未配置 Client ID，**无法登录正版账户，也无法启动游戏**。当前安装包仅供下载作参考，请勿当作正式可用版本。
+> **尚未申请 Minecraft: Java Edition Game Service API 允许列表（allowlist）**：本版本中的微软登录目前不可用，点击登录会提示未配置 Client ID，**无法登录正版账户，也无法启动游戏**。当前安装包仅供下载作参考，请勿当作正式可用版本。
 >
-> **Internal beta:** this version is still under active development and contains known bugs. Microsoft API allow-list access has **not** been requested yet, so Microsoft sign-in is currently unavailable in packaged builds. The current build is provided for reference only.
+> **Internal beta:** this version is still under active development and contains known bugs. The **Minecraft: Java Edition Game Service API allowlist** has **not** been applied for yet, so Microsoft sign-in is currently unavailable in packaged builds. The current build is provided for reference only.
 
 > **Unofficial notice**  
 > DLW Launcher is an independent, unofficial project. It is not made, endorsed, sponsored, or certified by Mojang Studios or Microsoft. It does not use official Minecraft logos or present itself as an official launcher. It does not sell Minecraft accounts, bypass ownership checks, or provide unauthorized copies of the game.
@@ -36,14 +36,14 @@ The remaining launcher source (main process, kernel, Microsoft authentication, d
 ## 内测版下载 / Beta download
 
 - Release 页面：https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.2.0-beta.1
-- 安装包：`DLW-0.2.0-win-x64-Setup-beta.exe`（113.33 MB）
-- SHA-256：`AFE65BCCE1D36A7C1FB4637F992A7E0420470CD6F0B2A884EDEC06A621E0A0A6`
+- 安装包：`DLW-0.2.0-win-x64-Setup-beta.exe`（113.35 MB）
+- SHA-256：`ADA14869D7A21E368E2A264A967D21329A0B4C865CBCC9EEB9DC8CA6C2E2B546`
 
-> 再次提醒：当前为内测版，仍有很多 bug 待修复；尚未申请微软白名单，安装后微软登录不可用（提示未配置 Client ID），**无法启动游戏**。下载安装后仅可观看界面与作参考，请勿当作正式可用版本。
+> 再次提醒：当前为内测版，仍有很多 bug 待修复；尚未申请 Minecraft: Java Edition Game Service API 允许列表，安装后微软登录不可用（提示未配置 Client ID），**无法启动游戏**。下载安装后仅可观看界面与作参考，请勿当作正式可用版本。
 
 ## Features
 
-The following capabilities are implemented in the internal beta build, but Microsoft sign-in and game launch remain unavailable until Microsoft allow-list approval:
+The following capabilities are implemented in the internal beta build, but Microsoft sign-in and game launch remain unavailable until the Minecraft: Java Edition Game Service API allowlist is approved:
 
 - Microsoft account sign-in with the official OAuth device code flow and encrypted local token storage (`safeStorage` / Windows DPAPI)
 - Installing and launching Vanilla, Fabric, Quilt, Forge and NeoForge versions

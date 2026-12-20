@@ -14,7 +14,7 @@
 
 ## 2. Offline profiles and service isolation
 
-This public repository publishes only the UI layer source (`app/ui/`) and operation mapping registry (`app/registry/`) for the Microsoft-only build used in the Minecraft API allow-list review; it is not a complete or buildable source snapshot. Offline account support is not exposed in this build:
+This public repository publishes only the UI layer source (`app/ui/`) and operation mapping registry (`app/registry/`) for the Microsoft-only build used in the Minecraft: Java Edition Game Service API allowlist review; it is not a complete or buildable source snapshot. Offline account support is not exposed in this build:
 
 - there is no offline-account button, modal, IPC handler, preload API, or account-creation function;
 - the configuration loader and writer discard non-Microsoft account entries, and account selection and launch accept Microsoft accounts only;

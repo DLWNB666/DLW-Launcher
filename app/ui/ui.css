@@ -137,7 +137,7 @@ button, input, select { font: inherit; color: inherit; }
 img { display: block; }
 /* 界面按桌面客户端处理：默认不许框选文字（左键点按钮/拖 3D 小人不会再糊出蓝色选区） */
 body { user-select: none; -webkit-user-select: none; }
-/* 白名单：能复制的地方照旧可选（输入框、日志、报错、路径等） */
+/* 可选文字范围：能复制的地方照旧可选（输入框、日志、报错、路径等） */
 input,
 textarea,
 select,
