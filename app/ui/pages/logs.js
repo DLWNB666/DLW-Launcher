@@ -1,6 +1,6 @@
 /* DLW Launcher · 页面模块：logs（按页拆分自 ui.js，渲染/页面逻辑，共享上下文由 ui.js 注入） */
 export function createLogsPage(h) {
-  const { S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render } = h
+  const { S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render, bindModalEsc, clearModalEsc } = h
 
   const LOG_ERR_RE = /\b(ERROR|FATAL)\b|Exception|Caused by:|Crash report/i
   const LOG_WARN_RE = /\b(WARN|WARNING)\b/
@@ -76,9 +76,11 @@ function paintLogConsole() {
   const statsText = (errCount, shownN, pickedN) => `${lv.label ? lv.label + ' · ' : ''}共 ${lines.length} 行，错误 ${errCount} 行 · 显示 ${shownN} / ${pickedN} 行`
     + `${lv.truncated ? '（文件过大，只读取末尾 1.2 MB）' : ''}${lv.path ? ' · ' + lv.path : ''}`
   const key = `${lv.source}|${lv.level}|${q}|${lv.loadedKey}`
+  const prev = el._dlwPaint
+  // 状态完全没变时直接返回，避免 render() 因外壳缓存被跳过而重绘控制台时整段重排
+  if (prev && prev.key === key && prev.text === rawText) return
 
   // 日志追加（同一来源/筛选条件、仅尾部新增行）：只追加新行并裁剪到 1500 行窗口，不整段重写
-  const prev = el._dlwPaint
   if (prev && prev.building) { el._dlwDirty = true; return }
   if (prev && prev.key === key && rawText.length > prev.text.length && rawText.startsWith(prev.text)
       && rawText[prev.text.length] === '\n') {
@@ -190,18 +192,69 @@ function openCrashLogs(r) {
   nav('logs')
 }
 
+function sessionDurationText(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0))
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
+  return h ? `${h} 小时 ${m} 分` : (m ? `${m} 分 ${r} 秒` : `${r} 秒`)
+}
+
+function sessionSummaryLine(s) {
+  if (!s) return ''
+  const status = s.stoppedByUser ? '手动停止' : s.crashed ? '异常退出' : '正常退出'
+  const parts = [`本次游玩 ${sessionDurationText(s.playedSec)}`, status]
+  if (typeof s.errorLines === 'number') parts.push(`错误日志 ${s.errorLines} 行`)
+  if (s.screenshotsAdded) parts.push(`新增截图 ${s.screenshotsAdded} 张`)
+  if (s.saveBackups) parts.push(`自动备份存档 ${s.saveBackups} 个`)
+  return parts.join(' · ')
+}
+
+function sessionRowHtml(s) {
+  const status = s.stoppedByUser ? '手动停止' : s.crashed ? '异常退出' : '正常退出'
+  const cls = s.stoppedByUser ? '' : s.crashed ? 'bad' : 'ok'
+  return `<div class="sess-row">
+    <div class="sess-main">
+      <div class="sess-head"><b>${esc(fmtDateTime(s.endedAt || s.startedAt))}</b><span class="chip ${cls}">${status}</span><span class="chip">${esc(s.versionId || '')}</span>${s.crashMatches?.length ? `<span class="chip bad">命中 ${s.crashMatches.length} 条崩溃特征</span>` : ''}</div>
+      <div class="meta">${sessionSummaryLine(s)}${s.exitCode !== 0 && s.exitCode !== null && s.exitCode !== undefined ? ` · 退出码 ${s.exitCode}` : ''}</div>
+      ${s.saveBackupError ? `<div class="meta sess-err">自动备份失败：${esc(s.saveBackupError)}</div>` : ''}
+    </div>
+  </div>`
+}
+
+async function openSessionHistory() {
+  let list = []
+  try { list = await K.sessions() } catch (e) { toast('读取会话记录失败：' + String(e?.message ?? e), 'err'); return }
+  const root = $('#modal-root')
+  const close = () => { clearModalEsc(); root.innerHTML = ''; }
+  root.innerHTML = `
+    <div class="modal-mask">
+      <div class="modal modal-wide">
+        <div class="modal-head"><h3>最近会话</h3><button class="icon-btn modal-x" id="sess-x" type="button" title="关闭" aria-label="关闭">×</button></div>
+        <p>每次退出游戏后会在本地记录一条摘要（最多保留 40 条）；只保存在这台电脑上，不上传。</p>
+        ${list.length ? `<div class="sess-list">${list.map(sessionRowHtml).join('')}</div>`
+          : `<div class="empty" style="padding:18px 0"><b>还没有会话记录</b><span>启动一次游戏并退出后，这里就会出现本次游玩摘要。</span></div>`}
+        <div class="acts"><button class="btn primary" id="modal-ok">关闭</button></div>
+      </div>
+    </div>`
+  root.querySelector('.modal-mask').addEventListener('click', (e) => { if (e.target.classList.contains('modal-mask')) close() })
+  root.querySelector('#modal-ok').onclick = close
+  root.querySelector('#sess-x').onclick = close
+  bindModalEsc(close)
+}
+
 function presentCrashAnalysis(r, exitInfo = null) {
   const matches = r?.matches ?? []
   const exitLine = exitInfo && exitInfo.code !== undefined
     ? `游戏进程退出代码 ${exitInfo.code}。`
     : ''
+  const sessLine = exitInfo?.session ? `本次游玩 ${sessionDurationText(exitInfo.session.playedSec)}。` : ''
+  const sessDetail = exitInfo?.session ? `<br><span class="muted">${esc(sessionSummaryLine(exitInfo.session))}</span>` : ''
   if (!matches.length) {
     const noCrashEvidence = r?.crashed === false
     showIssueModal({
       title: noCrashEvidence ? '未发现崩溃迹象' : '未发现已知崩溃特征',
       desc: noCrashEvidence
-        ? `${exitLine}已检查最近日志${r?.crashFile ? '和崩溃报告' : ''}，没有发现 FATAL、崩溃报告或异常退出特征；普通 WARN 和可选模组的 ClassNotFoundException 不会被判成崩溃。`
-        : `${exitLine}已检查最近日志${r?.crashFile ? '和崩溃报告' : ''}，没有命中规则表里的常见问题。可以查看日志末尾，或生成求助包发给别人帮忙看。`,
+        ? `${sessLine}${exitLine}已检查最近日志${r?.crashFile ? '和崩溃报告' : ''}，没有发现 FATAL、崩溃报告或异常退出特征；普通 WARN 和可选模组的 ClassNotFoundException 不会被判成崩溃。${sessDetail}`
+        : `${sessLine}${exitLine}已检查最近日志${r?.crashFile ? '和崩溃报告' : ''}，没有命中规则表里的常见问题。可以查看日志末尾，或生成求助包发给别人帮忙看。${sessDetail}`,
       issues: [],
       confirmText: '查看日志',
       cancelText: '生成求助包',
@@ -213,7 +266,7 @@ function presentCrashAnalysis(r, exitInfo = null) {
   }
   showIssueModal({
     title: '崩溃分析结果',
-    desc: `${exitLine}在最近日志/崩溃报告里找到 ${matches.length} 个可能原因${r.crashFile ? `（崩溃报告：${String(r.crashFile).split(/[\\/]/).pop()}）` : ''}：`,
+    desc: `${sessLine}${exitLine}在最近日志/崩溃报告里找到 ${matches.length} 个可能原因${r.crashFile ? `（崩溃报告：${String(r.crashFile).split(/[\\/]/).pop()}）` : ''}：${sessDetail}`,
     issues: matches.map((m) => ({ ...m, level: 'hit' })),
     versionId: r?.versionId || S.st?.selectedVersion || currentVersion()?.id || '',
     confirmText: '查看日志',
@@ -232,6 +285,7 @@ function pageLogs() {
     <div class="page-head">
       <h1>日志</h1><span class="sub">启动器与游戏输出 · ERROR 高亮，可分析崩溃并生成脱敏求助包</span>
       <div class="right">
+        <button class="btn sm ghost" id="session-history-btn" title="查看最近每次游戏退出后的本地摘要">最近会话</button>
         <button class="btn sm ghost" id="analyze-btn">分析崩溃</button>
         <button class="btn sm primary" id="bundle-btn">生成求助包</button>
         <button class="btn sm ghost" id="log-refresh">刷新</button>
@@ -252,5 +306,5 @@ function pageLogs() {
   </div>`
 }
 
-  return { logState, loadLogView, paintLogConsole, makeSupportBundle, openCrashLogs, presentCrashAnalysis, pageLogs }
+  return { logState, loadLogView, paintLogConsole, makeSupportBundle, openCrashLogs, presentCrashAnalysis, pageLogs, openSessionHistory }
 }

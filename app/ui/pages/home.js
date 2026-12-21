@@ -56,12 +56,29 @@ function pageHome() {
     return Math.max(Number(p.usedAt) || 0, Number(p.addedAt) || 0, 0)
   }
   const presetRecent = [...presetList].sort((a, b) => recentScore(b) - recentScore(a))
-  // 首页固定展示 6 个头像；进入全部本地皮肤的入口只保留卡片底部那个「更多皮肤」按钮
+  // 首页固定展示 6 个头像；进入全部预设皮肤的入口只保留卡片底部那个「更多皮肤」按钮
   const presetShown = presetRecent.slice(0, 6)
+  const verFav = new Set(st.favorites?.versions ?? [])
+  // 首页已安装版本列表：收藏置顶 → 当前版本 → 其余保持安装时间倒序；超过 6 个时旧版本自动折叠
+  const verSorted = st.versions.map((x, i) => ({ x, i }))
+    .sort((a, b) => {
+      const fa = Number(verFav.has(a.x.id)), fb = Number(verFav.has(b.x.id))
+      if (fa !== fb) return fb - fa
+      const ca = Number(a.x.id === st.selectedVersion), cb = Number(b.x.id === st.selectedVersion)
+      if (ca !== cb) return cb - ca
+      return a.i - b.i
+    })
+    .map((o) => o.x)
+  const VER_FOLD_LIMIT = 5
+  const verCanFold = verSorted.length > VER_FOLD_LIMIT + 1
+  const verExpanded = !!S.verExpanded
+  const verFoldCount = verCanFold ? verSorted.length - VER_FOLD_LIMIT : 0
+  const verShown = verCanFold && !verExpanded ? verSorted.slice(0, VER_FOLD_LIMIT) : verSorted
   const verRowHtml = (x) => {
     const isCur = x.id === st.selectedVersion
     const tag = isCur ? 'div' : 'button'
     const attrs = isCur ? 'role="group" aria-current="true"' : `type="button" data-select="${esc(x.id)}" title="点击切换到 ${esc(x.id)}"`
+    const tags = h.tagsOf('versions', x.id)
     return `<${tag} class="row hm-ver-row${isCur ? ' active is-current' : ''}" ${attrs}>
       <div class="ico ${x.loader === 'vanilla' ? '' : 'green'}"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div>
       <div class="grow hm-ver-main">
@@ -69,6 +86,8 @@ function pageHome() {
         <div class="meta">
           <span class="chip ${x.loader}">${loaderName[x.loader] ?? x.loader}</span>
           <span class="chip ${x.type === 'release' ? 'release' : ''}">${x.type === 'release' ? '正式版' : '自定义'}</span>
+          ${verFav.has(x.id) ? '<span class="chip update">置顶</span>' : ''}
+          ${tags.map((t) => `<span class="chip tag-chip">${esc(t)}</span>`).join('')}
           <span class="hm-ver-date">${fmtDate(x.releaseTime)}</span>
         </div>
       </div>
@@ -82,10 +101,10 @@ function pageHome() {
         ? `background-image:url('${face}');background-size:cover;background-position:center`
         : `background-image:url('${p.url}');background-size:cover;background-position:center`
       return `<button type="button" class="hm-ps-tile hm-ps-apply${p.active ? ' is-active' : ''}" data-preset-id="${esc(p.id)}" title="点击切换为「${esc(p.name)}」" aria-label="切换为${esc(p.name)}">
-        <span class="hm-ps-face skin-pic${face ? ' skin-face-ready' : ''}" data-skin-src="${esc(p.url)}" style="${style}"></span>
-      </button>`
+      <span class="hm-ps-face skin-pic${face ? ' skin-face-ready' : ''}" data-skin-src="${esc(p.url)}" style="${style}"></span>
+    </button>`
     }).join('')
-    : '<div class="hm-ps-empty">还没有皮肤<br>添加本地 PNG</div>'
+    : `<button type="button" class="hm-ps-tile hm-ps-more" id="home-preset-add" title="添加本地 PNG 皮肤" aria-label="添加本地皮肤" style="grid-column:1 / -1"><b>+</b><span>添加本地皮肤</span></button>`
 
   return `
   <div class="page home-v2">
@@ -113,7 +132,7 @@ function pageHome() {
           </div>
         </div>
         ${st.versions.length ? `<div class="hm-ver-deck">
-          <div class="hm-ver-list" aria-label="已安装版本，点击切换${st.versions.length > 4 ? '，上下滑动查看更多' : ''}">${st.versions.map((x) => verRowHtml(x)).join('')}</div>
+          <div class="hm-ver-list" aria-label="已安装版本，点击切换${verShown.length > 4 ? '，上下滑动查看更多' : ''}">${verShown.map((x) => verRowHtml(x)).join('')}${verCanFold ? `<button type="button" class="hm-ver-more" id="hm-ver-more" aria-expanded="${verExpanded}">${verExpanded ? `收起旧版本（${verFoldCount} 个）` : `展开其余 ${verFoldCount} 个旧版本`}</button>` : ''}</div>
         </div>`
         : `<div class="empty hm-empty"><div class="big"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div><b>还没有版本</b><span>去「下载」点「按推荐安装」（${esc(RECOMMENDED.label)}，本体和加载器一次装好），也可以自己挑任意正式版。</span><button class="btn sm primary" data-go="download" data-go-tab="remote">去下载</button></div>`}
       </section>
@@ -185,13 +204,13 @@ function pageHome() {
           <div class="hm-res-spec"><span>游戏盘</span><b id="res-root">正在读取…</b></div>
         </div>
       </section>
-      <section class="glass card hm-preset-card" id="home-presets" aria-label="本地皮肤">
+      <section class="glass card hm-preset-card" id="home-presets" aria-label="预设皮肤">
         <div class="hm-res-head">
-          <div class="card-title hm-res-title">本地皮肤</div>
+          <div class="card-title hm-res-title">预设皮肤</div>
           <span class="hm-ps-count">${presetList.length} 个</span>
         </div>
         <div class="hm-ps-grid">${presetTiles}</div>
-        <div class="hm-ps-foot"><span>${presetList.length ? '点击头像立即切换' : '仅使用你添加的皮肤'}</span><button type="button" class="hm-ps-open" id="home-preset-more" title="打开更多皮肤">${presetList.length ? '更多皮肤 ›' : '添加皮肤 ›'}</button></div>
+        <div class="hm-ps-foot"><span>${presetList.length ? '点击头像立即切换' : '不内置预设，仅加载本地 PNG'}</span><button type="button" class="hm-ps-open" id="home-preset-more" title="打开皮肤管理">${presetList.length ? '更多皮肤 ›' : '添加 / 管理 ›'}</button></div>
       </section>
       <section class="glass card hm-account-card" id="home-accounts">
         <div class="card-head hm-card-head">

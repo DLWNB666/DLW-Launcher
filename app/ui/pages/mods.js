@@ -1,6 +1,6 @@
 /* DLW Launcher · 页面模块：mods（按页拆分自 ui.js，渲染/页面逻辑，共享上下文由 ui.js 注入） */
 export function createModsPage(h) {
-  const { S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, recGroupTip, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render, cancelRecInstall, bindAssetRowControls } = h
+  const { S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, bindModalEsc, clearModalEsc, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, recGroupTip, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render, cancelRecInstall, bindAssetRowControls, assetSelOf } = h
 
   let updatesInflight = null
   let fileListSeq = 0
@@ -91,6 +91,7 @@ function duplicateBanner() {
 
 function openSnapshotModal() {
   const root = $('#modal-root')
+  const close = () => { clearModalEsc(); root.innerHTML = '' }
   const draw = () => {
     const snaps = S.st?.snapshots ?? []
     const dlg = S.snapDlg
@@ -105,7 +106,7 @@ function openSnapshotModal() {
     root.innerHTML = `
       <div class="modal-mask">
         <div class="modal modal-wide">
-          <h3>实例快照</h3>
+          <div class="modal-head"><h3>实例快照</h3><button class="icon-btn modal-x" id="snap-x" type="button" title="关闭" aria-label="关闭">×</button></div>
           <p>记录 mods/、config/、options.txt、resourcepacks.txt 的清单与哈希；回滚前会自动备份当前状态，只保留最近 5 个快照。</p>
           <div class="snap-create">
             <input class="field" id="snap-note" placeholder="备注（可选，例如：装光影前）" maxlength="60">
@@ -123,8 +124,10 @@ function openSnapshotModal() {
           <div class="acts"><button class="btn primary" id="modal-ok">关闭</button></div>
         </div>
       </div>`
-    root.querySelector('.modal-mask').addEventListener('click', (e) => { if (e.target.classList.contains('modal-mask')) root.innerHTML = '' })
-    root.querySelector('#modal-ok').onclick = () => { root.innerHTML = '' }
+    root.querySelector('.modal-mask').addEventListener('click', (e) => { if (e.target.classList.contains('modal-mask')) close() })
+    root.querySelector('#modal-ok').onclick = close
+    const snapX = root.querySelector('#snap-x')
+    if (snapX) snapX.onclick = close
     const createBtn = root.querySelector('#snap-create')
     if (createBtn) createBtn.onclick = async () => {
       const note = root.querySelector('#snap-note')?.value?.trim() || ''
@@ -160,6 +163,7 @@ function openSnapshotModal() {
       } catch (e) { toast((type === 'restore' ? '回滚失败：' : '删除失败：') + String(e.message ?? e), 'err'); b.disabled = false }
     }))
   }
+  bindModalEsc(close)
   draw()
 }
 
@@ -252,26 +256,61 @@ function pageMods() {
       <span>点右上角「导入 ${tab === 'mod' ? '.jar' : '.zip'}」，或把文件丢进文件夹。</span>
       <button class="btn sm ghost" data-asset-open="${kind}">打开文件夹</button></div>`
     }
-    const rows = items.map((m) => {
+    // 标签筛选：只影响当前列表显示，不改变文件与台账
+    const allTags = h.allTagsOf(kind)
+    const curTag = h.tagFilterOf(kind)
+    const tagBar = allTags.length
+      ? `<div class="tag-filter-bar"><span class="tag-filter-label">标签</span><button type="button" class="tag-filter-btn${curTag ? '' : ' on'}" data-tag-filter-kind="${kind}" data-tag-filter="">全部</button>${allTags.map((t) => `<button type="button" class="tag-filter-btn${curTag === t ? ' on' : ''}" data-tag-filter-kind="${kind}" data-tag-filter="${esc(t)}">${esc(t)}</button>`).join('')}</div>`
+      : ''
+    const visibleItems = curTag ? items.filter((m) => h.tagsOf(kind, m.name).includes(curTag)) : items
+    if (!visibleItems.length) {
+      return `${tagBar}<div class="empty"><div class="big"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8-9-9z"/></svg></div>
+      <b>没有带「${esc(curTag)}」标签的项目</b>
+      <span>点上面的「全部」或「清除筛选」可返回完整列表。</span>
+      <button class="btn sm ghost" data-tag-filter-kind="${kind}" data-tag-filter="${esc(curTag)}">清除标签筛选</button></div>`
+    }
+    const favSet = new Set(S.st.favorites?.[kind] ?? [])
+    const selSet = new Set(assetSelOf(kind))
+    // 收藏的资源置顶显示，其余保持 kernel 返回的原顺序
+    const sorted = visibleItems.map((m, i) => ({ m, i }))
+      .sort((a, b) => (Number(favSet.has(b.m.name)) - Number(favSet.has(a.m.name))) || (a.i - b.i))
+      .map((x) => x.m)
+    const updOf = (m) => updList.find((u) => u.kind === kind && (u.file === m.name || u.file === m.file || u.file === m.name + '.disabled'))
+    const selN = sorted.filter((m) => selSet.has(m.name)).length
+    const selUpd = sorted.some((m) => selSet.has(m.name) && !!updOf(m))
+    const batchBar = `<div class="batch-bar" data-batch-bar="${kind}">
+      <label class="batch-all"><input type="checkbox" class="asset-check" data-batch-all="${kind}" ${sorted.length && selN === sorted.length ? 'checked' : ''}> 全选</label>
+      <span class="batch-count" id="batch-count-${kind}">${selN ? `已选 <b>${selN}</b> / ${sorted.length} 项` : `已选 0 / ${sorted.length} 项`}</span>
+      <button class="btn sm ghost" data-batch-action="enable" data-batch-kind="${kind}" ${selN ? '' : 'disabled'}>批量启用</button>
+      <button class="btn sm ghost" data-batch-action="disable" data-batch-kind="${kind}" ${selN ? '' : 'disabled'}>批量禁用</button>
+      <button class="btn sm primary" data-batch-action="update" data-batch-kind="${kind}" ${selUpd ? '' : 'disabled'}>更新选中</button>
+      <button class="btn sm danger" data-batch-action="delete" data-batch-kind="${kind}" ${selN ? '' : 'disabled'}>批量删除</button>
+    </div>`
+    const rows = sorted.map((m) => {
       const rec = instRecs.find(([, r]) => (r.kind || 'mod') === kind && (r.file === m.name || r.file === m.file))
-      const upd = updList.find((u) => u.kind === kind && (u.file === m.name || u.file === m.file || u.file === m.name + '.disabled'))
+      const upd = updOf(m)
       const isDup = kind === 'mod' && dupFiles.has(m.file || m.name)
       const cfHere = kind === 'mod' ? (S.modScan?.conflicts ?? []).filter((c) => c.a?.file === m.name || c.b?.file === m.name || c.a?.file === m.file || c.b?.file === m.file) : []
       const cfBreaks = cfHere.filter((c) => c.type === 'breaks')
       const cfLow = cfHere.filter((c) => c.type === 'version')
       const cfMissing = cfHere.filter((c) => c.type === 'missing')
-      const rowCls = isDup || cfHere.length ? ` dup-row${cfHere.length ? ' conflict-row' : ''}` : ''
+      const fav = favSet.has(m.name)
+      const picked = selSet.has(m.name)
+      const rowCls = `${isDup || cfHere.length ? ` dup-row${cfHere.length ? ' conflict-row' : ''}` : ''}${picked ? ' sel-row' : ''}${S.modsFocus && S.modsFocus === m.name ? ' focus-row' : ''}`
       return `
-    <div class="row${rowCls}">
+    <div class="row${rowCls}" data-row-file="${esc(m.name)}">
+      <input type="checkbox" class="asset-check" data-sel-file="${esc(m.name)}" data-sel-kind="${kind}" ${picked ? 'checked' : ''} title="勾选用于批量操作">
       <div class="ico ${m.enabled ? 'green' : 'gray'}"><svg viewBox="0 0 24 24">${kind === 'shader'
         ? '<path d="M12 3v2M12 19v2M3 12h2M19 12h2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18"/><circle cx="12" cy="12" r="4"/>'
         : kind === 'pack' ? '<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>'
         : '<path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM12 22V12M3 7l9 5 9-5"/>'}</svg></div>
       <div class="grow">
         <div class="name">${esc(m.name)}</div>
-        <div class="meta">${rec ? '<span class="chip current">已安装</span>' : ''}${upd ? '<span class="chip update">有新版</span>' : ''}${isDup ? '<span class="chip conflict">同名重复</span>' : ''}${cfBreaks.length ? `<span class="chip conflict">不兼容 ${esc(cfBreaks.map((c) => (c.a.file === m.name ? c.b?.name || c.key : c.a?.name || c.key)).join(' / '))}</span>` : ''}${cfLow.length ? `<span class="chip conflict">前置版本过低 ${esc(cfLow.map((c) => `${c.key} ${c.range}`).join(' / '))}</span>` : ''}${cfMissing.length ? `<span class="chip conflict">缺少前置 ${esc(cfMissing.map((c) => c.key).join(' / '))}</span>` : ''}<span>${fmtSize(m.size)} · ${m.enabled ? '已启用' : '已禁用'}${kind === 'shader' && S.st.activeShader ? ` · 当前：${esc(S.st.activeShader)}` : ''}${upd ? ` · 可更新到 ${esc(upd.latestVersion || '最新版')}` : ''}</span></div>
+        <div class="meta">${rec ? '<span class="chip current">已安装</span>' : ''}${upd ? '<span class="chip update">有新版</span>' : ''}${isDup ? '<span class="chip conflict">同名重复</span>' : ''}${cfBreaks.length ? `<span class="chip conflict">不兼容 ${esc(cfBreaks.map((c) => (c.a.file === m.name ? c.b?.name || c.key : c.a?.name || c.key)).join(' / '))}</span>` : ''}${cfLow.length ? `<span class="chip conflict">前置版本过低 ${esc(cfLow.map((c) => `${c.key} ${c.range}`).join(' / '))}</span>` : ''}${cfMissing.length ? `<span class="chip conflict">缺少前置 ${esc(cfMissing.map((c) => c.key).join(' / '))}</span>` : ''}${h.tagsOf(kind, m.name).map((t) => `<span class="chip tag-chip">${esc(t)}</span>`).join('')}<span>${fmtSize(m.size)} · ${m.enabled ? '已启用' : '已禁用'}${kind === 'shader' && S.st.activeShader ? ` · 当前：${esc(S.st.activeShader)}` : ''}${upd ? ` · 可更新到 ${esc(upd.latestVersion || '最新版')}` : ''}</span></div>
       </div>
       ${upd ? `<button class="btn sm primary" data-upd-one="${esc(upd.projectId)}" ${S.updating ? 'disabled' : ''}>更新</button>` : ''}
+      <button class="icon-btn tag-edit" data-tag-edit data-tag-edit-kind="${kind}" data-tag-edit-key="${esc(m.name)}" data-tag-edit-label="${esc(m.name)}" title="编辑标签" aria-label="编辑标签"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+      <button class="icon-btn fav${fav ? ' on' : ''}" data-fav-kind="${kind}" data-fav-key="${esc(m.name)}" title="${fav ? '取消收藏置顶' : '收藏并置顶'}" aria-pressed="${fav}"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z"/></svg></button>
       <button class="switch" role="switch" aria-checked="${m.enabled}" data-asset="${esc(m.file)}" data-asset-kind="${kind}"></button>
       <button class="icon-btn danger" data-asset-del="${esc(m.file)}" data-asset-kind="${kind}" title="删除"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/></svg></button>
     </div>`
@@ -284,9 +323,9 @@ function pageMods() {
       for (let i = 0; i < rest.length; i += FILE_ROW_CHUNK) chunks.push(rest.slice(i, i + FILE_ROW_CHUNK).join(''))
       // render() 同步替换 DOM 后下一帧再取容器；如果用户已切页/重渲染，取不到容器则自动停止
       appendRemainingRows(listId, chunks)
-      return `<div class="list scroll" data-chunk-list="${listId}">${first.join('')}</div>`
+      return `${tagBar}${batchBar}<div class="list scroll" data-chunk-list="${listId}">${first.join('')}</div>`
     }
-    return `<div class="list scroll">${first.join('')}</div>`
+    return `${tagBar}${batchBar}<div class="list scroll">${first.join('')}</div>`
   }
 
   const packGrid = (items) => (items.length ? `<div class="pack-grid">${items.map((p) => `
@@ -360,6 +399,13 @@ function mrBody() {
   const updList = updatesForCurrent()
   const filterText = [ver ? `版本 ${ver}` : '未装版本', needLoader ? (effLoader ? `加载器 ${loaderLabel}` : '未选加载器') : ''].filter(Boolean).join(' / ')
   const overridden = needLoader && mr.loaderOverride && mr.loaderOverride !== (isModLoader(curLoader) ? curLoader : '')
+  const sorts = [['relevance', '相关度'], ['downloads', '下载量'], ['follows', '关注数'], ['newest', '最新']]
+  const sortLabel = sorts.find(([k]) => k === mr.sort)?.[1] ?? '相关度'
+  const shownN = mr.results.length
+  const hasMore = shownN < mr.total
+  const isCjkQ = /[\u4e00-\u9fff]/.test(String(mr.q || ''))
+  const suggests = ['sodium', 'iris', 'create', 'jei', 'xaero minimap']
+  const suggestChips = `<div class="mr-suggests"><span>试试：</span>${suggests.map((k) => `<button type="button" class="chip mr-suggest" data-mr-suggest="${esc(k)}">${esc(k)}</button>`).join('')}</div>`
   return `
   <div class="mr-toolbar">
     <input class="mr-input" id="mr-q" placeholder="搜索 Modrinth：sodium / iris / complementary / bettermc" value="${esc(mr.q)}">
@@ -375,6 +421,7 @@ function mrBody() {
       ${overridden ? `<span class="chip warn">手动筛选：当前实例是 ${esc(loaderName[curLoader] ?? curLoader)}</span><button class="btn sm ghost" id="mr-follow-cur">恢复跟随当前</button>` : ''}
     </div>
     <div class="mr-filter-acts">
+      <div class="seg" id="mr-sort" title="搜索结果排序">${sorts.map(([k, l]) => `<button data-mrsort="${k}" aria-pressed="${mr.sort === k}">${l}</button>`).join('')}</div>
       ${needLoader ? `<div class="seg" id="mr-loader">${loaders.map(([k, l]) => `<button data-mrloader="${k}" aria-pressed="${effLoader === k}">${l}</button>`).join('')}</div>` : ''}
       <button class="btn sm ${mr.allVersions ? 'primary' : 'ghost'}" id="mr-allver" aria-pressed="${mr.allVersions}">${mr.allVersions ? '显示全部版本：开' : '显示全部版本：关'}</button>
       <button class="btn sm ghost" id="mr-goto-download">切换版本</button>
@@ -382,7 +429,8 @@ function mrBody() {
   </div>
   <div class="mr-note">${mr.allVersions
     ? '显示全部版本：只按当前类型搜索，不兼容当前版本/加载器的结果会标出警告并禁止直接安装。'
-    : `仅显示兼容 ${esc(filterText || '当前条件')} 的资源，默认安装最新稳定版（release 优先，其次 beta / alpha）。`}</div>
+    : `仅显示兼容 ${esc(filterText || '当前条件')} 的资源，默认安装最新稳定版（release 优先，其次 beta / alpha）。`}${mr.sort && mr.sort !== 'relevance' ? ` 当前按「${esc(sortLabel)}」排序。` : ''}</div>
+  ${(mr.translated ?? []).length ? `<div class="mr-alias-note">中文别名已转换：${mr.translated.map((t) => `${esc(t.from)} → <b>${esc(t.to)}</b>`).join(' · ')}<span>（实际搜索词：${esc(mr.searchQuery || '')}）</span></div>` : ''}
   ${mr.loading ? '<div class="empty"><b>搜索中…</b></div>'
     : mr.err ? `<div class="empty"><b>搜索失败</b><span>${esc(mr.err)}</span><button class="btn sm ghost" id="mr-go2">重试</button></div>`
     : mr.emptyKind === 'no-version' ? `<div class="empty">
@@ -395,10 +443,12 @@ function mrBody() {
         <span>模组 / 整合包需要 Fabric、Quilt、Forge 或 NeoForge；先装加载器，或在上方手动选一个加载器临时浏览（安装仍会被拦下）。</span>
         <div class="acts"><button class="btn sm primary" data-mr-goto="download" data-mr-tab="remote">去下载页装加载器</button></div>
       </div>`
-    : !mr.searched ? '<div class="empty"><b>输入关键词搜一下</b><span>Modrinth 上有几万个模组、光影包、材质包和整合包；默认只显示当前版本与加载器兼容的资源。</span></div>'
+    : !mr.searched ? `<div class="empty"><b>输入关键词搜一下</b><span>Modrinth 上有几万个模组、光影包、材质包和整合包；默认只显示当前版本与加载器兼容的资源。</span>${suggestChips}</div>`
     : !mr.results.length ? `<div class="empty">
         <b>${mr.q.trim() ? `没有找到匹配「${esc(mr.q.trim())}」的${esc(typeLabel)}` : `没有兼容 ${esc(filterText || '当前条件')} 的${esc(typeLabel)}`}</b>
         <span>可以切换当前版本或加载器，或打开「显示全部版本」查看不兼容资源（会标出警告，不能误装）。</span>
+        ${isCjkQ && !(mr.translated ?? []).length ? '<div class="mr-alias-tip">Modrinth 以英文标题为主，中文关键词可能搜不到：换成英文名或常用译名再试（本地别名示例：钠 → sodium、光影 → shaders、机械动力 → create、小地图 → minimap）。</div>' : ''}
+        ${suggestChips}
         <div class="acts">
           <button class="btn sm primary" data-mr-goto="download" data-mr-tab="remote">切换版本 / 加载器</button>
           <button class="btn sm ghost" id="mr-allver2">显示全部版本</button>
@@ -425,7 +475,11 @@ function mrBody() {
               : `<button class="btn sm ${done ? 'ghost' : 'primary'}" data-mr-install="${esc(h.id)}" data-mr-title="${esc(h.title)}" ${busy ? 'disabled' : ''}>${busy ? esc(String(busy)) : done ? '重新安装' : '安装'}</button>`}
         </div>`
       }).join('')}</div>
-      <div class="mr-foot">共 ${mr.total} 个结果 · 当前筛选：${esc(filterText || '无')}${mr.allVersions ? ' · 已显示全部版本' : ''}</div>`}`
+      <div class="mr-foot">共 ${mr.total} 个结果 · 已显示 ${shownN} 条 · 排序：${esc(sortLabel)} · 当前筛选：${esc(filterText || '无')}${mr.allVersions ? ' · 已显示全部版本' : ''}</div>
+      ${hasMore ? `<div class="mr-more-wrap">
+        ${mr.moreErr ? `<span class="mr-more-err">加载更多失败：${esc(mr.moreErr)}</span>` : ''}
+        <button class="btn sm" id="mr-more" ${mr.loadingMore ? 'disabled' : ''}>${mr.loadingMore ? '加载中…' : `加载更多（还有 ${Math.max(0, mr.total - shownN)} 条）`}</button>
+      </div>` : (shownN ? '<div class="mr-more-wrap mr-more-end">已经到底了，没有更多结果</div>' : '')}`}`
 }
 
 function autoMrRefresh() {
@@ -436,30 +490,40 @@ function autoMrRefresh() {
   mrSearch()
 }
 
-async function mrSearch() {
+async function mrSearch(opts = {}) {
   const mr = ensureMr()
-  if (!$('#mr-q') && mr.q) { /* 用已保存的 q */ }
-  const qEl = $('#mr-q')
-  if (qEl) mr.q = qEl.value
+  const more = !!opts.more
+  if (more && (mr.loading || mr.loadingMore)) return
+  if (!more) {
+    // 「加载更多」沿用当前关键词；新搜索才从输入框读取
+    const qEl = $('#mr-q')
+    if (qEl) mr.q = qEl.value
+  }
   const ver = currentMcVersion()
   const needLoader = mr.type === 'mod' || mr.type === 'modpack'
   const effLoader = needLoader ? mrEffectiveLoader(mr) : ''
   if (needLoader && !effLoader) {
+    if (more) return
     mr.results = []
     mr.total = 0
     mr.loading = false
+    mr.loadingMore = false
     mr.err = ''
     mr.applied = null
+    mr.translated = []
     // 一个版本都没装，和「装了原版但没有加载器」是两件事，别让新手去换加载器
     mr.emptyKind = ver ? 'no-loader' : 'no-version'
     mr.searched = true
     render()
     return
   }
+  if (more && !mr.results.length) return
+  const offset = more ? mr.results.length : 0
   const seq = (mr.reqSeq = (mr.reqSeq ?? 0) + 1)
-  mr.loading = true
+  if (more) { mr.loadingMore = true; mr.moreErr = '' }
+  else { mr.loading = true; mr.loadingMore = false; mr.moreErr = '' }
   mr.err = ''
-  mr.emptyKind = ''
+  if (!more) mr.emptyKind = ''
   mr.searched = true
   render()
   try {
@@ -469,19 +533,34 @@ async function mrSearch() {
       loader: effLoader,
       gameVersion: ver,
       allVersions: !!mr.allVersions,
+      sort: mr.sort || 'relevance',
+      offset,
       limit: 20,
     })
     if (seq !== mr.reqSeq) return
-    mr.results = Array.isArray(r?.hits) ? r.hits : []
+    const hits = Array.isArray(r?.hits) ? r.hits : []
+    if (more) {
+      const seen = new Set(mr.results.map((h) => h.id))
+      mr.results = [...mr.results, ...hits.filter((h) => !seen.has(h.id))]
+    } else {
+      mr.results = hits
+    }
     mr.total = Number(r?.total) || 0
     mr.applied = r?.applied ?? null
+    mr.translated = Array.isArray(r?.applied?.translated) ? r.applied.translated : []
+    mr.searchQuery = r?.applied?.searchQuery || mr.q
   } catch (e) {
     if (seq !== mr.reqSeq) return
-    mr.err = String(e?.message ?? e)
-    mr.results = []
-    mr.total = 0
+    if (more) {
+      mr.moreErr = String(e?.message ?? e)
+    } else {
+      mr.err = String(e?.message ?? e)
+      mr.results = []
+      mr.total = 0
+      mr.translated = []
+    }
   } finally {
-    if (seq === mr.reqSeq) { mr.loading = false; render() }
+    if (seq === mr.reqSeq) { mr.loading = false; mr.loadingMore = false; render() }
   }
 }
 

@@ -8,7 +8,23 @@ function pageDownload() {
   const curId = st.selectedVersion
   const v = viewedVersion()
   const viewId = v?.id || curId
-  const installedList = versions.length ? versions.map((x) => `
+  const verFav = new Set(st.favorites?.versions ?? [])
+  // 收藏的版本置顶，其余保持原顺序
+  const sortedVersions = versions.map((x, i) => ({ x, i }))
+    .sort((a, b) => (Number(verFav.has(b.x.id)) - Number(verFav.has(a.x.id))) || (a.i - b.i))
+    .map((o) => o.x)
+  const installedList = versions.length ? (() => {
+    // 版本标签筛选：按标签过滤显示，不改动任何版本文件
+    const allVerTags = h.allTagsOf('versions')
+    const curVerTag = h.tagFilterOf('versions')
+    const verTagBar = allVerTags.length
+      ? `<div class="tag-filter-bar"><span class="tag-filter-label">标签</span><button type="button" class="tag-filter-btn${curVerTag ? '' : ' on'}" data-tag-filter-kind="versions" data-tag-filter="">全部</button>${allVerTags.map((t) => `<button type="button" class="tag-filter-btn${curVerTag === t ? ' on' : ''}" data-tag-filter-kind="versions" data-tag-filter="${esc(t)}">${esc(t)}</button>`).join('')}</div>`
+      : ''
+    const shownVersions = curVerTag ? sortedVersions.filter((x) => h.tagsOf('versions', x.id).includes(curVerTag)) : sortedVersions
+    if (!shownVersions.length) {
+      return `${verTagBar}<div class="empty"><b>没有带「${esc(curVerTag)}」标签的版本</b><span>点上面的「全部」或「清除筛选」可返回完整列表。</span><button class="btn sm ghost" data-tag-filter-kind="versions" data-tag-filter="${esc(curVerTag)}">清除标签筛选</button></div>`
+    }
+    return `${verTagBar}${shownVersions.map((x) => `
     <div class="row ${x.id === viewId ? 'active' : ''}" data-view-version="${esc(x.id)}" title="点击查看 ${esc(x.id)} 的版本信息">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div>
       <div class="grow">
@@ -16,14 +32,18 @@ function pageDownload() {
         <div class="meta">
           <span class="chip ${x.loader}">${loaderName[x.loader] ?? x.loader}</span>
           <span class="chip ${x.type === 'release' ? 'release' : ''}">${x.type === 'release' ? '正式版' : '自定义'}</span>
+          ${h.tagsOf('versions', x.id).map((t) => `<span class="chip tag-chip">${esc(t)}</span>`).join('')}
           <span>安装于 ${fmtDate(x.installedAt)}</span>
         </div>
       </div>
       <div class="acts">
         ${x.id === curId ? '<span class="chip current">当前</span>' : `<button class="btn sm ghost" data-select="${esc(x.id)}">设为当前</button>`}
+        <button class="icon-btn tag-edit" data-tag-edit data-tag-edit-kind="versions" data-tag-edit-key="${esc(x.id)}" data-tag-edit-label="${esc(x.id)}" title="编辑标签" aria-label="编辑标签"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+        <button class="icon-btn fav${verFav.has(x.id) ? ' on' : ''}" data-fav-kind="versions" data-fav-key="${esc(x.id)}" title="${verFav.has(x.id) ? '取消收藏置顶' : '收藏并置顶'}" aria-pressed="${verFav.has(x.id)}"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z"/></svg></button>
         <button class="btn sm danger" data-delete="${esc(x.id)}" ${st.running?.version === x.id ? 'disabled title="这个游戏正在运行，先关掉游戏再删除"' : ''}>删除</button>
       </div>
-    </div>`).join('')
+    </div>`).join('')}`
+  })()
     : `<div class="empty"><div class="big"><svg viewBox="0 0 24 24"><path d="M12 3v11M7 9l5 5 5-5M4 20h16"/></svg></div><b>没有已安装版本</b><span>在「在线下载」里挑一个版本点安装。</span></div>`
 
   const pinnedBar = versions.length ? `
@@ -46,7 +66,7 @@ function pageDownload() {
   } else if (!S.remote) {
     remoteBody = `<div class="empty">
         <div class="big"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></div>
-        <b>尚未加载</b><span>从 Mojang 官方清单拉取（piston-meta）</span>
+        <b>尚未加载</b><span>从 Mojang 官方清单拉取（piston-meta，BMCLAPI 兜底）</span>
         <button class="btn sm primary" id="load-remote">加载版本列表</button>
       </div>`
   } else {

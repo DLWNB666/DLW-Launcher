@@ -46,6 +46,9 @@ function pageSettings() {
   const jvmVid = st.selectedVersion || ''
   const jvmMem = cfg.autoMemory ? st.autoMemory : cfg.maxMemory
   const gcPreset = ['default', 'g1gc', 'zgc'].includes(String(cfg.gcPresetByVersion?.[jvmVid] || 'default')) ? String(cfg.gcPresetByVersion?.[jvmVid] || 'default') : 'default'
+  const hiddenNav = new Set(Array.isArray(cfg.hiddenNav) ? cfg.hiddenNav : [])
+  const gameRoots = st.roots?.roots ?? []
+  const curPrio = ['normal', 'belowNormal', 'aboveNormal', 'high'].includes(cfg.gamePriority) ? cfg.gamePriority : 'normal'
   const jvmRaw = cfg.jvmArgsByVersion?.[jvmVid]
   const jvmCustom = Array.isArray(jvmRaw) ? jvmRaw.join(' ') : String(jvmRaw || '')
   const zgcOk = Number(jvmMem) > 8192
@@ -90,6 +93,27 @@ function pageSettings() {
             ${MC_LANGUAGES.map((code) => `<option value="${code}" ${(cfg.lang || 'zh_cn') === code ? 'selected' : ''}>${esc(langLabel(code, cfg.lang || 'zh_cn'))} · ${code}${isTranslated(code) ? '' : ((cfg.lang || 'zh_cn') === 'zh_cn' ? '（未翻译）' : ((cfg.lang || 'zh_cn') === 'zh_tw' || (cfg.lang || 'zh_cn') === 'zh_hk' ? '（未翻譯）' : ' (untranslated)'))}</option>`).join('')}
           </select>
         </div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>低配模式</b><span>关闭背景视频播放（降级为静态图）、玻璃模糊与界面动画，并降低后台轮询频率（状态 3s→9s、资源监控 2.5s→8s）；窗口最小化到后台时自动暂停轮询</span></div>
+        <div class="ctrl"><button class="switch" id="sw-lowspec" role="switch" aria-checked="${cfg.lowSpec === true}"></button></div>
+      </div>
+    </section>
+
+    <section class="glass card" id="set-sidebar">
+      <div class="card-head"><div class="card-title">侧栏入口</div><span class="hint">隐藏不常用入口 · 主页与设置固定显示</span></div>
+      <div class="setting">
+        <div class="info"><b>显示在左侧栏的入口</b><span>点下方按钮切换显示 / 隐藏；只影响侧栏显示，页面功能不受影响；改动即时保存、重启后保留。新手模式开启时「新手教程」始终显示，避免新手找不到入口。</span></div>
+        <div class="ctrl"><button class="btn sm ghost" id="nav-reset">恢复默认</button></div>
+      </div>
+      <div class="nav-vis-grid">
+        ${NAV.filter((n) => h.NAV_HIDEABLE.includes(n.id)).map((n) => {
+          const shown = !hiddenNav.has(n.id) || (n.id === 'guide' && cfg.beginnerMode !== false)
+          const locked = n.id === 'guide' && cfg.beginnerMode !== false
+          return `<button type="button" class="nav-vis-item${shown ? ' on' : ''}" data-nav-toggle="${n.id}" role="switch" aria-checked="${shown}" ${locked ? 'disabled title="新手模式开启中，教程入口始终显示"' : `title="点击${shown ? '隐藏' : '显示'}「${esc(n.label)}」入口"`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">${n.icon}</svg><span>${esc(n.label)}</span><i class="nav-vis-dot"></i>
+          </button>`
+        }).join('')}
       </div>
     </section>
 
@@ -188,6 +212,29 @@ function pageSettings() {
         <div class="ctrl"><button class="switch" id="sw-imefix" role="switch" aria-checked="${cfg.imeFix !== false}"></button></div>
       </div>
       <div class="setting">
+        <div class="info"><b>游戏进程优先级</b><span>启动游戏后自动给 Java 进程设置 CPU 优先级；游戏运行中切换会立即对当前游戏生效，不运行则下次启动生效</span></div>
+        <div class="ctrl"><div class="seg" id="seg-game-prio">
+          ${[['belowNormal', '低于正常'], ['normal', '正常'], ['aboveNormal', '高于正常'], ['high', '高']].map(([id, label]) =>
+            `<button type="button" data-game-priority="${id}" aria-pressed="${curPrio === id}">${label}</button>`).join('')}
+        </div></div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>游戏窗口置顶</b><span>游戏窗口出现后保持在最前，不被浏览器 / 聊天窗口遮挡；开关随时可关，关掉后如果游戏正在运行会立即取消置顶</span></div>
+        <div class="ctrl"><button class="switch" id="sw-gametop" role="switch" aria-checked="${cfg.gameAlwaysOnTop === true}"></button></div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>游戏时性能模式</b><span>检测到游戏运行后，自动暂停背景视频、关闭界面模糊与动画，并把资源监控轮询降到 12 秒、状态轮询降到 9 秒；游戏退出后自动恢复正常效果</span></div>
+        <div class="ctrl"><button class="switch" id="sw-gameperf" role="switch" aria-checked="${cfg.gamePerfMode !== false}"></button></div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>启动前自动快照</b><span>每次启动游戏前自动记录当前实例的 mods / config / options.txt 快照，保留最近 ${Number(cfg.autoSnapshotKeep) || 5} 份；装坏模组时可在「模组 → 实例快照」一键回滚</span></div>
+        <div class="ctrl"><button class="switch" id="sw-autosnap" role="switch" aria-checked="${cfg.autoSnapshotBeforeLaunch !== false}"></button></div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>退出游戏后显示会话摘要</b><span>每次退出游戏后弹出本次游玩时长、退出状态、错误日志数、新增截图数和自动备份结果，可直接跳日志或生成求助包</span></div>
+        <div class="ctrl"><button class="switch" id="sw-sessionsum" role="switch" aria-checked="${cfg.sessionSummary !== false}"></button></div>
+      </div>
+      <div class="setting">
         <div class="info"><b>系统托盘图标</b><span>启动器运行时在任务栏右下角显示 DLW 托盘图标，点一下可重新显示主窗口；关闭开关后不显示</span></div>
         <div class="ctrl"><button class="switch" id="sw-tray" role="switch" aria-checked="${cfg.tray !== false}"></button></div>
       </div>
@@ -207,6 +254,30 @@ function pageSettings() {
     </button>
 
     <div class="set-advanced" id="set-advanced" ${S.setAdvancedOpen ? '' : 'hidden'}>
+    <section class="glass card" id="set-roots">
+      <div class="card-head"><div class="card-title">多游戏根目录</div><span class="hint">已绑定 ${gameRoots.length} 个 · 当前 <span class="mono">${esc(st.root)}</span></span></div>
+      <div class="setting">
+        <div class="info"><b>切换启动器使用的游戏根目录</b><span>每个根目录各自独立保存版本、存档、模组和配置；切换只改变启动器读写哪个目录，<b>不会移动或删除磁盘上的任何文件</b>。正在运行游戏或安装时不能切换；「默认目录」是启动器自己的 .minecraft，不能移除。</span></div>
+        <div class="ctrl">
+          <button class="btn sm ghost" id="root-open">打开当前目录</button>
+          <button class="btn sm primary" id="root-add">+ 绑定根目录</button>
+        </div>
+      </div>
+      <div class="list root-list">
+        ${gameRoots.map((r) => `<div class="row${r.active ? ' active' : ''}">
+          <div class="ico ${r.active ? 'green' : 'gray'}"><svg viewBox="0 0 24 24"><path d="M4 6h6l2 2h8v11H4z"/></svg></div>
+          <div class="grow">
+            <div class="name">${esc(r.name)} ${r.active ? '<span class="chip current">当前</span>' : ''}${r.isDefault ? '<span class="chip">默认</span>' : ''}${r.exists ? '' : '<span class="chip conflict">目录不存在</span>'}</div>
+            <div class="meta"><span class="mono" style="word-break:break-all">${esc(r.path)}</span></div>
+          </div>
+          <div class="acts">
+            ${r.active ? '' : `<button class="btn sm ghost" data-root-switch="${esc(r.id)}" ${st.running || S.busy || !r.exists ? 'disabled' : ''} title="${!r.exists ? '目录不存在，无法切换' : '切换到这个根目录'}">切换</button>`}
+            ${r.isDefault ? '' : `<button class="btn sm danger" data-root-remove="${esc(r.id)}" ${r.active && st.running ? 'disabled' : ''}>移除</button>`}
+          </div>
+        </div>`).join('')}
+      </div>
+    </section>
+
     <section class="glass card" id="set-jvm">
       <div class="card-head"><div class="card-title">JVM 高级</div><span class="hint">按当前版本生效 · ${esc(jvmVid || '未选择版本')}</span></div>
       <div class="setting">

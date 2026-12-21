@@ -12,6 +12,7 @@ import { createFilesPage } from './pages/files.js'
 import { createLogsPage } from './pages/logs.js'
 import { createPersonalizePage } from './pages/personalize.js'
 import { createGuidePage } from './pages/guide.js'
+import { createScreenshotsPage } from './pages/screenshots.js'
 import { Skin3D } from './skin3d.js'
 
 const api = window.dlw
@@ -41,11 +42,11 @@ const S = {
   installCancelSent: false, // 已发出取消，等内核收尾
   lastInstall: null,     // 上一次安装，用于失败后重试
   skinOpen: false,       // 首页「更换皮肤」弹窗
-  presetOpen: false,     // 首页「本地皮肤」弹窗
+  presetOpen: false,     // 首页「预设皮肤」弹窗
   presetCompat: null,    // 场景预设当前版本兼容项缓存 { key, incompatible: string[] }
   presetCompatLoading: '', // 正在检查场景兼容性的 key
-  presetSel: '',         // 本地皮肤弹窗当前选中的皮肤 id
-  presetView: null,      // 本地皮肤 3D 预览记住的视角
+  presetSel: '',         // 预设皮肤弹窗当前选中的预设 id
+  presetView: null,      // 预设皮肤 3D 预览记住的视角
   javaListOpen: false,   // 设置页「本机 Java」列表默认折叠
   javaDeckOpen: false,   // 设置页 Java 运行时叠卡默认收起，点卡片展开
   setAdvancedOpen: false, // 设置页「高级设置」折叠区
@@ -71,6 +72,12 @@ const S = {
   appUpdateError: '',
   appUpdateMsg: '',
   sysStats: null,        // 首页「资源监控」最近一次采样
+  verExpanded: false,    // 首页已安装版本：旧版本是否展开（默认折叠）
+  tagFilter: {},         // 标签筛选：{ versions: 'tag', mod: 'tag', pack: '', shader: '' }
+  tasks: [],             // 下载任务中心：当前排队/运行/历史任务
+  gallery: null,         // 截图画廊：{ vid, items, loading, loaded, err, sel:Set }
+  saveBackupFilter: 'all', // 存档备份时间线筛选：all | auto | manual
+  _lastRenderKey: '',    // 上一次实际写入 DOM 的页面快照（相同则跳过整页重绘）
 }
 
 const $ = (sel, root = document) => root.querySelector(sel)
@@ -210,6 +217,10 @@ function openModsOnlineSearch(query = '', type = 'mod') {
   mr.err = ''
   mr.emptyKind = ''
   mr.searched = false
+  mr.loadingMore = false
+  mr.moreErr = ''
+  mr.translated = []
+  mr.searchQuery = ''
   nav('mods')
 }
 
@@ -219,6 +230,34 @@ function openIrisInstall() {
   if (!isModLoader(ld)) { openLoaderInstallForCurrent(); return }
   const q = ld === 'forge' || ld === 'neoforge' ? 'oculus' : 'iris'
   openModsOnlineSearch(q, 'mod')
+}
+
+/** P1-5：从崩溃分析卡片跳到「模组」页并高亮定位到具体文件（重渲染期间由 S.modsFocus 保持高亮） */
+let modsFocusTimer = null
+function locateModFile(fileName) {
+  const name = String(fileName || '').trim()
+  if (!name) return
+  S.modsTab = 'mod'
+  S.modsFocus = name
+  nav('mods')
+  let n = 0
+  const tryFlash = () => {
+    const rows = $$('[data-row-file]')
+    const el = rows.find((r) => r.dataset.rowFile === name)
+    if (el) {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      flashFixTarget(el)
+      return
+    }
+    if (n++ < 40) requestAnimationFrame(tryFlash)
+  }
+  requestAnimationFrame(tryFlash)
+  clearTimeout(modsFocusTimer)
+  modsFocusTimer = setTimeout(() => {
+    if (S.modsFocus !== name) return
+    S.modsFocus = ''
+    if (S.page === 'mods' && (S.modsTab ?? 'mod') === 'mod') render()
+  }, 3200)
 }
 
 /* ---------------- 一键修复（P1）：可逆、先快照、失败回滚 ---------------- */
@@ -379,6 +418,17 @@ function showIssueModal({ title, desc = '', issues = [], versionId = '', confirm
         if (jf && !jf.disabled) flashFixTarget(jf)
       }
     }
+  }))
+  // P1-5：崩溃定位 —— 已安装的 Mod → 模组页定位高亮；缺失的前置 → 在线资源按名字搜索
+  $$('[data-locate-file]', root).forEach((b) => (b.onclick = () => {
+    const file = b.dataset.locateFile
+    close()
+    locateModFile(file)
+  }))
+  $$('[data-search-mod]', root).forEach((b) => (b.onclick = () => {
+    const q = b.dataset.searchMod
+    close()
+    openModsOnlineSearch(q, 'mod')
   }))
   $('#modal-ok').onclick = () => { close(); if (onConfirm) onConfirm() }
 }
@@ -869,6 +919,8 @@ function applyTheme(cfg) {
   b.dataset.fs = cfg.fontScale
   b.dataset.sidebar = cfg.sidebar
   b.dataset.titlebar = cfg.titlebar
+  b.dataset.lowSpec = cfg.lowSpec === true ? '1' : '0'
+  b.dataset.gamePerf = (S.st?.running && cfg.gamePerfMode !== false) ? '1' : '0'
   applyBrightnessVars(b, brightness, useBgColor ? bgColor : '')
   applyAdaptiveColors(cfg, mode, useBgColor, bgColor, brightness)
   applyBackground(cfg)
@@ -888,7 +940,9 @@ function applyBackground(cfg = S.st?.config ?? {}) {
   const bg = $('#bg'), v = $('#bg-video'), img = $('#bg-still')
   if (!bg || !v || !img) return
   const info = S.st?.background ?? {}
-  const motion = cfg.bgMotion !== false
+  // 低配模式或游戏运行时性能模式：视频背景降级为静态图，不再轮播解码
+  const gamePerf = !!S.st?.running && cfg.gamePerfMode !== false
+  const motion = cfg.bgMotion !== false && cfg.lowSpec !== true && !gamePerf
   const type = info.type || 'default'
   let mode = 'default'
   let videoSrc = ''
@@ -1155,14 +1209,23 @@ async function loadSysStats() {
   }
 }
 
+function sysStatsPollDelay() {
+  // 低配模式：资源监控采样从 2.5s 放宽到 8s；游戏运行中性能模式放宽到 12s
+  if (S.st?.config?.lowSpec === true) return 8000
+  if (S.st?.running && S.st?.config?.gamePerfMode !== false) return 12000
+  return 2500
+}
 function ensureSysStatsTimer() {
   if (sysStatsTimer) return
-  sysStatsTimer = setInterval(() => {
-    if (S.page !== 'home' || document.hidden) return
-    loadSysStats()
-  }, 2500)
+  const tick = () => {
+    sysStatsTimer = 0
+    if (S.page !== 'home') return
+    if (!document.hidden) loadSysStats()
+    ensureSysStatsTimer()
+  }
+  if (S.page === 'home') sysStatsTimer = setTimeout(tick, sysStatsPollDelay())
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && S.page === 'home') loadSysStats()
+    if (!document.hidden && S.page === 'home') { loadSysStats(); ensureSysStatsTimer() }
   })
 }
 
@@ -1170,7 +1233,7 @@ function currentAccount() {
   const st = S.st
   return st.accounts.find((a) => a.id === st.selectedAccountId) ?? st.accounts[0]
 }
-/** 账户头像：所有账户默认皮肤头部渲染图；微软正版账户可切换为自定义头像 */
+/** 账户头像：所有账户默认皮肤头部渲染图；微软正版账户可切换为自定义头像，离线账户只有皮肤头像 */
 const skinFaceCache = new Map()
 function paintSkinFaces(src, dataUrl) {
   document.querySelectorAll('.skin-pic').forEach((el) => {
@@ -1583,6 +1646,7 @@ function ensureMr() {
     S.mr = {
       q: '', type: 'mod', loaderOverride: '', autoKey: '', allVersions: false, searched: false,
       results: [], total: 0, loading: false, err: '', installing: {}, applied: null, emptyKind: '', reqSeq: 0,
+      sort: 'relevance', loadingMore: false, moreErr: '', translated: [], searchQuery: '',
     }
   }
   const mr = S.mr
@@ -1597,9 +1661,18 @@ function ensureMr() {
     mr.err = ''
     mr.emptyKind = ''
     mr.searched = false
+    mr.loadingMore = false
+    mr.moreErr = ''
+    mr.translated = []
+    mr.searchQuery = ''
   }
   if (typeof mr.allVersions !== 'boolean') mr.allVersions = false
   if (typeof mr.searched !== 'boolean') mr.searched = false
+  if (!['relevance', 'downloads', 'follows', 'newest', 'updated'].includes(mr.sort)) mr.sort = 'relevance'
+  if (typeof mr.loadingMore !== 'boolean') mr.loadingMore = false
+  if (typeof mr.moreErr !== 'string') mr.moreErr = ''
+  if (!Array.isArray(mr.translated)) mr.translated = []
+  if (typeof mr.searchQuery !== 'string') mr.searchQuery = ''
   if (!mr.installing) mr.installing = {}
   return mr
 }
@@ -1651,6 +1724,7 @@ function nav(page) {
     refreshState().then(() => { if (S.page === 'saves') render() }).catch(() => {})
   }
   if (page === 'multiplayer') loadServerPings(false)
+  if (page === 'screenshots') loadScreenshots(true)
   if (page === 'download' && S.tab === 'remote' && !S.remote && !S.remoteLoading) loadRemote()
   if (page === 'home') { ensureSysStatsTimer(); loadSysStats() }
 }
@@ -1674,11 +1748,23 @@ const NAV = [
   { id: 'multiplayer', label: '联机', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>' },
   { id: 'mods', label: '模组', icon: '<path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM12 22V12M3 7l9 5 9-5"/>' },
   { id: 'saves', label: '存档', icon: '<path d="M4 6h6l2 2h8v11H4z"/>' },
+  { id: 'screenshots', label: '截图', icon: '<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>' },
   { id: 'settings', label: '设置', icon: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/>' },
   { id: 'personalize', label: '个性化', icon: '<path d="M12 3a9 9 0 100 18c1.4 0 2-.9 2-1.8 0-1.6-1.8-1.6-1.8-3 0-1 .8-1.8 1.8-1.8h1.6A3.4 3.4 0 0021 11 8.8 8.8 0 0012 3z"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1.1" fill="currentColor" stroke="none"/>' },
   { id: 'guide', label: '新手教程', icon: '<path d="M3 5.5c3-1.2 6-1.2 9 .5 3-1.7 6-1.7 9-.5v13c-3-1.2-6-1.2-9 .5-3-1.7-6-1.7-9-.5z"/><path d="M12 6v13"/>' },
   { id: 'files', label: '目录与日志', icon: '<path d="M4 7a2 2 0 012-2h3.6l2 2H18a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M8 13h8M8 16h5"/>' },
 ]
+
+const NAV_HIDEABLE = ['download', 'multiplayer', 'mods', 'saves', 'screenshots', 'personalize', 'guide', 'files']
+const NAV_FIXED = ['home', 'settings']
+const GAME_PRIORITY_LABELS = { normal: '正常', belowNormal: '低于正常', aboveNormal: '高于正常', high: '高' }
+
+function navVisibleIds(st = S.st) {
+  const cfg = st?.config ?? {}
+  const hidden = new Set(Array.isArray(cfg.hiddenNav) ? cfg.hiddenNav : [])
+  const beginner = cfg.beginnerMode !== false
+  return new Set(NAV.filter((n) => !NAV_HIDEABLE.includes(n.id) || !hidden.has(n.id) || (n.id === 'guide' && beginner)).map((n) => n.id))
+}
 
 function renderNav() {
   const st = S.st
@@ -1688,8 +1774,10 @@ function renderNav() {
     multiplayer: (st.servers ?? []).length,
     mods: st.mods.filter((m) => m.enabled).length,
     saves: st.saves.length,
+    screenshots: Number(S.gallery?.vid === st.selectedVersion ? S.gallery.items.length : 0) || 0,
   }
-  $('#nav').innerHTML = NAV.map((n) => `
+  const visible = navVisibleIds(st)
+  $('#nav').innerHTML = NAV.filter((n) => visible.has(n.id)).map((n) => `
     <button class="nav-item" data-page="${n.id}" aria-selected="${S.page === n.id}">
       <svg viewBox="0 0 24 24">${n.icon}</svg>
       <span class="label">${n.label}</span>
@@ -1723,9 +1811,95 @@ function renderStatusbar() {
     <div class="item clickable" data-go="settings" data-go-anchor="set-game" title="点击查看游戏设置"><b>分辨率</b> ${st.config.fullscreen ? '全屏' : `${st.config.width}×${st.config.height}`}</div>
     <div class="item clickable" data-open-root title="点击打开游戏目录"><b>目录</b> ${esc(tail)}</div>
     <div class="spacer"></div>
+    <div class="item clickable task-center-btn" id="task-center-open" title="打开下载任务中心：查看排队/进行中/历史任务，支持暂停、继续、取消、重试">
+      <span class="dot ${taskActiveCount() ? 'ok' : ''}"></span><b>任务中心</b>${taskActiveCount() ? `<span class="task-count">${taskActiveCount()}</span>` : ''}
+    </div>
     <div class="item state ${running ? 'run' : ''}"><span class="dot ${running ? 'ok' : ''}"></span>${running ? `运行中 · ${esc(running.version)}${running.server ? ' → ' + esc(running.server) : ''}` : '待机中'}</div>`
   $$('#statusbar [data-go]').forEach((el) => (el.onclick = () => jumpFromEl(el)))
   $$('#statusbar [data-open-root]').forEach((el) => (el.onclick = () => K.open('root')))
+  const tBtn = $('#task-center-open')
+  if (tBtn) tBtn.onclick = () => openTaskCenter()
+}
+
+/* ---------------- 下载任务中心 ---------------- */
+function taskActiveCount() {
+  return (S.tasks || []).filter((t) => t.status === 'running' || t.status === 'queued').length
+}
+function taskStatusLabel(t) {
+  return ({ running: '进行中', queued: '排队中', paused: '已暂停', success: '已完成', error: '失败', cancelled: '已取消', interrupted: '已中断' })[t.status] || t.status
+}
+function taskActionsHtml(t) {
+  const acts = []
+  if (t.status === 'running') acts.push(['cancel', '取消', 'danger'])
+  if (t.canPause || t.status === 'queued') acts.push(['pause', '暂停', 'ghost'])
+  if (t.canResume || t.status === 'paused') acts.push(['resume', '继续', 'primary'])
+  if (t.canRetry) acts.push(['retry', '重试', 'primary'])
+  return acts.map(([act, label, cls]) => `<button class="btn sm ${cls}" data-task-act="${act}" data-task-id="${esc(t.id)}">${label}</button>`).join('')
+}
+function taskRowHtml(t) {
+  const pct = Number.isFinite(t.percent) ? Math.max(0, Math.min(100, t.percent)) : null
+  const active = t.status === 'running' || t.status === 'queued' || t.status === 'paused'
+  const time = t.endedAt ? fmtDateTime(t.endedAt) : fmtDateTime(t.createdAt)
+  return `<div class="task-row status-${esc(t.status)}">
+    <div class="task-main">
+      <div class="task-head"><b>${esc(t.title)}</b><span class="chip ${t.status === 'success' ? 'ok' : (t.status === 'error' || t.status === 'interrupted') ? 'bad' : ''}">${taskStatusLabel(t)}</span>${t.percent != null && active ? `<span class="task-pct">${pct}%</span>` : ''}</div>
+      <div class="meta">${esc(t.message || '')}${t.detail ? ` · ${esc(t.detail)}` : ''} · ${esc(time)}</div>
+      ${active ? `<div class="progress task-progress"><div class="progress-fill" style="width:${pct == null ? 0 : pct}%"></div></div>` : ''}
+      ${t.summary ? `<div class="meta task-summary">${esc(t.summary)}</div>` : ''}
+      ${t.error && t.status !== 'cancelled' ? `<div class="meta task-err">${esc(t.error)}</div>` : ''}
+    </div>
+    <div class="task-acts">${taskActionsHtml(t)}</div>
+  </div>`
+}
+function openTaskCenter() {
+  const root = $('#modal-root')
+  const close = () => { clearModalEsc(); S._taskDraw = null; S.taskCenterOpen = false; root.innerHTML = '' }
+  const draw = () => {
+    const list = S.tasks || []
+    const active = list.filter((t) => t.status === 'running' || t.status === 'queued' || t.status === 'paused' || t.status === 'interrupted')
+    const history = list.filter((t) => !active.includes(t))
+    root.innerHTML = `
+      <div class="modal-mask">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>下载任务中心</h3><button class="icon-btn modal-x" id="task-x" type="button" title="关闭" aria-label="关闭">×</button></div>
+          <p>安装版本、补装加载器、在线资源、整合包导入、批量更新等下载任务都会进入统一队列（同一时间只执行一个，避免抢占带宽和文件锁）。切到别的页面后任务仍在后台继续；排队中的任务可暂停/继续，失败或中断的任务可重试。</p>
+          <div class="task-list">
+            ${active.length ? active.map(taskRowHtml).join('') : `<div class="empty" style="padding:16px 0"><b>当前没有进行中的任务</b><span>开始安装版本、安装资源或导入整合包后，任务会出现在这里。</span></div>`}
+          </div>
+          ${history.length ? `<div class="task-history-head"><b>最近历史</b><button class="btn sm ghost" id="task-clear">清空已完成</button></div><div class="task-list task-history">${history.slice(0, 15).map(taskRowHtml).join('')}</div>` : ''}
+          <div class="acts"><button class="btn primary" id="modal-ok">关闭</button></div>
+        </div>
+      </div>`
+    root.querySelector('.modal-mask').addEventListener('click', (e) => { if (e.target.classList.contains('modal-mask')) close() })
+    root.querySelector('#modal-ok').onclick = close
+    root.querySelector('#task-x').onclick = close
+    const clearBtn = root.querySelector('#task-clear')
+    if (clearBtn) clearBtn.onclick = async () => {
+      try { S.tasks = await K.taskClear(); draw(); renderStatusbar(); toast('已清空已完成任务', 'ok') }
+      catch (e) { toast('清空失败：' + errText(e), 'err') }
+    }
+    $$('[data-task-act]', root).forEach((btn) => (btn.onclick = async () => {
+      const id = btn.dataset.taskId, act = btn.dataset.taskAct
+      btn.disabled = true
+      try {
+        if (act === 'pause') await K.taskPause(id)
+        else if (act === 'resume') await K.taskResume(id)
+        else if (act === 'cancel') await K.taskCancel(id)
+        else if (act === 'retry') { await K.taskRetry(id); toast('已重新加入任务队列', 'ok') }
+        S.tasks = await K.tasks()
+        renderStatusbar()
+        draw()
+      } catch (e) {
+        toast('任务操作失败：' + errText(e), 'err')
+        btn.disabled = false
+        try { S.tasks = await K.tasks(); draw() } catch {}
+      }
+    }))
+  }
+  S.taskCenterOpen = true
+  S._taskDraw = draw
+  bindModalEsc(close)
+  draw()
 }
 
 /* ---------------- 游戏进程浮层 ---------------- */
@@ -1734,6 +1908,39 @@ function elapsedText(startedAt) {
   const m = Math.floor(s / 60)
   const r = s % 60
   return m ? `${m} 分 ${String(r).padStart(2, '0')} 秒` : `${r} 秒`
+}
+function sessionDuration(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0))
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
+  return h ? `${h} 小时 ${m} 分` : (m ? `${m} 分 ${r} 秒` : `${r} 秒`)
+}
+function showSessionSummary(s) {
+  if (!s) return
+  const stopped = !!s.stoppedByUser
+  const crashed = !stopped && !!s.crashed
+  const statusTxt = stopped ? '手动停止游戏' : crashed ? '异常退出' : '正常退出'
+  const statusCls = stopped ? '' : crashed ? 'bad' : 'ok'
+  const rows = [
+    ['游玩时长', sessionDuration(s.playedSec)],
+    ['退出状态', statusTxt],
+    ['退出码', s.exitCode === null || s.exitCode === undefined ? '—' : String(s.exitCode)],
+    ['错误日志', `${s.errorLines ?? 0} 行`],
+    ['新增截图', `${s.screenshotsAdded ?? 0} 张`],
+    ['自动备份存档', s.saveBackupError ? `失败：${esc(s.saveBackupError)}` : `${s.saveBackups ?? 0} 个`],
+  ]
+  modal({
+    title: '本次游戏会话',
+    desc: `<div class="sess-summary">
+      <div class="sess-sum-top"><span class="chip ${statusCls}">${statusTxt}</span><b>${esc(s.versionId || '')}</b></div>
+      <div class="sess-sum-grid">${rows.map(([k, v]) => `<div class="sess-sum-item"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      ${s.crashMatches?.length ? `<div class="sess-err">命中 ${s.crashMatches.length} 条崩溃特征：${s.crashMatches.map((m) => esc(m.title)).join('、')}</div>` : ''}
+    </div>`,
+    confirmText: '查看日志',
+    altText: '生成求助包',
+    cancelText: '关闭',
+    onConfirm: () => openCrashLogs(null),
+    onAlt: () => makeSupportBundle(),
+  })
 }
 
 function renderDock() {
@@ -1953,7 +2160,7 @@ function skinModalHtml() {
   </div>`
 }
 
-/* ---------------- 本地皮肤：首页卡片 + 弹窗 3D 预览 + 可拖动滑块 ---------------- */
+/* ---------------- 预设皮肤：首页卡片 + 弹窗 3D 预览 + 可拖动滑块 ---------------- */
 let psPreview = null
 let psPreviewUrl = ''
 let psScrollCleanup = null
@@ -1975,8 +2182,8 @@ function presetModalHtml() {
   const list = Array.isArray(S.st?.presetSkins) ? S.st.presetSkins : []
   if (!list.length) S.presetSel = ''
   else if (!list.some((p) => p.id === S.presetSel)) S.presetSel = list[0].id
-  const sel = list.find((p) => p.id === S.presetSel) || list[0] || null
-  const items = list.map((p) => {
+  const sel = list.length ? (list.find((p) => p.id === S.presetSel) || list[0]) : null
+  const items = list.length ? list.map((p) => {
     const face = skinFaceUrl(p.url)
     const style = face
       ? `background-image:url('${face}');background-size:cover;background-position:center`
@@ -1986,11 +2193,12 @@ function presetModalHtml() {
       <span class="ps-face skin-pic${face ? ' skin-face-ready' : ''}" data-skin-src="${esc(p.url)}" style="${style}"></span>
       <span class="ps-item-txt"><b>${esc(p.name)}</b><span>自定义皮肤</span></span>
       ${p.active ? '<span class="ps-using">使用中</span>' : (applying ? '<span class="ps-using ps-switching">切换中…</span>' : '')}
-      <button class="ps-item-del" type="button" data-ps-del="${esc(p.id)}" title="删除皮肤" aria-label="删除皮肤">×</button>
+      <button class="ps-item-del" type="button" data-ps-del="${esc(p.id)}" title="删除自定义皮肤" aria-label="删除自定义皮肤">×</button>
     </div>`
-  }).join('')
-  const preview = sel
-    ? `<div class="ps-stage"><canvas class="sk-canvas" id="ps-canvas" data-skin="${esc(sel.url)}" style="width:100%;height:100%;display:block;touch-action:none"></canvas></div>
+  }).join('') : `<div class="hint" style="padding:18px 12px;text-align:center;line-height:1.7">还没有本地皮肤<br>点击下方「+ 添加皮肤」导入 PNG</div>`
+  const right = sel ? `
+        <div class="ps-right">
+          <div class="ps-stage"><canvas class="sk-canvas" id="ps-canvas" data-skin="${esc(sel.url)}" style="width:100%;height:100%;display:block;touch-action:none"></canvas></div>
           <div class="ps-info">
             <div class="ps-meta"><b id="ps-sel-name">${esc(sel.name)}</b><span class="hint" id="ps-sel-kind">自定义皮肤</span></div>
             <div class="ps-actions">
@@ -1998,36 +2206,38 @@ function presetModalHtml() {
               <button class="btn sm ghost" id="ps-del" type="button">删除皮肤</button>
               <span class="hint ps-drag-tip">点击左侧即切换 · 拖动右侧模型可旋转</span>
             </div>
-          </div>`
-    : `<div class="ps-stage ps-stage-empty"><div class="ps-empty-right">添加本地 PNG 后，可在这里 3D 预览。</div></div>
-          <div class="ps-info"><div class="hint">仅添加你确认有权使用的皮肤文件；启动器不内置第三方皮肤。</div></div>`
+          </div>
+        </div>` : `
+        <div class="ps-right">
+          <div class="ps-stage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--fg-muted);font-size:11.5px;line-height:1.7">添加本地 PNG 皮肤后<br>会在这里显示 3D 预览</div>
+          <div class="ps-info"><div class="hint" style="font-size:10px;line-height:1.5">支持 64×64 或 64×32 PNG，小于 2MB；皮肤文件只保存在本机。</div></div>
+        </div>`
   return `<div class="modal-mask preset-mask">
-    <div class="modal preset-modal" role="dialog" aria-modal="true" aria-label="本地皮肤">
+    <div class="modal preset-modal" role="dialog" aria-modal="true" aria-label="预设皮肤">
       <div class="pending-head ps-head">
         <div class="grow">
           <div class="ps-title-row">
-            <h3>本地皮肤</h3>
+            <h3>预设皮肤</h3>
             <button class="ps-export-btn" id="ps-export" type="button" title="把当前正在使用的皮肤 PNG 导出到桌面">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
               <span id="ps-export-txt">导出当前皮肤到桌面</span>
             </button>
           </div>
-          <p>共 ${list.length} 个自定义皮肤 · 最近使用 / 添加的排在前面 · 点击左侧立即切换</p>
+          <p>${list.length ? `共 ${list.length} 个自定义皮肤 · 最近使用 / 添加的排在前面 · 点击左侧立即切换` : '仅加载你自行导入的本地 PNG 皮肤，不内置任何预设皮肤'}</p>
         </div>
         <button class="icon-btn" id="ps-close" type="button" title="关闭" aria-label="关闭">×</button>
       </div>
       <div class="ps-body">
         <div class="ps-left">
           <div class="ps-list-wrap">
-            <div class="ps-list" id="ps-list">${items || '<div class="ps-empty">还没有皮肤。点击下方「+ 添加皮肤」选择本地 PNG（64×64 或 64×32）。</div>'}</div>
+            <div class="ps-list" id="ps-list">${items}</div>
             <div class="ps-scrollbar" id="ps-scrollbar" aria-hidden="true"><div class="ps-scroll-thumb" id="ps-scroll-thumb"></div></div>
           </div>
           <div class="ps-list-foot">
             <button class="btn sm primary" id="ps-add" type="button">+ 添加皮肤</button>
             <span class="hint">支持 PNG · 64×64 或 64×32 · 小于 2MB</span>
           </div>
-        </div>
-        <div class="ps-right">${preview}</div>
+        </div>${right}
       </div>
     </div>
   </div>`
@@ -2038,7 +2248,7 @@ function startPresetPreview(urlOverride = '') {
   const list = Array.isArray(S.st?.presetSkins) ? S.st.presetSkins : []
   const sel = list.find((p) => p.id === S.presetSel) || list[0]
   const url = urlOverride || sel?.url || ''
-  if (!url) return
+  if (!url) { stopPresetPreview(); return }
   if (!psPreview || psPreview.canvas !== canvas) {
     stopPresetPreview()
     const inst = new Skin3D(canvas)
@@ -2218,7 +2428,8 @@ function openPresetModal() {
   const list = Array.isArray(S.st?.presetSkins) ? S.st.presetSkins : []
   const active = list.find((p) => p.active)
   if (active) S.presetSel = active.id
-  else if (!list.some((p) => p.id === S.presetSel)) S.presetSel = list[0]?.id || ''
+  else if (!list.length) S.presetSel = ''
+  else if (!list.some((p) => p.id === S.presetSel)) S.presetSel = list[0].id
   S.presetOpen = true
   render()
 }
@@ -2235,7 +2446,7 @@ function deletePresetSkinFlow(id) {
   if (!p) return
   modal({
     title: '删除自定义皮肤',
-    desc: `确定从本地皮肤里删除「${esc(p.name)}」吗？删除后可以重新添加，不会影响当前已经使用的皮肤。`,
+    desc: `确定从预设皮肤里删除「${esc(p.name)}」吗？删除后可以重新添加，不会影响当前已经使用的皮肤。`,
     confirmText: '删除',
     cancelText: '取消',
     danger: true,
@@ -2249,1553 +2460,6 @@ function deletePresetSkinFlow(id) {
     },
   })
 }
-
-/* ---------------- 主页 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 下载 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 联机 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 模组 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- T14b 重复 Mod 定位 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- T09 实例快照弹窗 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 存档 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 账户 ---------------- */
-/* ---------------- 设置 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 目录与日志（从设置页拆出的独立页面） ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 日志 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 个性化 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ---------------- 新手教程页 ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---------------- 渲染 ---------------- */
 let PAGES
@@ -3903,6 +2567,16 @@ function render() {
   const verScroll = S.page === 'home' ? ($('.hm-ver-list')?.scrollTop || 0) : 0
   const html = PAGES[S.page]?.()
   if (html == null) return
+  // 懒加载①：页面快照与上次完全一致时跳过整页 innerHTML 重建与重新绑定
+  const renderKey = S.page + '\u0000' + html
+  if (S._lastRenderKey === renderKey) {
+    if (S.page === 'home') paintSysStats()
+    // 日志页外壳 HTML 不含控制台正文/加载态：命中缓存时也要重绘控制台，否则刷新/切换来源后进度永远停在“读取日志中…”。
+    if (S.page === 'logs' && S.logView) paintLogConsole()
+    paintInstallHud()
+    return
+  }
+  S._lastRenderKey = renderKey
   $('#pane').innerHTML = html
   bind()
   if (verScroll) { const vl = $('.hm-ver-list'); if (vl) vl.scrollTop = verScroll }
@@ -3911,13 +2585,15 @@ function render() {
   paintInstallHud()
   const c = $('#log-console')
   if (c) c.scrollTop = c.scrollHeight
-  // 模组页提前预检推荐兼容性，完成后刷新提示与自选列表；不阻塞首屏
+  // 懒加载②：次要的兼容性预检放到空闲帧执行，不阻塞首屏绘制
   if (S.page === 'home') {
     const v = currentVersion()
     const key = presetCompatKey(v)
     if (key && S.presetCompat?.key !== key && S.presetCompatLoading !== key) {
-      loadPresetCompat().then((changed) => {
-        if (changed && S.page === 'home' && presetCompatKey() === key) render()
+      whenIdle(() => {
+        loadPresetCompat().then((changed) => {
+          if (changed && S.page === 'home' && presetCompatKey() === key) render()
+        })
       })
     }
   }
@@ -3930,15 +2606,23 @@ function render() {
       const ent = S.recCompat?.[key]
       const fresh = ent && Date.now() - ent.at <= REC_COMPAT_TTL
       if (!fresh && !S.recCompatLoading?.[key]) {
-        ensureRecCompat(mc, loader).then((map) => {
-          if (!map || S.page !== 'mods') return
-          const v2 = currentVersion()
-          const mc2 = v2?.mcVersion || currentMcVersion()
-          if (mc2 === mc && String(v2?.loader || '').toLowerCase() === loader) render()
+        whenIdle(() => {
+          ensureRecCompat(mc, loader).then((map) => {
+            if (!map || S.page !== 'mods') return
+            const v2 = currentVersion()
+            const mc2 = v2?.mcVersion || currentMcVersion()
+            if (mc2 === mc && String(v2?.loader || '').toLowerCase() === loader) render()
+          })
         })
       }
     }
   }
+}
+
+/** 空闲帧执行（浏览器支持 requestIdleCallback 时最多 800ms 也会触发） */
+function whenIdle(fn) {
+  if (typeof window.requestIdleCallback === 'function') return window.requestIdleCallback(() => fn(), { timeout: 800 })
+  return setTimeout(fn, 60)
 }
 
 async function importAssets(kind) {
@@ -4021,7 +2705,8 @@ async function importPack(preFile = '') {
 }
 
 /* ---------------- 拖入安装（T14c） ---------------- */
-// 把拖入的文件分成：.jar 模组 / .zip·.mrpack 整合包 / 其他
+// 拖入分类：.jar 模组；.zip / .mrpack 由主进程读压缩包结构判断整合包 / 材质包 / 光影包；
+// 识别不了的直接拒绝，不往任何目录写文件
 function classifyDroppedFiles(files) {
   const jars = [], packs = [], other = []
   for (const f of files) {
@@ -4036,39 +2721,90 @@ function classifyDroppedFiles(files) {
   return { jars, packs, other }
 }
 
+async function classifyDroppedPaths(files) {
+  const recs = files.map((f) => {
+    const name = f?.name || ''
+    const p = (api.pathForFile ? api.pathForFile(f) : (f.path || '')) || ''
+    return { path: p, name }
+  })
+  const withPath = recs.filter((r) => r.path)
+  const noPath = recs.filter((r) => !r.path).map((r) => ({ ...r, type: 'unknown', reason: '读取文件路径失败' }))
+  if (!withPath.length) return noPath
+  try {
+    const res = await K.dropClassify(withPath.map((r) => r.path))
+    return [...(Array.isArray(res) ? res : []), ...noPath]
+  } catch (e) {
+    return recs.map((r) => ({ ...r, type: 'unknown', reason: String(e?.message ?? e) }))
+  }
+}
+
 async function handleDroppedFiles(files) {
-  const { jars, packs, other } = classifyDroppedFiles(files)
-  if (!jars.length && !packs.length) {
-    const names = other.slice(0, 3).map((o) => o.name).join('、')
-    toast(`拖入的文件无法安装：${names}${other.length > 3 ? ' 等' : ''}（支持 .jar 模组，.zip / .mrpack 整合包）`, 'err')
+  const list = await classifyDroppedPaths(files)
+  const by = (t) => list.filter((x) => x.type === t)
+  const mods = by('mod'), packs = by('pack'), shaders = by('shader'), modpacks = by('modpack'), unknown = by('unknown')
+  if (!mods.length && !packs.length && !shaders.length && !modpacks.length) {
+    const first = unknown[0]
+    toast(`拖入的文件无法安装：${first ? `${first.name}（${first.reason}）` : '不是支持的文件'}`, 'err')
     return
   }
-  const ignored = other.length ? `；已忽略 ${other.length} 个不支持的文件` : ''
-  if (jars.length) {
-    const paths = jars.map((j) => j.path).filter(Boolean)
-    if (!paths.length) {
-      toast('读取拖入文件的路径失败，请改用模组页的「导入本地文件」按钮', 'err')
-    } else {
-      try {
-        const r = await K.assetImportPaths('mod', paths)
-        await refreshState(); render()
-        loadModScan(true)
-        toast(`已拖入 ${r.imported.length} 个模组到当前实例${r.skipped.length ? `，跳过 ${r.skipped.length} 个（格式不对）` : ''}${ignored}`, 'ok')
-      } catch (e) { toast('拖入模组失败：' + String(e.message ?? e), 'err') }
-    }
+  const done = []
+  if (mods.length) {
+    try {
+      const r = await K.assetImportPaths('mod', mods.map((j) => j.path).filter(Boolean))
+      done.push(`模组 ${r.imported.length} 个`)
+    } catch (e) { toast('拖入模组失败：' + String(e?.message ?? e), 'err') }
   }
-  for (const p of packs) {
-    if (!p.path) { toast(`读取「${p.name}」的路径失败，请改用整合包页的「导入整合包」按钮`, 'err'); continue }
+  if (packs.length) {
+    try {
+      const r = await K.assetImportPaths('pack', packs.map((x) => x.path), { activate: true })
+      done.push(`材质包 ${r.imported.length} 个（已启用）`)
+    } catch (e) { toast('拖入材质包失败：' + String(e?.message ?? e), 'err') }
+  }
+  if (shaders.length) {
+    try {
+      const r = await K.assetImportPaths('shader', shaders.map((x) => x.path), { activate: true })
+      done.push(`光影包 ${r.imported.length} 个（已设为当前光影）`)
+    } catch (e) { toast('拖入光影包失败：' + String(e?.message ?? e), 'err') }
+  }
+  if (mods.length || packs.length || shaders.length) {
+    await refreshState()
+    if (S.page === 'mods') { if (mods.length) loadModScan(true); render() }
+    if (done.length) toast(`拖入安装完成：${done.join('，')}`, 'ok')
+  }
+  if (unknown.length) {
+    const names = unknown.slice(0, 3).map((o) => `${o.name}（${o.reason}）`).join('、')
+    toast(`已忽略 ${unknown.length} 个不支持的文件：${names}${unknown.length > 3 ? ' 等' : ''}`, 'err')
+  }
+  for (const p of modpacks) {
+    if (modpacks.length > 1) toast(`开始导入整合包：${p.name}`, 'ok')
     await importPack(p.path)
   }
-  if (jars.length && packs.length && other.length) toast(`整合包已处理${ignored}`, 'ok')
+}
+
+function dropDetectText(dt) {
+  const items = dt?.items ? [...dt.items].filter((i) => i.kind === 'file') : []
+  if (!items.length) return '.jar 模组 → mods · .zip 自动识别：整合包 / 材质包 / 光影包'
+  let jars = 0, zips = 0, others = 0
+  for (const it of items) {
+    let name = ''
+    try { const f = it.getAsFile?.(); if (f?.name) name = f.name } catch {}
+    const t = String(it.type || '')
+    if (/\.jar$/i.test(name) || /java-archive/i.test(t)) jars++
+    else if (/\.(zip|mrpack)$/i.test(name) || /zip|compressed/i.test(t)) zips++
+    else others++
+  }
+  const parts = []
+  if (jars) parts.push(`${jars} 个 .jar → 模组`)
+  if (zips) parts.push(`${zips} 个压缩包 → 自动识别整合包 / 材质包 / 光影包`)
+  if (others) parts.push(`${others} 个文件 → 不支持，将忽略`)
+  return parts.length ? `松开后：${parts.join(' · ')}` : '.jar 模组 → mods · .zip 自动识别：整合包 / 材质包 / 光影包'
 }
 
 function setupDropImport() {
   if ($('#drop-mask')) return
   const mask = document.createElement('div')
   mask.id = 'drop-mask'
-  mask.innerHTML = `<div class="drop-card"><div class="drop-ico">↓</div><b>松开鼠标即可安装</b><span>.jar 模组装到当前实例 · .zip / .mrpack 整合包走导入流程</span></div>`
+  mask.innerHTML = `<div class="drop-card"><div class="drop-ico">↓</div><b>松开鼠标即可安装</b><span id="drop-detect">.jar 模组 → mods · .zip 自动识别：整合包 / 材质包 / 光影包</span></div>`
   document.body.appendChild(mask)
   let depth = 0
   const hasFiles = (e) => {
@@ -4087,6 +2823,8 @@ function setupDropImport() {
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
     mask.classList.add('show')
+    const detect = mask.querySelector('#drop-detect')
+    if (detect) detect.textContent = dropDetectText(e.dataTransfer)
   })
   window.addEventListener('dragleave', (e) => {
     if (!hasFiles(e)) return
@@ -4119,301 +2857,183 @@ async function applyPack(name) {
 }
 
 /* ---------------- 在线资源库（Modrinth） ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+/** 资源批量选择的已勾选文件名列表（按分类 mod / pack / shader 分开，切页或切版本时清空） */
+function assetSelOf(kind) {
+  if (!S.assetSel || typeof S.assetSel !== 'object') S.assetSel = {}
+  if (!Array.isArray(S.assetSel[kind])) S.assetSel[kind] = []
+  return S.assetSel[kind]
+}
+
+/** 同步批量操作条的计数、全选框与按钮可用状态；同时剔除页面上已不存在的已选项 */
+function syncBatchBar(kind) {
+  if (!['mod', 'shader', 'pack'].includes(kind)) return
+  const sel = assetSelOf(kind)
+  const boxes = Array.from(document.querySelectorAll(`input[data-sel-file][data-sel-kind="${kind}"]`))
+  if (boxes.length) {
+    const alive = new Set(boxes.map((b) => b.dataset.selFile))
+    for (let i = sel.length - 1; i >= 0; i--) if (!alive.has(sel[i])) sel.splice(i, 1)
+  }
+  const cnt = document.getElementById(`batch-count-${kind}`)
+  if (cnt) cnt.innerHTML = sel.length ? `已选 <b>${sel.length}</b> / ${boxes.length} 项` : `已选 0 / ${boxes.length} 项`
+  const all = document.querySelector(`input[data-batch-all="${kind}"]`)
+  if (all) {
+    all.checked = boxes.length > 0 && boxes.every((b) => b.checked)
+    all.indeterminate = sel.length > 0 && sel.length < boxes.length
+  }
+  const updList = S.st?.updates && S.st.updates.vid === S.st?.selectedVersion ? (S.st.updates.list ?? []) : []
+  document.querySelectorAll(`[data-batch-action][data-batch-kind="${kind}"]`).forEach((b) => {
+    const act = b.dataset.batchAction
+    let can = sel.length > 0
+    if (act === 'update') can = sel.some((n) => updList.some((u) => (u.kind || 'mod') === kind && (u.file === n || u.file === n + '.disabled')))
+    b.disabled = !can || !!S.updating
+  })
+}
+
+/** 批量启用 / 禁用 / 删除 / 更新选中资源；删除前走确认弹窗 */
+function batchAssetAct(kind, action) {
+  const sel = assetSelOf(kind).slice()
+  if (!sel.length) { toast('先勾选要处理的文件', 'err'); return }
+  if (S.updating) { toast('正在更新中，请稍候', 'err'); return }
+  if (action === 'update') {
+    const updList = updatesForCurrent()
+    const ids = [...new Set(sel.map((n) => updList.find((u) => (u.kind || 'mod') === kind && (u.file === n || u.file === n + '.disabled'))?.projectId).filter(Boolean))]
+    if (!ids.length) { toast('选中的项目都已是最新版本', 'ok'); return }
+    const runUpdate = async () => {
+      S.updating = true
+      S.updMsg = `准备更新选中的 ${ids.length} 项…`
+      render()
+      const off = K.on?.('kernel:progress', (p) => {
+        if (p?.stage === 'update' || p?.stage === 'snapshot') {
+          S.updMsg = p.message || S.updMsg
+          const el = $('#upd-msg')
+          if (el) el.textContent = S.updMsg
+        }
+      })
+      try {
+        const r = await K.updateProjects(ids, S.st.selectedVersion)
+        if (!r.total) toast('选中的项目都已是最新，没有可更新的内容', 'ok')
+        else if (r.failed) toast(`更新完成：成功 ${r.updated} 项，失败 ${r.failed} 项${r.snapshot ? ` · 更新前快照 ${r.snapshot}` : ''}`, 'err')
+        else toast(`已更新 ${r.updated} 项${r.snapshot ? `（更新前已自动创建快照 ${r.snapshot}）` : ''}`, 'ok')
+        const fails = (r.results ?? []).filter((x) => !x.ok)
+        if (fails.length) {
+          showIssueModal({
+            title: '部分项目更新失败',
+            desc: `已成功 ${r.updated} 项，以下 ${fails.length} 项已跳过，旧文件保留不动：`,
+            issues: fails.map((f) => ({ level: 'warn', title: f.title || f.projectId, cause: f.error || '未知错误', advice: '稍后重试，或到日志页查看详情 / 生成求助包。' })),
+            confirmText: '知道了',
+            hideCancel: true,
+          })
+        }
+      } catch (e) {
+        toast('批量更新失败：' + String(e.message ?? e), 'err')
+      } finally {
+        off?.()
+        S.updating = false
+        S.updMsg = ''
+        await refreshState()
+        await loadUpdates(true)
+        loadModScan(true)
+        render()
+      }
+    }
+    runUpdate()
+    return
+  }
+  const done = async () => {
+    try {
+      const r = await K.assetBatch(kind, sel, action)
+      if (action === 'delete') {
+        const keep = new Set((r.items ?? []).map((x) => x.name))
+        const arr = assetSelOf(kind)
+        for (let i = arr.length - 1; i >= 0; i--) if (!keep.has(arr[i])) arr.splice(i, 1)
+      }
+      await refreshState()
+      if (kind === 'mod') loadModScan(true)
+      render()
+      syncBatchBar(kind)
+      const verb = action === 'enable' ? '启用' : action === 'disable' ? '禁用' : '删除'
+      if (r.failed?.length) toast(`批量${verb}完成：成功 ${r.ok.length} 项，失败 ${r.failed.length} 项`, 'err')
+      else toast(`已批量${verb} ${r.ok.length} 项`, 'ok')
+    } catch (e) {
+      toast('批量操作失败：' + String(e.message ?? e), 'err')
+    }
+  }
+  if (action === 'delete') {
+    modal({
+      title: '批量删除',
+      desc: `确定删除选中的 <b>${sel.length}</b> 个文件吗？删掉后要重新下载才能恢复。`,
+      confirmText: `删除 ${sel.length} 项`,
+      danger: true,
+      onConfirm: done,
+    })
+    return
+  }
+  done()
+}
+
+/* ---------------- 版本 / 资源标签 ---------------- */
+function tagsOf(kind, key) {
+  const t = S.st?.tags?.[kind]
+  const arr = t && typeof t === 'object' ? t[key] : null
+  return Array.isArray(arr) ? arr : []
+}
+function allTagsOf(kind) {
+  const t = S.st?.tags?.[kind]
+  const set = new Set()
+  if (t && typeof t === 'object') for (const arr of Object.values(t)) for (const x of arr || []) set.add(x)
+  return [...set].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
+}
+function tagFilterOf(kind) { return (S.tagFilter && S.tagFilter[kind]) || '' }
+function setTagFilter(kind, tag) { S.tagFilter = { ...(S.tagFilter || {}), [kind]: tag || '' }; render() }
+
+function openTagEditor(kind, key, label) {
+  const cur = tagsOf(kind, key)
+  const root = $('#modal-root')
+  let list = [...cur]
+  root.innerHTML = `<div class="modal-mask"><div class="modal tag-modal">
+    <div class="modal-head"><h3>编辑标签</h3><button class="icon-btn modal-x" id="tag-x" type="button" title="关闭" aria-label="关闭">×</button></div>
+    <p class="tag-target">${esc(label || key)}</p>
+    <div class="tag-edit-list" id="tag-edit-list"></div>
+    <div class="row-input"><input class="field" id="tag-input" placeholder="输入标签，多个用逗号或空格分隔（最多 12 个）" maxlength="120"></div>
+    <div class="err" id="tag-err"></div>
+    <div class="acts"><button class="btn ghost" id="tag-cancel">取消</button><button class="btn primary" id="tag-save">保存</button></div>
+  </div></div>`
+  const paint = () => {
+    const box = root.querySelector('#tag-edit-list')
+    if (!box) return
+    box.innerHTML = list.length
+      ? list.map((t) => `<span class="tag-chip on">${esc(t)}<button type="button" class="tag-del" data-tag-del="${esc(t)}" title="移除这个标签" aria-label="移除这个标签">×</button></span>`).join('')
+      : '<span class="hint">还没有标签</span>'
+    box.querySelectorAll('[data-tag-del]').forEach((b) => (b.onclick = () => { list = list.filter((x) => x !== b.dataset.tagDel); paint() }))
+  }
+  paint()
+  const close = () => { clearModalEsc(); root.innerHTML = '' }
+  root.querySelector('#tag-x').onclick = close
+  root.querySelector('#tag-cancel').onclick = close
+  root.querySelector('.modal-mask').addEventListener('click', (e) => { if (e.target.classList.contains('modal-mask')) close() })
+  bindModalEsc(close)
+  const save = async () => {
+    const raw = (root.querySelector('#tag-input')?.value || '').trim()
+    const extra = raw ? raw.split(/[,，、\s]+/).map((x) => x.trim().replace(/^#+/, '')).filter(Boolean) : []
+    const merged = [...list]
+    for (const t of extra) if (!merged.some((x) => x.toLowerCase() === t.toLowerCase())) merged.push(t)
+    try {
+      const r = await K.setTags(kind, key, merged)
+      const saved = Array.isArray(r?.tags) ? r.tags : merged
+      const dropped = Math.max(0, merged.length - saved.length)
+      close()
+      await refreshState(); render()
+      if (dropped > 0) toast(`已保存 ${saved.length} 个标签：${saved.join('、')}（最多 12 个，另有 ${dropped} 个未保存）`, 'ok')
+      else toast(saved.length ? `已保存标签：${saved.join('、')}` : '已清空标签', 'ok')
+    } catch (e) {
+      const err = root.querySelector('#tag-err')
+      if (err) err.textContent = errText(e)
+    }
+  }
+  root.querySelector('#tag-save').onclick = save
+  root.querySelector('#tag-input').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save() } }
+  setTimeout(() => root.querySelector('#tag-input')?.focus(), 30)
+}
 
 /** 绑定资源行/更新按钮；首屏整页绑定与长列表 rAF 分批追加后共用，避免重复逻辑 */
 function bindAssetRowControls(root = document) {
@@ -4428,12 +3048,58 @@ function bindAssetRowControls(root = document) {
     danger: true,
     onConfirm: async () => {
       await K.assetDelete(el.dataset.assetKind, el.dataset.assetDel)
+      const arr = assetSelOf(el.dataset.assetKind)
+      const idx = arr.indexOf(el.dataset.assetDel)
+      if (idx >= 0) arr.splice(idx, 1)
       await refreshState(); if (el.dataset.assetKind === 'mod') loadModScan(true); render(); toast('已删除', 'ok')
     },
   })))
   root.querySelectorAll('[data-asset-open]').forEach((el) => (el.onclick = () => K.assetOpen(el.dataset.assetOpen)))
   root.querySelectorAll('[data-upd-one]').forEach((el) => (el.onclick = () => updateOne(el.dataset.updOne)))
   root.querySelectorAll('[data-mr-update]').forEach((el) => (el.onclick = () => updateOne(el.dataset.mrUpdate)))
+  // 收藏 / 置顶（资源与版本通用）
+  root.querySelectorAll('[data-fav-kind]').forEach((el) => (el.onclick = async (e) => {
+    e.preventDefault(); e.stopPropagation()
+    try {
+      const r = await K.favoriteToggle(el.dataset.favKind, el.dataset.favKey)
+      await refreshState(); render()
+      toast(r.favorite ? `已收藏并置顶：${el.dataset.favKey}` : `已取消置顶：${el.dataset.favKey}`, 'ok')
+    } catch (err) { toast('收藏失败：' + String(err.message ?? err), 'err') }
+  }))
+  // 批量勾选
+  root.querySelectorAll('input[data-sel-file][data-sel-kind]').forEach((el) => (el.onchange = () => {
+    const kind = el.dataset.selKind
+    const sel = assetSelOf(kind)
+    const name = el.dataset.selFile
+    const idx = sel.indexOf(name)
+    if (el.checked && idx < 0) sel.push(name)
+    if (!el.checked && idx >= 0) sel.splice(idx, 1)
+    el.closest('.row')?.classList.toggle('sel-row', el.checked)
+    syncBatchBar(kind)
+  }))
+  root.querySelectorAll('input[data-batch-all]').forEach((el) => (el.onchange = () => {
+    const kind = el.dataset.batchAll
+    const sel = assetSelOf(kind)
+    sel.length = 0
+    document.querySelectorAll(`input[data-sel-file][data-sel-kind="${kind}"]`).forEach((b) => {
+      b.checked = el.checked
+      if (el.checked) sel.push(b.dataset.selFile)
+      b.closest('.row')?.classList.toggle('sel-row', el.checked)
+    })
+    syncBatchBar(kind)
+  }))
+  root.querySelectorAll('[data-batch-action][data-batch-kind]').forEach((el) => (el.onclick = () => batchAssetAct(el.dataset.batchKind, el.dataset.batchAction)))
+  // 标签：编辑 / 按标签筛选
+  root.querySelectorAll('[data-tag-edit]').forEach((el) => (el.onclick = (e) => {
+    e.preventDefault(); e.stopPropagation()
+    openTagEditor(el.dataset.tagEditKind, el.dataset.tagEditKey, el.dataset.tagEditLabel || '')
+  }))
+  root.querySelectorAll('[data-tag-filter]').forEach((el) => (el.onclick = (e) => {
+    e.preventDefault(); e.stopPropagation()
+    const kind = el.dataset.tagFilterKind
+    const tag = el.dataset.tagFilter || ''
+    setTagFilter(kind, tagFilterOf(kind) === tag ? '' : tag)
+  }))
 }
 
 function bind() {
@@ -4461,6 +3127,7 @@ function bind() {
       S.viewVersion = el.dataset.select
       S.updates = null
       S.modScan = null
+      S.assetSel = {}
       await refreshState()
       render()
       toast('已切换到 ' + el.dataset.select, 'ok')
@@ -4501,12 +3168,14 @@ function bind() {
   // 模组 / 光影 / 材质包 / 整合包
   $$('[data-atab]').forEach((el) => (el.onclick = () => {
     S.modsTab = el.dataset.atab
+    S.assetSel = {}
     render()
     loadUpdates(false)
     loadModScan(false)
     if (S.modsTab === 'online') autoMrRefresh()
   }))
   bindAssetRowControls(document)
+  if (S.page === 'mods') syncBatchBar(S.modsTab ?? 'mod')
   const aio = $('#asset-open-now'); if (aio) aio.onclick = () => K.assetOpen(aio.dataset.kind)
   const ai = $('#asset-import'); if (ai) ai.onclick = () => importAssets(ai.dataset.kind)
   const osn = $('#open-snapshots'); if (osn) osn.onclick = () => openSnapshotModal()
@@ -4531,7 +3200,7 @@ function bind() {
   $$('[data-mrtype]').forEach((el) => (el.onclick = () => {
     const mr = ensureMr()
     mr.type = el.dataset.mrtype
-    mr.results = []; mr.total = 0; mr.searched = false; mr.emptyKind = ''; mr.err = ''
+    mr.results = []; mr.total = 0; mr.searched = false; mr.emptyKind = ''; mr.err = ''; mr.loadingMore = false; mr.moreErr = ''
     render(); mrSearch()
   }))
   $$('[data-mrloader]').forEach((el) => (el.onclick = () => {
@@ -4568,6 +3237,22 @@ function bind() {
   const mrg = $('#mr-go'); if (mrg) mrg.onclick = () => mrSearch()
   const mrg2 = $('#mr-go2'); if (mrg2) mrg2.onclick = () => mrSearch()
   const mrr = $('#mr-reload'); if (mrr) mrr.onclick = () => mrSearch()
+  const mrMore = $('#mr-more'); if (mrMore) mrMore.onclick = () => mrSearch({ more: true })
+  $$('[data-mrsort]').forEach((el) => (el.onclick = () => {
+    const mr = ensureMr()
+    if (mr.sort === el.dataset.mrsort) return
+    mr.sort = el.dataset.mrsort
+    mr.results = []; mr.total = 0; mr.searched = false; mr.emptyKind = ''; mr.err = ''; mr.loadingMore = false; mr.moreErr = ''
+    render(); mrSearch()
+  }))
+  $$('[data-mr-suggest]').forEach((el) => (el.onclick = () => {
+    const mr = ensureMr()
+    mr.q = el.dataset.mrSuggest
+    const input = $('#mr-q')
+    if (input) input.value = mr.q
+    mr.results = []; mr.total = 0; mr.searched = false; mr.emptyKind = ''; mr.err = ''
+    render(); mrSearch()
+  }))
   const mrq = $('#mr-q')
   if (mrq) {
     mrq.oninput = () => { if (S.mr) S.mr.q = mrq.value }
@@ -4628,6 +3313,8 @@ function bind() {
     const openMore = (e) => { e.preventDefault(); openPresetModal() }
     const moreBtn = $('#home-preset-more')
     if (moreBtn) moreBtn.onclick = openMore
+    const addBtn = $('#home-preset-add')
+    if (addBtn) addBtn.onclick = openMore
     $$('.hm-ps-apply').forEach((el) => {
       el.onclick = () => applyHomePreset(el.dataset.presetId)
     })
@@ -4685,7 +3372,7 @@ function bind() {
       if (r.added && ids.length) S.presetSel = ids[ids.length - 1]
       render()
       if (r.failed) toast(r.added ? `已添加 ${r.added} 个，${r.failed} 个失败：${r.error}` : `添加失败：${r.error}`, r.added ? 'ok' : 'err')
-      else if (r.added) toast(`已添加 ${r.added} 个本地皮肤`, 'ok')
+      else if (r.added) toast(`已添加 ${r.added} 个预设皮肤`, 'ok')
       requestAnimationFrame(() => {
         const hit = [...document.querySelectorAll('.ps-item')].find((el) => el.dataset.psId === S.presetSel)
         hit?.scrollIntoView({ block: 'nearest' })
@@ -4697,7 +3384,7 @@ function bind() {
     }
   }
   const psDel = $('#ps-del')
-  if (psDel) psDel.onclick = () => deletePresetSkinFlow(S.presetSel)
+  if (psDel) psDel.onclick = () => { if (S.presetSel) deletePresetSkinFlow(S.presetSel) }
   const closeSkin = () => { if (!S.skinOpen) return; S.skinOpen = false; S.capeBusy = ''; if (skModal) { skModal.destroy(); skModal = null } render() }
   const sch = $('#skin-change')
   if (sch) sch.onclick = () => { S.skinOpen = true; S.capeBusy = ''; render() }
@@ -5062,6 +3749,49 @@ function bind() {
       toast(`已备份 ${name}（${fmtSize(r.size)}）`, 'ok')
     } catch (e) { toast('备份失败：' + String(e.message ?? e), 'err'); el.disabled = false }
   }))
+  const swAutoSave = $('#sw-autosave')
+  if (swAutoSave) swAutoSave.onclick = async () => {
+    const next = S.st.config.saveAutoBackup === false
+    await K.config({ saveAutoBackup: next })
+    await refreshState(); render()
+    toast(next ? '已开启自动备份存档：退出游戏后自动备份有改动的世界' : '已关闭自动备份存档', 'ok')
+  }
+  const saveKeepSel = $('#save-auto-keep')
+  if (saveKeepSel) saveKeepSel.onchange = async () => {
+    await K.config({ saveAutoBackupKeep: Number(saveKeepSel.value) || 8 })
+    await refreshState(); render()
+    toast(`每个世界保留最近 ${S.st.config.saveAutoBackupKeep} 份自动备份`, 'ok')
+  }
+  const saveIntSel = $('#save-auto-interval')
+  if (saveIntSel) saveIntSel.onchange = async () => {
+    await K.config({ saveAutoBackupIntervalMin: Number(saveIntSel.value) || 30 })
+    await refreshState(); render()
+    toast(`游戏运行中每 ${S.st.config.saveAutoBackupIntervalMin} 分钟检查并备份有改动的存档`, 'ok')
+  }
+  const saveBackupAll = $('#save-backup-all')
+  if (saveBackupAll) saveBackupAll.onclick = async () => {
+    if (saveBackupAll.disabled) return
+    saveBackupAll.disabled = true
+    const old = saveBackupAll.textContent
+    saveBackupAll.textContent = '正在备份全部存档…'
+    try {
+      const r = await K.backupAllSaves(S.st.selectedVersion)
+      await refreshState()
+      if (S.page === 'saves') render()
+      const n = r?.backedUp?.length ?? 0
+      const failed = r?.failed?.length ?? 0
+      if (failed) toast(`已备份 ${n} 个存档，失败 ${failed} 个`, 'err')
+      else if (n) toast(`已备份全部存档：${n} 个（${r.backedUp.map((x) => x.world).join('、')}）`, 'ok')
+      else toast('当前实例还没有可备份的存档', 'err')
+    } catch (e) {
+      toast('备份全部存档失败：' + errText(e), 'err')
+      if (saveBackupAll.isConnected) { saveBackupAll.disabled = false; saveBackupAll.textContent = old }
+    }
+  }
+  $$('[data-backup-filter]').forEach((el) => (el.onclick = () => {
+    S.saveBackupFilter = el.dataset.backupFilter || 'all'
+    render()
+  }))
   const refreshSaves = $('#refresh-saves')
   if (refreshSaves) refreshSaves.onclick = async () => {
     if (refreshSaves.disabled) return
@@ -5092,16 +3822,20 @@ function bind() {
       toast('检测存档失败：' + String(e.message ?? e), 'err')
     }
   }
-  $$('[data-restore-backup]').forEach((el) => (el.onclick = () => modal({
-    title: '还原存档备份',
-    desc: `用「${esc(el.dataset.restoreBackup)}」覆盖当前同名存档？建议先关闭游戏，现有存档会被备份内容替换。`,
-    confirmText: '还原',
-    onConfirm: async () => {
-      const r = await K.restoreSaveBackup(el.dataset.restoreBackup, S.st.selectedVersion)
-      await refreshState(); render()
-      toast(`存档「${r.world}」已还原`, 'ok')
-    },
-  })))
+  $$('[data-restore-backup]').forEach((el) => (el.onclick = () => {
+    const file = el.dataset.restoreBackup
+    const targetVid = el.dataset.restoreVersion || S.st.selectedVersion
+    modal({
+      title: '还原存档备份',
+      desc: `用「${esc(file)}」覆盖版本 <b>${esc(targetVid)}</b> 的当前同名存档？建议先关闭游戏，现有存档会被备份内容替换。`,
+      confirmText: '还原',
+      onConfirm: async () => {
+        const r = await K.restoreSaveBackup(file, targetVid || S.st.selectedVersion)
+        await refreshState(); render()
+        toast(`存档「${r.world}」已还原`, 'ok')
+      },
+    })
+  }))
   $$('[data-del-backup]').forEach((el) => (el.onclick = () => modal({
     title: '删除存档备份',
     desc: `删除备份「${el.dataset.delBackup}」？删除后无法恢复。`,
@@ -5113,6 +3847,78 @@ function bind() {
       toast('备份已删除', 'ok')
     },
   })))
+
+  /* 截图画廊 */
+  const shotItems = () => S.gallery?.items ?? []
+  const openShotPreview = (it) => {
+    if (!it) return
+    modal({
+      title: it.name,
+      desc: `<img class="shot-preview-img" src="${esc(it.url)}" alt="${esc(it.name)}"><div class="shot-preview-meta">${fmtSize(it.size)} · ${fmtDateTime(it.mtime)}</div>`,
+      confirmText: '复制图片',
+      altText: '在文件夹中显示',
+      cancelText: '关闭',
+      onConfirm: async () => { await K.screenshotCopy(it.name, S.gallery?.vid || S.st.selectedVersion); toast('图片已复制到剪贴板', 'ok') },
+      onAlt: async () => { await K.screenshotReveal(it.name, S.gallery?.vid || S.st.selectedVersion) },
+    })
+  }
+  const shots = $('#shots-refresh')
+  if (shots) shots.onclick = async () => {
+    if (shots.disabled) return
+    shots.disabled = true
+    try { await loadScreenshots(true); toast('截图已刷新', 'ok') } catch (e) { toast('刷新截图失败：' + errText(e), 'err') } finally { if (shots.isConnected) shots.disabled = false }
+  }
+  const shotsOpenDir = $('#shots-open-dir')
+  if (shotsOpenDir) shotsOpenDir.onclick = () => K.open('screenshots')
+  const shotsSelAll = $('#shots-select-all')
+  if (shotsSelAll) shotsSelAll.onclick = () => {
+    const g = S.gallery; if (!g) return
+    if (g.sel.size === g.items.length && g.items.length) g.sel = new Set()
+    else g.sel = new Set(g.items.map((x) => x.name))
+    render()
+  }
+  const shotsDelSel = $('#shots-del-sel')
+  if (shotsDelSel) shotsDelSel.onclick = () => {
+    const g = S.gallery; if (!g || !g.sel.size) return
+    const names = [...g.sel]
+    modal({
+      title: '删除所选截图',
+      desc: `确定删除选中的 ${names.length} 张截图吗？删除后无法恢复，只会删除当前实例 screenshots 目录里的图片。`,
+      confirmText: `删除 ${names.length} 张`,
+      danger: true,
+      onConfirm: async () => {
+        const r = await K.screenshotsDeleteBatch(names, g.vid || S.st.selectedVersion)
+        await loadScreenshots(true)
+        const failed = r?.failed?.length ?? 0
+        toast(failed ? `已删除 ${r.deleted?.length ?? 0} 张，失败 ${failed} 张` : `已删除 ${names.length} 张截图`, failed ? 'err' : 'ok')
+      },
+    })
+  }
+  $$('.shot-card').forEach((el) => {
+    el.onclick = (e) => { if (e.target.closest('[data-shot-del],.shot-check')) return; openShotPreview(shotItems().find((x) => x.name === el.dataset.shotName)) }
+    el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openShotPreview(shotItems().find((x) => x.name === el.dataset.shotName)) } }
+  })
+  $$('[data-shot-check]').forEach((cb) => (cb.onclick = (e) => e.stopPropagation()))
+  $$('[data-shot-check]').forEach((cb) => (cb.onchange = () => {
+    const g = S.gallery; if (!g) return
+    if (cb.checked) g.sel.add(cb.dataset.shotCheck); else g.sel.delete(cb.dataset.shotCheck)
+    render()
+  }))
+  $$('[data-shot-del]').forEach((btn) => (btn.onclick = (e) => {
+    e.stopPropagation()
+    const name = btn.dataset.shotDel
+    modal({
+      title: '删除截图',
+      desc: `确定删除截图「${esc(name)}」吗？删除后无法恢复。`,
+      confirmText: '删除',
+      danger: true,
+      onConfirm: async () => {
+        await K.screenshotDelete(name, S.gallery?.vid || S.st.selectedVersion)
+        await loadScreenshots(true)
+        toast('截图已删除', 'ok')
+      },
+    })
+  }))
 
   let msBgTimer = null
   let msAvatarTimer = null
@@ -5543,6 +4349,33 @@ function bind() {
     await K.config({ imeFix: S.st.config.imeFix === false })
     await refreshState(); render()
   }
+  const swGamePerf = $('#sw-gameperf')
+  if (swGamePerf) swGamePerf.onclick = async () => {
+    try {
+      const next = S.st.config.gamePerfMode === false
+      await K.config({ gamePerfMode: next })
+      await refreshState(); render()
+      toast(next ? '已开启游戏时性能模式：游戏运行时暂停背景视频并降低轮询与动效' : '已关闭游戏时性能模式', 'ok')
+    } catch (e) { toast('设置失败：' + String(e.message ?? e), 'err') }
+  }
+  const swAutoSnap = $('#sw-autosnap')
+  if (swAutoSnap) swAutoSnap.onclick = async () => {
+    try {
+      const next = S.st.config.autoSnapshotBeforeLaunch === false
+      await K.config({ autoSnapshotBeforeLaunch: next })
+      await refreshState(); render()
+      toast(next ? '已开启启动前自动快照' : '已关闭启动前自动快照', 'ok')
+    } catch (e) { toast('设置失败：' + String(e.message ?? e), 'err') }
+  }
+  const swSessionSum = $('#sw-sessionsum')
+  if (swSessionSum) swSessionSum.onclick = async () => {
+    try {
+      const next = S.st.config.sessionSummary === false
+      await K.config({ sessionSummary: next })
+      await refreshState(); render()
+      toast(next ? '已开启退出游戏后显示会话摘要' : '已关闭退出游戏后的会话摘要弹窗（仍会本地记录）', 'ok')
+    } catch (e) { toast('设置失败：' + String(e.message ?? e), 'err') }
+  }
   const swTray = $('#sw-tray')
   if (swTray) swTray.onclick = async () => {
     try {
@@ -5757,22 +4590,26 @@ function bind() {
       render()
     }))
     const lr = $('#log-refresh')
-    if (lr) lr.onclick = () => {
+    if (lr) lr.onclick = async () => {
       lv.loadedKey = ''
       lv.loading = true
       lv.text = ''
       lv.path = ''
       lv.err = ''
-      render()
+      paintLogConsole()
+      await loadLogView(lv.source)
+      if (S.page === 'logs') { render(); paintLogConsole() }
     }
     const bb = $('#bundle-btn')
     if (bb) bb.onclick = () => makeSupportBundle()
+    const shBtn = $('#session-history-btn')
+    if (shBtn) shBtn.onclick = () => openSessionHistory()
     const ab = $('#analyze-btn')
     if (ab) ab.onclick = async () => {
       try { presentCrashAnalysis(await K.analyzeCrash()) } catch (e) { toast('分析失败：' + String(e.message ?? e), 'err') }
     }
     if (lv.loadedKey !== lv.source || !lv.sources.length) {
-      loadLogView(lv.source).then(() => { if (S.page === 'logs') render() })
+      loadLogView(lv.source).then(() => { if (S.page === 'logs') { render(); paintLogConsole() } })
     }
   }
   const bbs = $('#bundle-btn-settings')
@@ -6034,6 +4871,121 @@ function bind() {
       toast('外观已还原', 'ok')
     },
   })
+
+  // 首页：旧版本折叠 / 展开
+  const hmMore = $('#hm-ver-more')
+  if (hmMore) hmMore.onclick = () => { S.verExpanded = !S.verExpanded; render() }
+
+  // 低配模式开关
+  const swLowSpec = $('#sw-lowspec')
+  if (swLowSpec) swLowSpec.onclick = async () => {
+    try {
+      await K.config({ lowSpec: S.st.config.lowSpec !== true })
+      await refreshState()
+      renderNav(); renderStatusbar(); renderDock(); render()
+      toast(S.st.config.lowSpec === true ? '低配模式已开启：背景视频改静态图、关闭模糊与动画、降低轮询频率' : '低配模式已关闭', 'ok')
+    } catch (e) { toast('设置失败：' + errText(e), 'err') }
+  }
+
+  // 游戏进程优先级 / 游戏窗口置顶
+  $$('[data-game-priority]').forEach((el) => (el.onclick = async () => {
+    try {
+      const pr = el.dataset.gamePriority
+      const r = await K.gameTune({ priority: pr })
+      await refreshState(); render()
+      toast(`游戏进程优先级：${GAME_PRIORITY_LABELS[pr] ?? pr}${r.applied ? '（已对运行中的游戏生效）' : '（下次启动生效）'}`, 'ok')
+    } catch (e) { toast('保存失败：' + errText(e), 'err') }
+  }))
+  const swGameTop = $('#sw-gametop')
+  if (swGameTop) swGameTop.onclick = async () => {
+    try {
+      const next = S.st.config.gameAlwaysOnTop !== true
+      const r = await K.gameTune({ alwaysOnTop: next })
+      await refreshState(); render()
+      toast(next ? `游戏窗口置顶已开启${r.applied ? '（已对运行中的游戏生效）' : '（下次启动生效）'}` : `游戏窗口置顶已关闭${r.applied ? '（已对运行中的游戏取消置顶）' : ''}`, 'ok')
+    } catch (e) { toast('保存失败：' + errText(e), 'err') }
+  }
+
+  // 侧栏入口显隐 / 恢复默认
+  $$('[data-nav-toggle]').forEach((el) => (el.onclick = async () => {
+    const id = el.dataset.navToggle
+    if (!NAV_HIDEABLE.includes(id)) return
+    if (id === 'guide' && S.st.config.beginnerMode !== false) { toast('新手模式开启中，新手教程入口始终显示', 'err'); return }
+    const cur = new Set(Array.isArray(S.st.config.hiddenNav) ? S.st.config.hiddenNav : [])
+    if (cur.has(id)) cur.delete(id); else cur.add(id)
+    try {
+      await K.config({ hiddenNav: [...cur] })
+      await refreshState()
+      if (!navVisibleIds(S.st).has(S.page)) S.page = 'home'
+      renderNav(); render()
+      const label = NAV.find((n) => n.id === id)?.label || id
+      toast(cur.has(id) ? `已隐藏侧栏入口：${label}` : `已显示侧栏入口：${label}`, 'ok')
+    } catch (e) { toast('保存失败：' + errText(e), 'err') }
+  }))
+  const navReset = $('#nav-reset')
+  if (navReset) navReset.onclick = async () => {
+    try { await K.config({ hiddenNav: [] }); await refreshState(); renderNav(); render(); toast('侧栏入口已恢复默认', 'ok') }
+    catch (e) { toast('恢复失败：' + errText(e), 'err') }
+  }
+
+  // 主题包 JSON 导出 / 导入
+  const themeExportBtn = $('#theme-export')
+  if (themeExportBtn) themeExportBtn.onclick = async () => {
+    try {
+      const r = await K.themeExport()
+      if (!r) return
+      toast(`主题包已导出：${r.name}（仅含外观配置，不含背景素材）`, 'ok')
+    } catch (e) { toast('导出主题包失败：' + errText(e), 'err') }
+  }
+  const themeImportBtn = $('#theme-import')
+  if (themeImportBtn) themeImportBtn.onclick = async () => {
+    try {
+      const r = await K.themeImport()
+      if (!r) return
+      await refreshState()
+      renderNav(); renderStatusbar(); renderDock(); render()
+      const warn = r.warnings?.length ? `；${r.warnings.join('；')}` : ''
+      toast(`已导入主题包${r.name ? '「' + r.name + '」' : ''}${warn}`, 'ok')
+    } catch (e) { toast('导入主题包失败：' + errText(e), 'err') }
+  }
+
+  // 多游戏根目录绑定与切换
+  const rootAddBtn = $('#root-add')
+  if (rootAddBtn) rootAddBtn.onclick = async () => {
+    try {
+      const r = await K.rootAdd()
+      if (!r) return
+      await refreshState(); render()
+      toast('已绑定游戏根目录（不会移动磁盘上的任何文件）', 'ok')
+    } catch (e) { toast('添加根目录失败：' + errText(e), 'err') }
+  }
+  const rootOpenBtn = $('#root-open')
+  if (rootOpenBtn) rootOpenBtn.onclick = () => K.open('root')
+  $$('[data-root-switch]').forEach((el) => (el.onclick = async () => {
+    if (S.busy) { toast('安装/启动进行中，稍后再切换根目录', 'err'); return }
+    try {
+      await K.rootSwitch(el.dataset.rootSwitch)
+      // 清空旧根目录的列表/筛选/远程缓存，重新拉取新根目录状态
+      S.viewVersion = ''; S.updates = null; S.modScan = null; S.remote = null; S.pings = null
+      S.assetSel = {}; S.tagFilter = {}; S._lastRenderKey = ''; S.verExpanded = false
+      await refreshState()
+      applyTheme(S.st.config)
+      renderNav(); renderStatusbar(); renderDock(); render()
+      if (S.page === 'mods') { loadModScan(true); loadUpdates(true) }
+      toast(`已切换游戏根目录：${S.st.root}`, 'ok')
+    } catch (e) { toast('切换根目录失败：' + errText(e), 'err') }
+  }))
+  $$('[data-root-remove]').forEach((el) => (el.onclick = () => modal({
+    title: '从列表移除这个根目录？',
+    desc: '只会把该目录从启动器的根目录列表里移除，<b>不会删除磁盘上的任何存档或文件</b>。',
+    confirmText: '移除',
+    danger: true,
+    onConfirm: async () => {
+      await K.rootRemove(el.dataset.rootRemove)
+      await refreshState(); renderNav(); render()
+      toast('已从列表移除（磁盘文件未删除）', 'ok')
+    },
+  })))
 }
 
 /* ---------------- 行为 ---------------- */
@@ -6759,35 +5711,62 @@ async function boot() {
   // 每个 IPC 调用点都会在自己的 catch 里给出具体提示，这里不再全局弹 toast，
   // 避免同一个错误同时出现“内联提示 + 横幅 + 全局 toast”三份。
   api.on('kernel:error', (msg) => console.warn('[kernel]', msg))
-  // 游戏异常退出：自动分析最近的日志/崩溃报告并弹出问题卡片（正常退出 code=0 不打扰）
-  api.on('kernel:game-exit', (info) => {
-    if (!info || !info.analysis || !info.analysis.matches?.length) return
-    setTimeout(() => presentCrashAnalysis(info.analysis, info), 350)
+  // 下载任务中心：主进程推送最新任务列表
+  api.on('kernel:tasks', (list) => {
+    S.tasks = Array.isArray(list) ? list : []
+    try { renderStatusbar() } catch {}
+    if (S._taskDraw) { try { S._taskDraw() } catch {} }
+  })
+  // 游戏退出：刷新状态与本地会话记录；有明确崩溃特征时展示崩溃分析，否则按配置展示本次会话摘要
+  api.on('kernel:game-exit', async (info) => {
+    try { await refreshState() } catch {}
+    if (!info) return
+    if (info.analysis?.matches?.length) {
+      setTimeout(() => presentCrashAnalysis(info.analysis, info), 200)
+      return
+    }
+    if (info.session && S.st?.config?.sessionSummary !== false) {
+      setTimeout(() => showSessionSummary(info.session), 300)
+    }
   })
 
   await refreshState()
   await setUiLang(S.st?.config?.lang || 'zh_cn')
   try { S.recConfig = await K.recConfig() } catch { S.recConfig = { groups: [] } }
   try { S.logs = await K.logs() } catch {}
+  try { S.tasks = await K.tasks() } catch { S.tasks = [] }
+  try { renderStatusbar() } catch {}
 
   // 微软账户启动时后台核对一次最新皮肤/头像（不阻塞界面，皮肤变了才重绘）
   if (K.avatarSync && (S.st.accounts || []).some((a) => a.type === 'microsoft')) {
     syncMicrosoftAvatars(true).catch(() => {})
   }
 
-  // 游戏启动/退出时同步一次状态
-  setInterval(async () => {
-    if (S.busy) return
-    try {
-      const st = await K.state()
-      const changed = (!!st.running !== !!S.st?.running) || st.versions.length !== S.st?.versions.length
-      if (changed) {
-        S.st = st
-        applyTheme(st.config)
-        renderNav(); renderStatusbar(); renderDock(); render()
-      }
-    } catch {}
-  }, 3000)
+  // 游戏启动/退出时同步一次状态：轮询降级 —— 窗口隐藏时暂停，低配模式 9s；游戏运行时性能模式也降到 9s
+  const statePollDelay = () => ((S.st?.config?.lowSpec === true || (S.st?.running && S.st?.config?.gamePerfMode !== false)) ? 9000 : 3000)
+  const pollStateOnce = async () => {
+    if (!S.busy && !document.hidden) {
+      try {
+        const st = await K.state()
+        const changed = (!!st.running !== !!S.st?.running) || st.versions.length !== S.st?.versions.length
+        if (changed) {
+          S.st = st
+          applyTheme(st.config)
+          renderNav(); renderStatusbar(); renderDock(); render()
+        }
+      } catch {}
+    }
+    setTimeout(pollStateOnce, statePollDelay())
+  }
+  setTimeout(pollStateOnce, statePollDelay())
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !S.st) return
+    K.state().then((st) => {
+      S.st = st
+      applyTheme(st.config)
+      renderNav(); renderStatusbar(); renderDock()
+    }).catch(() => {})
+  })
 
   // 首次启动：新手教程（看过的版本不再自动弹；设置里可随时重看）
   const cfgBoot = S.st?.config || {}
@@ -6803,11 +5782,11 @@ async function boot() {
   nav('home')
 }
 
-
 /* ---------------- 页面模块装配（ui/pages/*.js） ---------------- */
 const PAGE_CTX = {
   S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, RECOMMENDED, installRecommended, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, isTranslated, TRANSLATED_LANGS, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, viewedVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, recGroupTip, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinFaceUrl, skinModalHtml, presetModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, cancelRecInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render,
-  bindAssetRowControls,
+  bindAssetRowControls, assetSelOf, syncBatchBar, batchAssetAct, bindModalEsc, clearModalEsc,
+  tagsOf, allTagsOf, tagFilterOf, setTagFilter, openTagEditor, whenIdle, navVisibleIds, NAV_HIDEABLE, NAV_FIXED,
 }
 const homePageApi = createHomePage(PAGE_CTX)
 const { pageHome } = homePageApi
@@ -6820,15 +5799,12 @@ const { pageSaves , showSaveScanResult } = createSavesPage(PAGE_CTX)
 const { pageSettings } = createSettingsPage(PAGE_CTX)
 const { pageFiles } = createFilesPage(PAGE_CTX)
 const logsPageApi = createLogsPage(PAGE_CTX)
-const { pageLogs, logState, loadLogView, paintLogConsole, makeSupportBundle, openCrashLogs, presentCrashAnalysis } = logsPageApi
+const { pageLogs, logState, loadLogView, paintLogConsole, makeSupportBundle, openCrashLogs, presentCrashAnalysis, openSessionHistory } = logsPageApi
+const screenshotPageApi = createScreenshotsPage(PAGE_CTX)
+const { pageScreenshots, loadScreenshots } = screenshotPageApi
 const personalizePageApi = createPersonalizePage(PAGE_CTX)
 const { pagePersonalize, hslToHex, hexToHue, HUE24, BG_HUES, nearestHueIndex } = personalizePageApi
 const { pageGuide } = createGuidePage(PAGE_CTX)
-PAGES = { home: pageHome, download: pageDownload, multiplayer: pageMultiplayer, mods: pageMods, saves: pageSaves, settings: pageSettings, files: pageFiles, guide: pageGuide, logs: pageLogs, personalize: pagePersonalize }
+PAGES = { home: pageHome, download: pageDownload, multiplayer: pageMultiplayer, mods: pageMods, saves: pageSaves, screenshots: pageScreenshots, settings: pageSettings, files: pageFiles, guide: pageGuide, logs: pageLogs, personalize: pagePersonalize }
 
 boot()
-
-
-
-
-

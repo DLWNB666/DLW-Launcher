@@ -210,6 +210,17 @@ function pagePersonalize() {
         </div></div>
       </div>
     </section>
+
+    <section class="glass card" id="set-theme-pack">
+      <div class="card-head"><div class="card-title">主题包</div><span class="hint">JSON · 只含外观配置，不含自定义背景素材</span></div>
+      <div class="setting">
+        <div class="info"><b>导出 / 导入主题包</b><span>把当前主色、背景色、明暗、玻璃质感、圆角、字号、侧栏与标题栏导出成一个 JSON 文件分享给朋友；导入后立即套用，可用右上角「恢复默认外观」还原。自定义背景图片 / 视频不会被打包进主题包。</span></div>
+        <div class="ctrl">
+          <button type="button" class="btn sm ghost" id="theme-export">导出主题包</button>
+          <button type="button" class="btn sm primary" id="theme-import">导入主题包</button>
+        </div>
+      </div>
+    </section>
   </div>`
 }
 
