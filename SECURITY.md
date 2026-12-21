@@ -1,7 +1,8 @@
 # Security Policy — DLW Launcher
 
 **Project:** DLW Launcher — an independent, unofficial third-party launcher for Minecraft: Java Edition.  
-**Contact:** dlwlaunchernb@qq.com  
+**Public project contact:** dlwlaunchernb@qq.com  
+**Allowlist application contact:** 2162087001@qq.com  
 **Public source (UI + operation mapping):** https://github.com/DLWNB666/DLW-Launcher
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
@@ -47,14 +48,14 @@ This public repository publishes only the UI layer source (`app/ui/`) and operat
 
 ## 6. Reporting a vulnerability
 
-If you believe you have found a security issue, please email dlwlaunchernb@qq.com with:
+If you believe you have found a security issue, please email `dlwlaunchernb@qq.com` with:
 
 - a description of the issue and its potential impact;
 - steps to reproduce;
 - the affected version/commit;
 - any relevant logs or screenshots with personal information removed.
 
-Please do not publicly disclose an unpatched vulnerability before we have had a reasonable opportunity to review and address it.
+Please do not publicly disclose an unpatched vulnerability before we have had a reasonable opportunity to review and address it. For Minecraft allowlist application correspondence, use `2162087001@qq.com`.
 
 ## 7. Scope
 

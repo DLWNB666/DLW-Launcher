@@ -209,6 +209,17 @@ section{padding:72px 0 0;scroll-margin-top:84px}
 }
 .beta-alert b{color:#8a4d0e;font-size:13.5px}
 .beta-alert strong{color:#8a4d0e}
+.en-summary{
+  max-width:640px;margin:0 0 20px;padding:14px 16px;border-radius:12px;
+  background:var(--accent-soft);border:1px solid var(--accent-line);
+  font-size:13px;line-height:1.7;color:var(--muted);
+}
+.en-summary h2{font-size:14px;line-height:1.45;color:var(--text);margin:0 0 6px}
+.en-summary p{margin:0 0 6px}
+.en-summary ul{margin:4px 0 0 18px;padding:0}
+.en-summary li{margin:3px 0}
+.en-summary a{color:#1c4fb5;text-decoration:underline}
+.en-summary code{font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px;justify-content:flex-start}
 .chip{
   font-size:12.5px;color:var(--muted);background:var(--panel);
@@ -487,7 +498,18 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
     <div class="beta-alert" role="note">
       <b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b>
-      <span>DLW Launcher 是免费、非商业的第三方启动器，与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系。当前为允许列表审核版（v0.2.0-allowlist-review）；Microsoft 登录通过官方 OAuth 设备码流程完成，仅使用本应用自有的 Azure Application Client ID，并面向 Minecraft: Java Edition Game Service API 允许列表（allowlist）审核。</span>
+      <span>DLW Launcher 是免费、非商业的第三方启动器，与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系。当前为允许列表审核版（v0.2.0-allowlist-review）；正式申请已于 2026-12-21 提交，等待 Mojang Studios 审核。Microsoft 登录通过官方 OAuth 设备码流程完成，仅使用本应用自有的 Azure Application Client ID，并面向 Minecraft: Java Edition Game Service API 允许列表（allowlist）审核。</span>
+    </div>
+
+    <div class="en-summary" lang="en">
+      <h2>Minecraft Java Edition Game Service API — Allowlist Review Summary</h2>
+      <p><b>DLW Launcher</b> is a free, non-commercial, third-party Windows x64 launcher for Minecraft: Java Edition (Electron + @xmcl). It is an independent project and is not affiliated with Mojang or Microsoft.</p>
+      <ul>
+        <li><b>Allowlist status:</b> application submitted on <b>2026-12-21</b>; awaiting review by Mojang Studios (contact: <a href="mailto:2162087001@qq.com">2162087001@qq.com</a>).</li>
+        <li><b>Authentication:</b> Microsoft OAuth 2.0 Device Authorization Grant (public client, no client secret) → Xbox Live → XSTS → Minecraft Services <code>login_with_xbox</code> → ownership check via <code>entitlements/mcstore</code> before launch. Microsoft accounts only; no offline accounts; no authentication or ownership bypass.</li>
+        <li><b>Data handling:</b> no DLW-operated backend; no ads, analytics or tracking SDKs; no selling or sharing of user data. Tokens are encrypted locally with Electron <code>safeStorage</code> (Windows DPAPI); logs and support bundles are redacted before export.</li>
+        <li><b>Review materials:</b> <a href="https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.2.0-allowlist-review" target="_blank" rel="noopener">Review build &amp; SHA-256</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">Security Policy</a> · <a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">Public source &amp; README</a></li>
+      </ul>
     </div>
 
     <div class="chips">
@@ -522,6 +544,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <div class="info-row"><span>发布日期</span><b id="dateText">—</b></div>
         <div class="info-row"><span>运行平台</span><b id="platformText">Windows x64</b></div>
         <div class="info-row"><span>Game Service API 允许列表</span><b>审核版本（allowlist review build）</b></div>
+        <div class="info-row"><span>白名单申请</span><b>2026-12-21 已提交</b></div>
         <div class="info-row" style="border:none;padding-bottom:0"><span>状态</span><b class="ver-badge beta"><i></i><span id="statusText">审核版</span></b></div>
       </div>
 
@@ -546,6 +569,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
       <div class="card info-card">
         <h3>联系我们</h3>
+        <div class="info-row"><span>白名单申请联系</span><b><a href="mailto:2162087001@qq.com">2162087001@qq.com</a></b></div>
         <div class="info-row"><span>建言献策</span><b><a href="mailto:dlwlaunchernb@qq.com">dlwlaunchernb@qq.com</a></b></div>
         <div class="info-row"><span>反馈方式</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/issues" target="_blank" rel="noopener">GitHub Issues</a></b></div>
         <div class="info-row"><span>公开源码</span><b><a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">GitHub · UI + 操作映射（MIT）</a></b></div>
@@ -809,6 +833,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     </div>
     <div>
       <h5>联系</h5>
+      <p>白名单申请：<a href="mailto:2162087001@qq.com">2162087001@qq.com</a></p>
       <p>建言献策：<a href="mailto:dlwlaunchernb@qq.com">dlwlaunchernb@qq.com</a></p>
       <p>公开仓库：<a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">github.com/DLWNB666/DLW-Launcher</a></p>
       <p>隐私政策：<a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md</a></p>

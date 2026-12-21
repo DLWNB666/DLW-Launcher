@@ -8,9 +8,9 @@ DLW Launcher is a free, non-commercial, third-party desktop launcher for **Minec
 >
 > **当前发布为允许列表审核版，功能与稳定性仍在持续改进。**
 >
-> 本构建配置本应用自有的 Microsoft Azure Application (client) ID，用于 **Minecraft: Java Edition Game Service API 允许列表（allowlist）** 审核；仅使用 Microsoft 官方 OAuth 设备码流程和 Minecraft 官方服务，不提供离线账户，不绕过正版验证。正式申请状态：尚未提交。
+> 本构建配置本应用自有的 Microsoft Azure Application (client) ID，用于 **Minecraft: Java Edition Game Service API 允许列表（allowlist）** 审核；仅使用 Microsoft 官方 OAuth 设备码流程和 Minecraft 官方服务，不提供离线账户，不绕过正版验证。正式申请已于 **2026-12-21** 提交，等待 Mojang Studios 审核；申请联系邮箱：`2162087001@qq.com`。
 >
-> **Review build:** this build is configured with this application's own Azure Application (client) ID and is prepared for the **Minecraft: Java Edition Game Service API allowlist** review. The launcher does not bypass ownership checks or provide offline account access. Application status: not yet submitted.
+> **Review build:** this build is configured with this application's own Azure Application (client) ID and is prepared for the **Minecraft: Java Edition Game Service API allowlist** review. The launcher does not bypass ownership checks or provide offline account access. **Allowlist application status: submitted on December 21, 2026 and awaiting review by Mojang Studios.** Allowlist contact: `2162087001@qq.com`.
 
 ## Public repository scope / 公开范围
 
@@ -22,6 +22,14 @@ Published source areas:
 - `app/registry/` — operation mapping source: Ctrl+K command registry (`commands.js`), home scenario entries (`scenarios.js`) and tool page card entries (`tools.js`).
 
 The MIT license in `LICENSE` applies only to the files published here. See `CREDITS.md` for demo/screenshot asset credits.
+
+## Allowlist review quick facts (English)
+
+- **Application:** DLW Launcher — free, non-commercial, Windows x64 third-party launcher for Minecraft: Java Edition, built with Electron and `@xmcl`; independent project, not affiliated with Mojang or Microsoft.
+- **Allowlist status:** submitted on **2026-12-21**; awaiting review by Mojang Studios. Allowlist contact: `2162087001@qq.com`.
+- **Authentication flow:** Microsoft OAuth 2.0 Device Authorization Grant (public client, no client secret) → Xbox Live → XSTS (`rp://api.minecraftservices.com/`) → Minecraft Services `login_with_xbox` → Minecraft entitlement check (`entitlements/mcstore`) before launch. Microsoft accounts only; no offline accounts; no authentication or ownership bypass.
+- **Data flow:** DLW Launcher does not operate a user-account backend and does not sell, rent, or share user data. There are no ads, analytics, or third-party tracking SDKs. OAuth tokens are encrypted locally with Electron `safeStorage` (Windows DPAPI); logs and support bundles are redacted before export. See `PRIVACY.md` and `SECURITY.md`.
+- **Source scope:** this repository publishes the UI layer (`app/ui/`) and operation-mapping registry (`app/registry/`); authentication and launch core modules are maintained separately and are not included in this repository.
 
 ## Allowlist review build status
 
@@ -93,7 +101,8 @@ The published UI source (`app/ui/`) and operation mapping registry (`app/registr
 - Security policy: `https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md`
 - Minecraft Usage Guidelines: `https://www.minecraft.net/en-us/usage-guidelines`
 - Minecraft EULA: `https://www.minecraft.net/en-us/eula`
-- Contact: `dlwlaunchernb@qq.com`
+- Public project contact: `dlwlaunchernb@qq.com`
+- Allowlist application contact: `2162087001@qq.com`
 
 ## Required disclaimer
 

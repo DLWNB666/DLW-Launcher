@@ -1,8 +1,9 @@
 # Privacy Policy — DLW Launcher
 
-**Effective date:** 2026-12-20  
+**Effective date:** 2026-12-21  
 **Developer:** DLWNB666  
-**Contact:** dlwlaunchernb@qq.com  
+**Public project contact:** dlwlaunchernb@qq.com  
+**Allowlist application contact:** 2162087001@qq.com  
 **Public source (UI + operation mapping):** https://github.com/DLWNB666/DLW-Launcher
 
 DLW Launcher ("the Launcher") is a free, non-commercial, third-party desktop launcher for Minecraft: Java Edition. This policy explains what information the Launcher processes and how it is handled. Only the UI layer and operation-mapping registry source are published on GitHub; the remaining launcher source is not open-sourced.
@@ -72,6 +73,6 @@ We may update this policy to reflect changes to the Launcher or legal requiremen
 
 ## 10. Contact
 
-Questions about this policy can be sent to dlwlaunchernb@qq.com.
+Questions about this policy can be sent to `dlwlaunchernb@qq.com`. For Minecraft allowlist application correspondence, use `2162087001@qq.com`.
 
 DLW Launcher is an independent, unofficial third-party project. **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
