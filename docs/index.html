@@ -321,31 +321,6 @@ section{padding:72px 0 0;scroll-margin-top:84px}
   background:#fff;border:2px solid var(--accent);box-shadow:0 0 0 3px rgba(47,111,237,.12);
 }
 
-/* ===== 版本历史 ===== */
-.rel-list{display:grid;gap:14px}
-.rel{padding:20px 22px}
-.rel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.rel-v{font-size:17px;font-weight:700;color:var(--text)}
-.rel-date{font-size:13px;color:var(--dim)}
-.rel-size{font-size:12.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
-.rel-tag{
-  font-size:11.5px;font-weight:600;color:var(--ok);background:rgba(46,204,113,.12);
-  border:1px solid rgba(46,204,113,.32);border-radius:999px;padding:2px 9px;
-}
-.rel-dl{margin-left:auto;font-size:13px;color:#1c4fb5;text-decoration:none;font-weight:600}
-.rel-dl:hover{text-decoration:underline}
-.rel-sha{
-  margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-soft);
-  font-size:11.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace;
-  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
-}
-.rel-sha code{overflow-wrap:anywhere;color:var(--muted)}
-.rel-sha button{
-  border:1px solid var(--accent-line);background:var(--accent-soft);color:#1c4fb5;
-  border-radius:8px;padding:3px 10px;font-size:11.5px;cursor:pointer;
-}
-.rel-sha button:hover{background:rgba(47,111,237,.18)}
-
 /* ===== 教程 ===== */
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .step{padding:22px 24px;display:flex;gap:14px;align-items:flex-start;transition:.2s ease;position:relative;overflow:hidden}
@@ -747,13 +722,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <div class="changelog" id="changeLog"></div>
     </div>
 
-    <div class="sec-head" style="margin-top:44px">
-      <span class="eyebrow">版本历史</span>
-      <h2>历史版本与校验值</h2>
-      <p>旧版本安装包与 SHA256 校验值均可在此核对。</p>
-    </div>
-    <div class="rel-list" id="relList"></div>
-  </section>
+    </section>
 
   <section id="terms">
     <div class="sec-head">
@@ -958,78 +927,6 @@ function renderChangelog(logs, targetId) {
   logEl.appendChild(ul);
 }
 
-/* ================= 版本历史 ================= */
-function renderReleases(releases) {
-  var box = $('relList');
-  box.innerHTML = '';
-  if (!releases || !releases.length) {
-    var empty = document.createElement('div');
-    empty.className = 'card log-card';
-    empty.textContent = '暂无历史版本记录';
-    box.appendChild(empty);
-    return;
-  }
-  releases.forEach(function (rel) {
-    var card = document.createElement('div');
-    card.className = 'card rel';
-
-    var head = document.createElement('div');
-    head.className = 'rel-head';
-
-    var v = document.createElement('span'); v.className = 'rel-v'; v.textContent = 'v' + rel.version;
-    head.appendChild(v);
-
-    if (rel.date) {
-      var dt = document.createElement('span'); dt.className = 'rel-date'; dt.textContent = rel.date;
-      head.appendChild(dt);
-    }
-    if (rel.size) {
-      var sz = document.createElement('span'); sz.className = 'rel-size'; sz.textContent = fmtSize(rel.size);
-      head.appendChild(sz);
-    }
-    if (rel.current) {
-      var tag = document.createElement('span'); tag.className = 'rel-tag';
-      tag.textContent = (rel.localPath || rel.url) ? '当前版本' : '已下架';
-      head.appendChild(tag);
-    } else if (!(rel.localPath || rel.url) && rel.withdrawn) {
-      var tagW = document.createElement('span'); tagW.className = 'rel-tag'; tagW.textContent = '已下架';
-      head.appendChild(tagW);
-    }
-    if (rel.localPath || rel.url) {
-      var dl = document.createElement('a');
-      dl.className = 'rel-dl'; dl.href = rel.localPath || rel.url;
-      dl.setAttribute('download', rel.fileName || '');
-      if (/^https?:/i.test(String(rel.localPath || rel.url || ''))) {
-        dl.target = '_blank'; dl.rel = 'noopener';
-      }
-      dl.textContent = '下载 →';
-      head.appendChild(dl);
-    }
-    card.appendChild(head);
-
-    var listWrap = document.createElement('div');
-    listWrap.className = 'changelog';
-    var ul = document.createElement('ul');
-    (rel.changelog || []).forEach(function (line) {
-      var li = document.createElement('li'); li.textContent = line; ul.appendChild(li);
-    });
-    listWrap.appendChild(ul);
-    card.appendChild(listWrap);
-
-    if (isHex64(rel.sha256)) {
-      var sha = document.createElement('div');
-      sha.className = 'rel-sha';
-      var label = document.createElement('span'); label.textContent = 'SHA256';
-      var code = document.createElement('code'); code.textContent = rel.sha256;
-      var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = '复制';
-      btn.addEventListener('click', function () { copyText(rel.sha256, btn); });
-      sha.appendChild(label); sha.appendChild(code); sha.appendChild(btn);
-      card.appendChild(sha);
-    }
-    box.appendChild(card);
-  });
-}
-
 /* ================= 更新清单地址 ================= */
 function renderManifestUrl(data) {
   var url;
@@ -1118,7 +1015,6 @@ function renderData(data, isPreview) {
 
   renderChangelog(Array.isArray(data.changelog) ? data.changelog : (data.changelog ? [data.changelog] : []));
   renderRequires(data.requires);
-  renderReleases(data.releases);
   renderManifestUrl(data);
   if (data.termsUpdated) $('termsDate').textContent = data.termsUpdated;
   checkNewVersion(version);
@@ -1150,28 +1046,6 @@ var PREVIEW_DATA = {
     "推荐模组：性能优化 / 基础体验 / 光影加载器三组一键补装",
     "新手教程与新手模式四步指引，可随时重看",
     "分辨率设置、窗口不显示修复、单实例锁、3D 首页皮肤预览"
-  ],
-  releases: [
-    {
-      version: "0.2.0-allowlist-review",
-      date: "2026-12-21",
-      current: true,
-      size: 118837414,
-      sha256: "1f783e9e9ab5e43dd5318bc6d923de25c8e56a16f1630ecbb62ae4be1c7e801c",
-      url: "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-allowlist-review/DLW-Launcher-0.2.0-Review-Setup.exe",
-      changelog: [
-        "允许列表审核版构建（microsoft-only-review），仅 Microsoft 正版账户",
-        "配置自有 Azure Client ID，移除公共/第三方 Client ID 回退与离线账户支持"
-      ]
-    },
-    {
-      version: "0.2.0-beta.1",
-      date: "2026-12-20",
-      withdrawn: true,
-      changelog: [
-        "旧测试安装包已下架"
-      ]
-    }
   ],
   requires: {
     os: "Windows 10 / 11 / Server 2016 及以上，64 位",

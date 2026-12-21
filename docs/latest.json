@@ -36,30 +36,6 @@
     "新手教程与新手模式四步指引，可随时重看",
     "分辨率设置、窗口不显示修复、单实例锁、3D 首页皮肤预览"
   ],
-  "releases": [
-    {
-      "version": "0.2.0-allowlist-review",
-      "date": "2026-12-21",
-      "current": true,
-      "fileName": "DLW-Launcher-0.2.0-Review-Setup.exe",
-      "size": 118837414,
-      "sha256": "1f783e9e9ab5e43dd5318bc6d923de25c8e56a16f1630ecbb62ae4be1c7e801c",
-      "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-allowlist-review/DLW-Launcher-0.2.0-Review-Setup.exe",
-      "changelog": [
-        "允许列表审核版构建（microsoft-only-review），仅 Microsoft 正版账户",
-        "配置自有 Azure Client ID，移除公共/第三方 Client ID 回退与离线账户支持"
-      ]
-    },
-    {
-      "version": "0.2.0-beta.1",
-      "date": "2026-12-20",
-      "current": false,
-      "withdrawn": true,
-      "changelog": [
-        "旧测试安装包已下架"
-      ]
-    }
-  ],
   "termsUpdated": "2026-12-21",
   "available": true
 }
