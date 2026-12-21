@@ -1233,7 +1233,7 @@ function currentAccount() {
   const st = S.st
   return st.accounts.find((a) => a.id === st.selectedAccountId) ?? st.accounts[0]
 }
-/** 账户头像：所有账户默认皮肤头部渲染图；微软正版账户可切换为自定义头像，离线账户只有皮肤头像 */
+/** 账户头像：所有账户默认皮肤头部渲染图；微软正版账户可切换为自定义头像 */
 const skinFaceCache = new Map()
 function paintSkinFaces(src, dataUrl) {
   document.querySelectorAll('.skin-pic').forEach((el) => {

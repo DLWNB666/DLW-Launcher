@@ -21,7 +21,7 @@ This public repository publishes only the UI layer source (`app/ui/`) and operat
 
 - there is no offline-account button, modal, IPC handler, preload API, or account-creation function;
 - the configuration loader and writer discard non-Microsoft account entries, and account selection and launch accept Microsoft accounts only;
-- the UI exposes no offline-account button, modal, flow, or account-creation function; some unused legacy localization entries remain in the dictionaries and are not wired to any UI control; the reachable offline-related wording is limited to an FAQ answer stating that offline accounts are not supported, server-status labels, and notes about offline-mode servers;
+- translation dictionaries contain no offline-account creation entries; the only offline-related wording in the UI is an FAQ answer stating that offline accounts are not supported, a server-status label meaning the server is unreachable, and notes about offline-mode servers;
 - the launch path requires an authenticated Microsoft/Minecraft: Java Edition account token and entitlement check; no other account type can reach game launch.
 
 ## 3. Application architecture

@@ -36,10 +36,10 @@ The MIT license in `LICENSE` applies only to the files published here. See `CRED
 ## 允许列表审核版下载 / Allowlist review build
 
 - Release：https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.2.0-allowlist-review
-- 安装版：`DLW-Launcher-0.2.0-Review-Setup.exe`（约 113.3 MB）
-  - SHA-256：`1f783e9e9ab5e43dd5318bc6d923de25c8e56a16f1630ecbb62ae4be1c7e801c`
+- 安装版：`DLW-Launcher-0.2.0-Review-Setup.exe`（约 113.4 MB）
+  - SHA-256：`cd2d7ec0174efd92ec9728f5980d1314e18c424f0939180605927317958b1263`
 - 免安装版：`DLW-Launcher-0.2.0-Review-win-x64.zip`（约 155.8 MB）
-  - SHA-256：`6edaee25518c599eabc8c343b2b5198c897acf9fa170755a51340f7a32087f22`
+  - SHA-256：`25c2c48a0eb8e8c74e7a9eafc369d0b0623a24dd722b1c77b2f32cc51d39d1f2`
 - 系统要求：Windows 10 / 11 x64；安装版数据目录为 `%APPDATA%\DLW`，免安装版数据目录为程序目录下的 `.minecraft`。
 - 请从本仓库 Releases 下载并核对 SHA-256。当前构建仅用于允许列表审核与测试；登录与启动前请确保使用拥有 Minecraft: Java Edition 的 Microsoft 账户。
 
