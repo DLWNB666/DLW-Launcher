@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#eceef2">
 
 <title>DLW Launcher · 非官方 Minecraft Java 版第三方启动器（Windows x64 允许列表审核版）</title>
-<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。DLW Launcher 是非官方项目，与 Mojang 或 Microsoft 无隶属、合作或背书关系；GitHub 公开 UI 与操作映射源码，其余核心源码暂未开源。">
+<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包导入、自动 Java、微软正版登录、服务器直连。DLW Launcher 是非官方项目，与 Mojang 或 Microsoft 无隶属、合作或背书关系；GitHub 公开 UI、操作映射与认证/安全模块源码，其余核心源码暂未开源。">
 <meta name="keywords" content="Minecraft 启动器,Minecraft Java版,DLW Launcher,Windows,Electron,Modrinth,微软正版登录,Fabric,Forge,允许列表审核版">
 <meta name="author" content="DLWNB666">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -507,8 +507,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <ul>
         <li><b>Allowlist status:</b> application submitted on <b>2026-12-21</b>; awaiting review by Mojang Studios (contact: <a href="mailto:2162087001@qq.com">2162087001@qq.com</a>).</li>
         <li><b>Authentication:</b> Microsoft OAuth 2.0 Device Authorization Grant (public client, no client secret) → Xbox Live → XSTS → Minecraft Services <code>login_with_xbox</code> → ownership check via <code>entitlements/mcstore</code> before launch. Microsoft accounts only; no offline accounts; no authentication or ownership bypass.</li>
-        <li><b>Data handling:</b> no DLW-operated backend; no ads, analytics or tracking SDKs; no selling or sharing of user data. Tokens are encrypted locally with Electron <code>safeStorage</code> (Windows DPAPI); logs and support bundles are redacted before export.</li>
-        <li><b>Review materials:</b> <a href="https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.2.0-allowlist-review" target="_blank" rel="noopener">Review build &amp; SHA-256</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">Security Policy</a> · <a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">Public source &amp; README</a></li>
+        <li><b>Data handling:</b> no DLW-operated backend; no ads, analytics or tracking SDKs; no selling or sharing of user data. Tokens are encrypted locally with Electron <code>safeStorage</code> (Windows DPAPI), with Windows DPAPI/AES-256-GCM fallback; logs and support bundles are redacted before export. Public game files use official Mojang endpoints first, with BMCLAPI only as a fallback mirror.</li>
+        <li><b>Review materials:</b> <a href="https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.2.0-allowlist-review" target="_blank" rel="noopener">Review build &amp; SHA-256</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/REVIEWER_GUIDE.md" target="_blank" rel="noopener">Reviewer Guide &amp; source map</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">Security Policy</a> · <a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">Public source &amp; README</a></li>
       </ul>
     </div>
 
@@ -518,7 +518,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <span class="chip">自动 <b>Java</b> 下载</span>
       <span class="chip">微软 <b>正版登录</b></span>
       <span class="chip">服务器 <b>直连</b></span>
-      <span class="chip">UI / 操作映射源码 <b>MIT 公开</b></span>
+      <span class="chip">审核源码 <b>MIT 公开</b></span>
     </div>
 
     <div class="btns">
@@ -572,7 +572,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <div class="info-row"><span>白名单申请联系</span><b><a href="mailto:2162087001@qq.com">2162087001@qq.com</a></b></div>
         <div class="info-row"><span>建言献策</span><b><a href="mailto:dlwlaunchernb@qq.com">dlwlaunchernb@qq.com</a></b></div>
         <div class="info-row"><span>反馈方式</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/issues" target="_blank" rel="noopener">GitHub Issues</a></b></div>
-        <div class="info-row"><span>公开源码</span><b><a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">GitHub · UI + 操作映射（MIT）</a></b></div>
+        <div class="info-row"><span>公开源码</span><b><a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">GitHub · 审核源码（MIT）</a></b></div>
+        <div class="info-row"><span>审核说明</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/REVIEWER_GUIDE.md" target="_blank" rel="noopener">REVIEWER_GUIDE.md</a></b></div>
         <div class="info-row"><span>隐私政策</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md</a></b></div>
         <div class="info-row" style="border:none;padding-bottom:0"><span>安全策略</span><b><a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a></b></div>
       </div>
@@ -709,7 +710,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq3" role="button" tabindex="0" aria-expanded="false" aria-controls="fa3">杀毒软件报毒？</div>
-        <div class="faq-a" id="fa3" role="region" aria-labelledby="fq3">未签名的个人程序容易被误报，把启动器目录加入信任列表即可。公开仓库仅包含 UI 与操作映射源码（MIT），其余核心源码暂未开源；下载后请核对 SHA256。</div>
+        <div class="faq-a" id="fa3" role="region" aria-labelledby="fq3">未签名的个人程序容易被误报，把启动器目录加入信任列表即可。公开仓库包含 UI、操作映射与认证/安全/更新校验相关源码（MIT），其余核心源码暂未开源；下载后请核对 SHA256。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq4" role="button" tabindex="0" aria-expanded="false" aria-controls="fa4">点启动没反应？</div>
@@ -798,7 +799,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
       <div class="clause">
         <h4>9. 第三方素材与开源许可</h4>
-        <p>启动器 UI 与 Logo 为开发者自行设计；使用的字体、图标等第三方素材仅在对应许可证允许范围内使用，并保留必要归属说明；开源组件遵循其各自许可证。公开仓库仅包含 UI 与操作映射源码（MIT 协议），其余核心源码暂未开源。演示截图使用开发者自绘的“史蒂夫”风格占位皮肤，仅作界面展示，不包含 Mojang 官方皮肤素材或第三方皮肤库素材。当前版本不内置预设皮肤库素材，仅带一张自绘“史蒂夫”风格中性占位贴图用于无皮肤时的界面预览；用户自行导入的本地皮肤仅保存在本机，相关权利与责任由用户自行承担。</p>
+        <p>启动器 UI 与 Logo 为开发者自行设计；使用的字体、图标等第三方素材仅在对应许可证允许范围内使用，并保留必要归属说明；开源组件遵循其各自许可证。公开仓库包含 UI、操作映射与认证/安全/更新校验相关源码（MIT 协议），其余核心源码暂未开源，具体范围见 REVIEWER_GUIDE.md。演示截图使用开发者自绘的“史蒂夫”风格占位皮肤，仅作界面展示，不包含 Mojang 官方皮肤素材或第三方皮肤库素材。当前版本不内置预设皮肤库素材，仅带一张自绘“史蒂夫”风格中性占位贴图用于无皮肤时的界面预览；用户自行导入的本地皮肤仅保存在本机，相关权利与责任由用户自行承担。</p>
       </div>
 
       <div class="clause">
@@ -818,7 +819,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
         <img src="logo.png" alt="DLW Launcher">
         <b>DLW Launcher</b>
       </div>
-      <p><b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b><br>Windows 专用 · Minecraft Java 版第三方启动器（允许列表审核版）。<br>UI 与操作映射源码以 MIT 协议在 GitHub 公开，其余核心源码暂未开源。</p>
+      <p><b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b><br>Windows 专用 · Minecraft Java 版第三方启动器（允许列表审核版）。<br>审核源码（UI、操作映射与认证/安全模块）以 MIT 协议在 GitHub 公开，其余核心源码暂未开源。</p>
     </div>
     <div>
       <h5>导航</h5>
@@ -836,6 +837,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <p>白名单申请：<a href="mailto:2162087001@qq.com">2162087001@qq.com</a></p>
       <p>建言献策：<a href="mailto:dlwlaunchernb@qq.com">dlwlaunchernb@qq.com</a></p>
       <p>公开仓库：<a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">github.com/DLWNB666/DLW-Launcher</a></p>
+      <p>审核说明：<a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/REVIEWER_GUIDE.md" target="_blank" rel="noopener">REVIEWER_GUIDE.md</a></p>
       <p>隐私政策：<a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md</a></p>
       <p>安全策略：<a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a></p>
       <p>版本信息自动读取自 latest.json</p>

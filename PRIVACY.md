@@ -4,9 +4,9 @@
 **Developer:** DLWNB666  
 **Public project contact:** dlwlaunchernb@qq.com  
 **Allowlist application contact:** 2162087001@qq.com  
-**Public source (UI + operation mapping):** https://github.com/DLWNB666/DLW-Launcher
+**Public source (review subset):** https://github.com/DLWNB666/DLW-Launcher
 
-DLW Launcher ("the Launcher") is a free, non-commercial, third-party desktop launcher for Minecraft: Java Edition. This policy explains what information the Launcher processes and how it is handled. Only the UI layer and operation-mapping registry source are published on GitHub; the remaining launcher source is not open-sourced.
+DLW Launcher ("the Launcher") is a free, non-commercial, third-party desktop launcher for Minecraft: Java Edition. This policy explains what information the Launcher processes and how it is handled. The public repository publishes the UI layer, operation-mapping registry and selected authentication, security, download and update-integrity modules (see `REVIEWER_GUIDE.md`); the remaining launcher source is not open-sourced.
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
@@ -27,7 +27,7 @@ To provide launcher functionality, the Launcher processes and stores the followi
 - Locally imported skin PNG files and avatars, when you choose to import them.
 - Local game logs, crash reports and (when you explicitly create one) a support bundle generated on your device.
 
-OAuth tokens are encrypted at rest using Electron `safeStorage`, which uses the operating system's protected credential storage (Windows DPAPI on Windows). Logs and support bundles are passed through a redaction routine before export to remove tokens, email addresses and other sensitive account identifiers.
+OAuth tokens are encrypted at rest using Electron `safeStorage`, which uses the operating system's protected credential storage (Windows DPAPI on Windows), with a Windows DPAPI and AES-256-GCM local fallback when the OS facility is unavailable. Logs and support bundles are passed through a redaction routine before export to remove tokens, email addresses and other sensitive account identifiers.
 
 ## 3. Network requests and third parties
 
@@ -36,6 +36,7 @@ The Launcher contacts service endpoints only as needed for the features you use:
 - **Microsoft identity platform** (`login.microsoftonline.com`) — for OAuth device code sign-in and token refresh.
 - **Xbox Live, XSTS and Minecraft Services** — to authenticate your Microsoft account, verify Minecraft: Java Edition ownership (`entitlements/mcstore`) and retrieve your Minecraft profile, skin and cape data.
 - **Mojang official metadata/download endpoints** (`piston-meta.mojang.com`, `resources.download.minecraft.net`, `libraries.minecraft.net`) and the official loader repositories (`maven.minecraftforge.net`, `maven.neoforged.net`, `maven.fabricmc.net`, `maven.quiltmc.org`, `meta.fabricmc.net`, `meta.quiltmc.org`, `files.minecraftforge.net`) — to list game versions and download game files, loaders, libraries and assets.
+- **BMCLAPI mirror** (`bmclapi2.bangbang93.com`) — optional fallback mirror for public Mojang game metadata/assets and loader metadata when official endpoints are slow or unavailable; no account or personal data is sent.
 - **Modrinth API and CDN** — when you search for, install or update mods, resource packs, shader packs or modpacks.
 - **Adoptium official Java API and GitHub release downloads** (only if you choose to download a missing Java runtime) — to fetch the selected runtime archive and its official SHA-256 checksum.
 - **GitHub Releases update endpoint**, if an update manifest is configured in your build — to check for and download launcher updates over HTTPS. Update package URLs are restricted to this project's GitHub Releases and verified by SHA-256.

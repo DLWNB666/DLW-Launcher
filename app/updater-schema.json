@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dlw-launcher.local/updater-schema.json",
+  "title": "DLW Launcher latest.json（自动更新清单）",
+  "description": "启动器拉取该清单并与当前版本比较；有新版本时下载 url 指向的 zip，校验 sha256 通过后才替换。signature 为可选验签字段（RSA/Ed25519 签名的 base64），当前版本只校验 sha256，验签接口已预留。",
+  "type": "object",
+  "required": ["version", "url", "sha256", "signature"],
+  "additionalProperties": true,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-.][0-9A-Za-z.-]+)?$",
+      "description": "最新版本号，需大于当前版本才会提示更新"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://.+",
+      "description": "完整更新包（zip）下载地址；非 localhost 强制要求 https"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$",
+      "description": "更新包 zip 的 SHA256（16 进制，大小写不敏感）"
+    },
+    "signature": {
+      "type": "string",
+      "description": "可选：对 version+url+sha256 的签名（base64）；当前只校验 sha256，验签接口保留"
+    },
+    "notes": {
+      "type": "string",
+      "description": "可选：更新说明"
+    }
+  }
+}

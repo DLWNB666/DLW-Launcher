@@ -14,12 +14,18 @@ DLW Launcher is a free, non-commercial, third-party desktop launcher for **Minec
 
 ## Public repository scope / 公开范围
 
-This repository contains the UI layer source (`app/ui/`) and operation-mapping registry (`app/registry/`) used in the allowlist review build (`BUILD_CHANNEL = 'microsoft-only-review'`). Other implementation modules are maintained separately and are not included in this repository.
+This repository publishes the UI layer (`app/ui/`), operation-mapping registry (`app/registry/`), and the authentication, security, download and update-integrity modules used in the allowlist review build (`BUILD_CHANNEL = 'microsoft-only-review'`). The full launcher source is maintained separately; this is a reviewable source subset, not a complete buildable snapshot.
 
 Published source areas:
 
 - `app/ui/` — UI layer source: renderer pages, styles, i18n dictionaries, 3D skin viewer and UI logic.
 - `app/registry/` — operation mapping source: Ctrl+K command registry (`commands.js`), home scenario entries (`scenarios.js`) and tool page card entries (`tools.js`).
+- `app/release-flavor.mjs`, `app/msauth.mjs` — review-build public client configuration, Microsoft OAuth device-code flow, Xbox Live/XSTS/Minecraft token exchange and entitlement/profile check.
+- `app/preload.cjs` — Electron `contextBridge` API surface exposed to the renderer (Microsoft accounts only; no offline account API).
+- `app/secrets.mjs`, `app/redact.mjs`, `app/bundle.mjs`, `app/paths.mjs` — encrypted local token storage, log/support-bundle redaction and local path handling.
+- `app/downloader.mjs` — unified downloader with `.part` resume, multi-source retry and SHA-1/SHA-512 verification.
+- `app/updater-schema.json`, `app/updater-schema.md`, `app/updater-helper.ps1`, `app/updater-launch.ps1` — update manifest schema and self-update helper/launcher scripts.
+- `REVIEWER_GUIDE.md` — English reviewer map of the published source, authentication flow, storage/redaction, endpoints and release verification.
 
 The MIT license in `LICENSE` applies only to the files published here. See `CREDITS.md` for demo/screenshot asset credits.
 
@@ -29,7 +35,7 @@ The MIT license in `LICENSE` applies only to the files published here. See `CRED
 - **Allowlist status:** submitted on **2026-12-21**; awaiting review by Mojang Studios. Allowlist contact: `2162087001@qq.com`.
 - **Authentication flow:** Microsoft OAuth 2.0 Device Authorization Grant (public client, no client secret) → Xbox Live → XSTS (`rp://api.minecraftservices.com/`) → Minecraft Services `login_with_xbox` → Minecraft entitlement check (`entitlements/mcstore`) before launch. Microsoft accounts only; no offline accounts; no authentication or ownership bypass.
 - **Data flow:** DLW Launcher does not operate a user-account backend and does not sell, rent, or share user data. There are no ads, analytics, or third-party tracking SDKs. OAuth tokens are encrypted locally with Electron `safeStorage` (Windows DPAPI); logs and support bundles are redacted before export. See `PRIVACY.md` and `SECURITY.md`.
-- **Source scope:** this repository publishes the UI layer (`app/ui/`) and operation-mapping registry (`app/registry/`); authentication and launch core modules are maintained separately and are not included in this repository.
+- **Source scope:** this repository publishes the UI layer (`app/ui/`), operation-mapping registry (`app/registry/`), authentication/security modules (`app/msauth.mjs`, `app/release-flavor.mjs`, `app/preload.cjs`, `app/secrets.mjs`, `app/redact.mjs`, `app/bundle.mjs`, `app/paths.mjs`), the unified downloader (`app/downloader.mjs`) and update manifest/helper files. The full launcher source (including `app/main.mjs`, `app/kernel.mjs` and the complete module graph) is maintained separately and is not a standalone buildable snapshot. See `REVIEWER_GUIDE.md` for the source map.
 
 ## Allowlist review build status
 
@@ -39,7 +45,7 @@ The MIT license in `LICENSE` applies only to the files published here. See `CRED
 - **Ownership verification**: after Microsoft OAuth, the launcher authenticates through Xbox Live / XSTS and checks the Minecraft Services entitlement (`entitlements/mcstore`) before allowing profile use and game launch. Launching is only available for an authenticated Microsoft account that owns Minecraft: Java Edition.
 - **No bundled preset skins**: no preset skin library or third-party skin images are shipped. The preset-skin list loads only user-imported local PNG files (64×64 or 64×32, under 2 MB); a single original Steve-style neutral placeholder texture is used only for preview when no skin is available.
 - **No telemetry or ads**: no advertising, analytics or third-party tracking SDKs.
-- **Official sources only**: game metadata and files are requested from Mojang's official piston-meta / piston-data / resources / libraries endpoints; Java runtimes use the official Adoptium API with SHA-256 verification; mods and modpacks use Modrinth; launcher updates use this project's GitHub Releases with SHA-256 verification.
+- **Official sources first**: game metadata and files are requested from Mojang's official piston-meta / piston-data / resources / libraries endpoints first, with BMCLAPI (`bmclapi2.bangbang93.com`) used only as a fallback mirror for public game metadata/assets and loader metadata when official endpoints are slow or unavailable; Java runtimes use the official Adoptium API with SHA-256 verification; mods and modpacks use Modrinth; launcher updates use this project's GitHub Releases with SHA-256 verification.
 
 ## 允许列表审核版下载 / Allowlist review build
 
@@ -74,6 +80,8 @@ The MIT license in `LICENSE` applies only to the files published here. See `CRED
 ```text
 app/ui/                   UI layer source (published)
 app/registry/             Operation mapping registry (published)
+app/*.mjs, app/preload.cjs, app/updater-*  Auth/security/download/update modules (published review subset)
+REVIEWER_GUIDE.md         English allowlist reviewer guide and source map
 docs/                     GitHub Pages website
 CREDITS.md                Screenshot/demo asset credits
 PRIVACY.md                Privacy policy
@@ -91,11 +99,12 @@ DLW Launcher does not operate a user-account backend and does not upload Microso
 
 ## License
 
-The published UI source (`app/ui/`) and operation mapping registry (`app/registry/`) in this repository are licensed under the MIT License (see `LICENSE`). All other launcher source code and build materials are not published and remain all rights reserved by DLWNB666. Third-party assets and names remain the property of their respective owners; see `CREDITS.md` and `THIRD_PARTY_LICENSES.md`.
+The published source files under `app/` in this repository (UI, operation mapping, and the authentication/security/download/update modules listed above) are licensed under the MIT License (see `LICENSE`). Other launcher source code and build materials not published here remain all rights reserved by DLWNB666. Third-party assets and names remain the property of their respective owners; see `CREDITS.md` and `THIRD_PARTY_LICENSES.md`.
 
 ## Links
 
-- Public repository (UI + operation mapping): `https://github.com/DLWNB666/DLW-Launcher`
+- Public repository (review source subset): `https://github.com/DLWNB666/DLW-Launcher`
+- Allowlist reviewer guide: `https://github.com/DLWNB666/DLW-Launcher/blob/main/REVIEWER_GUIDE.md`
 - Website: `https://dlwnb666.github.io/DLW-Launcher/`
 - Privacy policy: `https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md`
 - Security policy: `https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md`
