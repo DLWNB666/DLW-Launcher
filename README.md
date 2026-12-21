@@ -4,17 +4,17 @@
 
 DLW Launcher is a free, non-commercial, third-party desktop launcher for **Minecraft: Java Edition** on Windows, built with Electron and `@xmcl`. It is an independent project and does not use official Minecraft logos or present itself as an official launcher.
 
-> ## 内测版说明 / Beta Notice
+> ## 允许列表审核版说明 / Allowlist Review Notice
 >
-> **当前版本为内测版，功能与稳定性仍在持续改进。**
+> **当前发布为允许列表审核版，功能与稳定性仍在持续改进。**
 >
-> 正式使用 Microsoft 登录与启动功能前，需要在构建时配置本应用自有的 Microsoft Azure Application (client) ID，并完成 **Minecraft: Java Edition Game Service API 允许列表（allowlist）** 审核。本仓库与官网展示的是允许列表审核构建所使用的界面与说明材料；构建产物仅使用 Microsoft 官方 OAuth 设备码流程和 Minecraft 官方服务。
+> 本构建配置本应用自有的 Microsoft Azure Application (client) ID，用于 **Minecraft: Java Edition Game Service API 允许列表（allowlist）** 审核；仅使用 Microsoft 官方 OAuth 设备码流程和 Minecraft 官方服务，不提供离线账户，不绕过正版验证。正式申请状态：尚未提交。
 >
-> **Beta:** this build is still under active development. Microsoft sign-in and game launch require this application's own Azure Application (client) ID to be configured at build time and are intended for the **Minecraft: Java Edition Game Service API allowlist** review build. The launcher does not bypass ownership checks or provide offline account access.
+> **Review build:** this build is configured with this application's own Azure Application (client) ID and is prepared for the **Minecraft: Java Edition Game Service API allowlist** review. The launcher does not bypass ownership checks or provide offline account access. Application status: not yet submitted.
 
 ## Public repository scope / 公开范围
 
-This repository contains the UI layer source (`app/ui/`) and operation-mapping registry (`app/registry/`) used in the allowlist review build (`BUILD_CHANNEL = 'allowlist-review'`). Other implementation modules are maintained separately and are not included in this repository.
+This repository contains the UI layer source (`app/ui/`) and operation-mapping registry (`app/registry/`) used in the allowlist review build (`BUILD_CHANNEL = 'microsoft-only-review'`). Other implementation modules are maintained separately and are not included in this repository.
 
 Published source areas:
 
@@ -26,15 +26,22 @@ The MIT license in `LICENSE` applies only to the files published here. See `CRED
 ## Allowlist review build status
 
 - **Microsoft accounts only**: sign-in uses Microsoft OAuth 2.0 Device Authorization Grant (device code flow) as a public client. No client secret is embedded, and the launcher never asks for a Microsoft password, password-reset code or multi-factor authentication code.
-- **Own OAuth client only**: `MS_CLIENT_ID` is this application's own Azure Application (client) ID, configured in the local build. The code does not fall back to any public or third-party Client ID.
+- **Own OAuth client only**: the review build is configured with this application's own Azure Application (client) ID `ac80edd2-b80a-43fe-95e9-c7f3b1c7f6a1` (a public OAuth client identifier, not a secret). The code does not fall back to any public or third-party Client ID.
 - **Offline accounts are not implemented or exposed**: there is no offline-account button, modal, IPC handler, preload API or account-creation function. The configuration loader/writer keep only Microsoft accounts, and the launch path rejects non-Microsoft accounts.
 - **Ownership verification**: after Microsoft OAuth, the launcher authenticates through Xbox Live / XSTS and checks the Minecraft Services entitlement (`entitlements/mcstore`) before allowing profile use and game launch. Launching is only available for an authenticated Microsoft account that owns Minecraft: Java Edition.
+- **No bundled preset skins**: no preset skin library or third-party skin images are shipped. The preset-skin list loads only user-imported local PNG files (64×64 or 64×32, under 2 MB); a single original Steve-style neutral placeholder texture is used only for preview when no skin is available.
 - **No telemetry or ads**: no advertising, analytics or third-party tracking SDKs.
 - **Official sources only**: game metadata and files are requested from Mojang's official piston-meta / piston-data / resources / libraries endpoints; Java runtimes use the official Adoptium API with SHA-256 verification; mods and modpacks use Modrinth; launcher updates use this project's GitHub Releases with SHA-256 verification.
 
-## 内测版下载 / Beta download
+## 允许列表审核版下载 / Allowlist review build
 
-**旧测试安装包已下架，当前暂不提供下载。** 等待重新打包并上传新的审核版安装包；新包上传后会同步更新 Release、文件名与 SHA-256 校验值。
+- Release：https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.2.0-allowlist-review
+- 安装版：`DLW-Launcher-0.2.0-Review-Setup.exe`（约 113.3 MB）
+  - SHA-256：`1f783e9e9ab5e43dd5318bc6d923de25c8e56a16f1630ecbb62ae4be1c7e801c`
+- 免安装版：`DLW-Launcher-0.2.0-Review-win-x64.zip`（约 155.8 MB）
+  - SHA-256：`6edaee25518c599eabc8c343b2b5198c897acf9fa170755a51340f7a32087f22`
+- 系统要求：Windows 10 / 11 x64；安装版数据目录为 `%APPDATA%\DLW`，免安装版数据目录为程序目录下的 `.minecraft`。
+- 请从本仓库 Releases 下载并核对 SHA-256。当前构建仅用于允许列表审核与测试；登录与启动前请确保使用拥有 Minecraft: Java Edition 的 Microsoft 账户。
 
 ## Features
 

@@ -1,22 +1,28 @@
 {
-  "version": "0.2.0-beta.1",
-  "date": "2026-12-20",
-  "channel": "beta",
+  "version": "0.2.0-allowlist-review",
+  "date": "2026-12-21",
+  "channel": "allowlist-review",
   "platform": "Windows x64",
   "name": "DLW Launcher",
-  "description": "DLW Launcher · Windows 内测版 Minecraft Java 版第三方启动器（非官方项目，与 Mojang 或 Microsoft 无关联）",
-  "notes": "旧测试安装包已下架，等待重新打包并上传新的审核版安装包；当前暂不提供下载。新包上传后会更新版本号、文件名与 SHA-256 校验值。",
+  "fileName": "DLW-Launcher-0.2.0-Review-Setup.exe",
+  "size": 118837414,
+  "sha256": "1f783e9e9ab5e43dd5318bc6d923de25c8e56a16f1630ecbb62ae4be1c7e801c",
+  "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-allowlist-review/DLW-Launcher-0.2.0-Review-Setup.exe",
+  "description": "DLW Launcher · Windows 允许列表审核版 Minecraft Java 版第三方启动器（非官方项目，与 Mojang 或 Microsoft 无关联）",
+  "notes": "允许列表审核版（Build channel: microsoft-only-review）：配置本应用自有 Azure Client ID，仅支持 Microsoft 正版账户登录，不提供离线账户。",
   "requires": {
     "os": "Windows 10 / 11 / Server 2016 及以上，64 位",
     "arch": "x64（不支持 32 位系统与 ARM64 原生）",
     "memory": "8 GB 及以上，推荐 16 GB",
-    "disk": "安装包大小将在新包上传后更新，另需为游戏与 Java 预留 3 GB 以上",
+    "disk": "安装包约 113.3 MB，另需为游戏与 Java 预留 3 GB 以上",
     "gpu": "支持 OpenGL 3.2 的显卡",
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
   "changelog": [
-    "内测版：仅支持 Microsoft 正版账户登录，不提供离线账户；登录使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务",
-    "不内置预设皮肤素材，仅保留用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
+    "允许列表审核版：配置本应用自有 Azure Application (client) ID，仅使用 Microsoft 官方 OAuth 设备码流程与 Minecraft 官方服务",
+    "仅支持 Microsoft 正版账户登录，不提供离线账户入口、离线账户 IPC/API 或离线配置",
+    "登录前通过 Xbox Live / XSTS 验证，并通过 Minecraft Services 校验正版游戏所有权",
+    "不内置预设皮肤库素材：仅带一张自绘“史蒂夫”风格中性占位贴图用于无皮肤时的界面预览，预设列表只加载用户自行导入的本地 PNG 皮肤（64×64 / 64×32）",
     "Modrinth 在线资源库：模组 / 光影 / 材质 / 整合包搜索与一键安装",
     "整合包导入（.zip / .mrpack）与 16 线程分段下载",
     "装完自动生效：光影写 iris.properties，材质改 options.txt",
@@ -32,15 +38,28 @@
   ],
   "releases": [
     {
+      "version": "0.2.0-allowlist-review",
+      "date": "2026-12-21",
+      "current": true,
+      "fileName": "DLW-Launcher-0.2.0-Review-Setup.exe",
+      "size": 118837414,
+      "sha256": "1f783e9e9ab5e43dd5318bc6d923de25c8e56a16f1630ecbb62ae4be1c7e801c",
+      "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.2.0-allowlist-review/DLW-Launcher-0.2.0-Review-Setup.exe",
+      "changelog": [
+        "允许列表审核版构建（microsoft-only-review），仅 Microsoft 正版账户",
+        "配置自有 Azure Client ID，移除公共/第三方 Client ID 回退与离线账户支持"
+      ]
+    },
+    {
       "version": "0.2.0-beta.1",
       "date": "2026-12-20",
       "current": false,
+      "withdrawn": true,
       "changelog": [
-        "旧测试安装包已下架，等待重新打包并上传新的审核版安装包"
-      ],
-      "withdrawn": true
+        "旧测试安装包已下架"
+      ]
     }
   ],
-  "termsUpdated": "2026-12-20",
-  "available": false
+  "termsUpdated": "2026-12-21",
+  "available": true
 }
