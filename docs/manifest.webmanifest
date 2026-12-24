@@ -1,7 +1,7 @@
 {
   "name": "DLW Launcher",
   "short_name": "DLW",
-  "description": "Windows 专用 · Minecraft Java 版第三方启动器（允许列表审核版）",
+  "description": "Windows 专用 · Minecraft Java 版第三方启动器（正式版 1.0）",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

@@ -2,8 +2,8 @@
 
 **Project:** DLW Launcher — an independent, unofficial third-party launcher for Minecraft: Java Edition.  
 **Public project contact:** dlwlaunchernb@qq.com  
-**Allowlist application contact:** 2162087001@qq.com  
-**Public source (review subset):** https://github.com/DLWNB666/DLW-Launcher
+**Allowlist contact:** 2162087001@qq.com  
+**Public source (published subset):** https://github.com/DLWNB666/DLW-Launcher
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
@@ -18,12 +18,9 @@
 
 ## 2. Account model and service isolation
 
-This public repository publishes the UI layer (`app/ui/`), operation-mapping registry (`app/registry/`), and the authentication, preload, encrypted-storage, redaction, unified-downloader and updater manifest/helper modules used in the Minecraft: Java Edition Game Service API allowlist review build; it is not a complete source snapshot. See `REVIEWER_GUIDE.md` for the file map. Offline account support is not implemented or exposed in this build:
+This public repository publishes the UI layer (`app/ui/`), operation-mapping registry (`app/registry/`), and selected authentication, preload, encrypted-storage, redaction, unified-downloader and updater manifest/helper modules; it is not a complete source snapshot. See `REVIEWER_GUIDE.md` for the file map.
 
-- there is no offline-account button, modal, IPC handler, preload API, or account-creation function;
-- the configuration loader and writer discard non-Microsoft account entries, and account selection and launch accept Microsoft accounts only;
-- translation dictionaries contain no offline-account creation entries; the only offline-related wording in the UI is an FAQ answer stating that offline accounts are not supported, a server-status label meaning the server is unreachable, and notes about offline-mode servers;
-- the launch path requires an authenticated Microsoft/Minecraft: Java Edition account token and entitlement check; no other account type can reach game launch.
+DLW Launcher 1.0 supports Microsoft OAuth sign-in and an offline mode for players who own a genuine copy of Minecraft: Java Edition. Offline mode is intended only for local or no-network play; it does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers. The published source subset was prepared for the allowlist review and does not contain the private offline-account implementation; its preload surface exposes no offline account-add or offline login API, and its published UI dictionaries contain no offline-account creation entries.
 
 ## 3. Application architecture
 
@@ -44,7 +41,7 @@ This public repository publishes the UI layer (`app/ui/`), operation-mapping reg
 
 - Third-party dependencies are pinned to known versions and documented in the project's third-party license inventory.
 - Secrets, tokens, certificates, signing keys, local game data, logs and personal configuration are excluded from the public source repository.
-- Before submitting a release for review, the final private source tree, public repository, website, privacy policy and build fingerprint are checked for consistency.
+- Before publishing a release, the final private source tree, public repository, website, privacy policy and release hashes are checked for consistency.
 
 ## 6. Reporting a vulnerability
 
@@ -55,7 +52,7 @@ If you believe you have found a security issue, please email `dlwlaunchernb@qq.c
 - the affected version/commit;
 - any relevant logs or screenshots with personal information removed.
 
-Please do not publicly disclose an unpatched vulnerability before we have had a reasonable opportunity to review and address it. For Minecraft allowlist application correspondence, use `2162087001@qq.com`.
+Please do not publicly disclose an unpatched vulnerability before we have had a reasonable opportunity to review and address it. For Minecraft allowlist compliance correspondence, use `2162087001@qq.com`.
 
 ## 7. Scope
 

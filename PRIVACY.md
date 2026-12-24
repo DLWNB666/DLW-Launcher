@@ -1,14 +1,16 @@
 # Privacy Policy — DLW Launcher
 
-**Effective date:** 2026-12-21  
+**Effective date:** 2026-12-24  
 **Developer:** DLWNB666  
 **Public project contact:** dlwlaunchernb@qq.com  
-**Allowlist application contact:** 2162087001@qq.com  
-**Public source (review subset):** https://github.com/DLWNB666/DLW-Launcher
+**Allowlist contact:** 2162087001@qq.com  
+**Public source (published subset):** https://github.com/DLWNB666/DLW-Launcher
 
 DLW Launcher ("the Launcher") is a free, non-commercial, third-party desktop launcher for Minecraft: Java Edition. This policy explains what information the Launcher processes and how it is handled. The public repository publishes the UI layer, operation-mapping registry and selected authentication, security, download and update-integrity modules (see `REVIEWER_GUIDE.md`); the remaining launcher source is not open-sourced.
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
+
+**Genuine copy requirement:** A purchased copy of Minecraft: Java Edition is required to use DLW Launcher. Offline mode is available only to owners of a genuine copy for local or offline play; it does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers.
 
 ## 1. Summary
 
@@ -22,6 +24,7 @@ DLW Launcher ("the Launcher") is a free, non-commercial, third-party desktop lau
 To provide launcher functionality, the Launcher processes and stores the following locally:
 
 - Microsoft OAuth access and refresh tokens obtained through Microsoft's official OAuth device code flow.
+- Local offline profile names and identifiers you create for offline play (no Microsoft tokens are requested or stored for offline profiles).
 - Basic Minecraft profile information returned by official Minecraft services, such as your Minecraft UUID, username, skin and cape metadata.
 - Launcher settings, such as memory allocation, Java path, window settings, server list entries, installed version metadata and local mod/resource records.
 - Locally imported skin PNG files and avatars, when you choose to import them.
@@ -74,6 +77,6 @@ We may update this policy to reflect changes to the Launcher or legal requiremen
 
 ## 10. Contact
 
-Questions about this policy can be sent to `dlwlaunchernb@qq.com`. For Minecraft allowlist application correspondence, use `2162087001@qq.com`.
+Questions about this policy can be sent to `dlwlaunchernb@qq.com`. For Minecraft allowlist compliance correspondence, use `2162087001@qq.com`.
 
 DLW Launcher is an independent, unofficial third-party project. **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
