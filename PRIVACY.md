@@ -10,7 +10,7 @@ DLW Launcher ("the Launcher") is a free, non-commercial, third-party desktop lau
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
-**Genuine copy requirement:** A purchased copy of Minecraft: Java Edition is required to use DLW Launcher. Offline mode is available only to owners of a genuine copy for local or offline play; it does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers.
+**Genuine copy requirement:** A purchased copy of Minecraft: Java Edition is required to use DLW Launcher, with Microsoft account sign-in. DLW does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers.
 
 ## 1. Summary
 
@@ -24,7 +24,7 @@ DLW Launcher ("the Launcher") is a free, non-commercial, third-party desktop lau
 To provide launcher functionality, the Launcher processes and stores the following locally:
 
 - Microsoft OAuth access and refresh tokens obtained through Microsoft's official OAuth device code flow.
-- Local offline profile names and identifiers you create for offline play (no Microsoft tokens are requested or stored for offline profiles).
+- Local account display names and identifiers used to launch the game.
 - Basic Minecraft profile information returned by official Minecraft services, such as your Minecraft UUID, username, skin and cape metadata.
 - Launcher settings, such as memory allocation, Java path, window settings, server list entries, installed version metadata and local mod/resource records.
 - Locally imported skin PNG files and avatars, when you choose to import them.
