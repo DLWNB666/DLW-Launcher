@@ -6,13 +6,13 @@
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "fileName": "DLW-1.0-win-x64.zip",
-  "size": 163507915,
-  "sha256": "8885f864cf3fb50420f0d31aa3857061ab057b0a9926897cd03654bf522ff088",
+  "size": 163507935,
+  "sha256": "c4b60b1fc1b52ce20ad28893fbc13bddd0c7c7585f6759eb7694dff7e51e6f39",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v1.0/DLW-1.0-win-x64.zip",
   "available": true,
   "description": "DLW Launcher · Windows Minecraft Java 版第三方启动器正式版 1.0（免安装版，非官方项目，与 Mojang 或 Microsoft 无关联）",
-  "notes": "使用前需先购买正版 Minecraft: Java Edition。支持 Microsoft 正版账户登录与离线模式；离线模式仅限已购买正版的玩家在本地或无网络环境使用；不提供绕过正版验证或伪装正版进入在线服务器的功能。",
+  "notes": "使用前需先购买正版 Minecraft: Java Edition。支持 Microsoft 正版账户登录；不提供绕过正版验证或伪装正版进入在线服务器的功能。下载后请完整解压到除 C 盘以外的位置，双击 DLW.exe 运行；首次打开出现 Windows 安全警告是因为未购买代码签名证书，属于正常情况。",
   "requires": {
     "os": "Windows 10 / 11 / Server 2016 及以上，64 位",
     "arch": "x64（不支持 32 位系统与 ARM64 原生）",
@@ -22,8 +22,7 @@
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
   "changelog": [
-    "正式版 1.0：使用前需先购买正版 Minecraft: Java Edition；支持 Microsoft 正版账户登录与离线模式，离线模式仅限已购买正版的玩家使用",
-    "已通过 Minecraft: Java Edition Game Service API 允许列表审核；正版登录使用本应用自有 Azure Application (client) ID 与 Microsoft 官方 OAuth 设备码流程",
+    "正式版 1.0：使用前需先购买正版 Minecraft: Java Edition；支持 Microsoft 正版账户登录，正版登录使用本应用自有 Azure Application (client) ID 与 Microsoft 官方 OAuth 设备码流程",
     "新增简洁 / 繁华双主页布局与首次启动布局选择，主页支持 3D 皮肤预览和本地 PNG 皮肤导入",
     "整合包拖入后自动创建独立实例并直接启动；下载阶段显示进度百分比并支持取消，取消无残留，实例与整合包合并为单一条目显示",
     "整合包下载优化：复用本机已有模组、资源包与光影文件，官方 CDN 双源调度，不可变文件使用硬链接加速应用",
@@ -31,6 +30,7 @@
     "新增启动加载进度条、多游戏根目录切换、主题包导出 / 导入、截图画廊与会话摘要",
     "修复 Minecraft 1.21.11 Fabric 等版本因 Java 完整性级别导致的启动失败问题，并覆盖其他版本的同类兜底",
     "自动更新：启动时自动检查官网更新清单，有新版本自动弹窗，可选择「立即更新」或「拒绝更新」；更新地址内置隐藏",
+    "设置页新增「快捷方式」第一个入口，一键创建桌面快捷方式；修复切换至存档 / 截屏页面时缺少切页动画的问题",
     "Modrinth 在线资源库、自动 Java、崩溃分析、存档备份与快照、服务器直连等功能"
   ],
   "termsUpdated": "2026-12-24"
