@@ -6,8 +6,8 @@
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "fileName": "DLW-1.0-win-x64.zip",
-  "size": 163507935,
-  "sha256": "c4b60b1fc1b52ce20ad28893fbc13bddd0c7c7585f6759eb7694dff7e51e6f39",
+  "size": 163512607,
+  "sha256": "ec0a3050e4e54653b0cff1238f8c490bd5233743986aff467e07e384b6a2d984",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v1.0/DLW-1.0-win-x64.zip",
   "available": true,
@@ -22,6 +22,7 @@
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
   "changelog": [
+    "1.0 修订：修复日志页把模组 / 光影 WARN 堆栈误计为错误的问题；下载失败源日志按阶段聚合，不再刷屏；整合包大文件改用 ForgeCDN 与 Modrinth 官方双 CDN 分段并行下载；优化 Java 扫描与 Fabric 依赖安装速度",
     "正式版 1.0：使用前需先购买正版 Minecraft: Java Edition；支持 Microsoft 正版账户登录，正版登录使用本应用自有 Azure Application (client) ID 与 Microsoft 官方 OAuth 设备码流程",
     "新增简洁 / 繁华双主页布局与首次启动布局选择，主页支持 3D 皮肤预览和本地 PNG 皮肤导入",
     "整合包拖入后自动创建独立实例并直接启动；下载阶段显示进度百分比并支持取消，取消无残留，实例与整合包合并为单一条目显示",
