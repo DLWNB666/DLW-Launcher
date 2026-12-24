@@ -6,8 +6,8 @@
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "fileName": "DLW-1.0-win-x64.zip",
-  "size": 163507226,
-  "sha256": "ab106f7e44e8bc2e82e90bc71c8f05a75d7f82bf89b104892f059e9abea4d62a",
+  "size": 163507766,
+  "sha256": "5a03c3408069fd8a0fc329efc08d1c7a28f7142516269dc0c9cb1c6f3a196f80",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v1.0/DLW-1.0-win-x64.zip",
   "available": true,
@@ -30,7 +30,8 @@
     "新增本机内容扫描目录与一键导入：扫描 PCL / HMCL / 官方启动器等目录，一键导入存档世界和 mods 中的 jar",
     "新增启动加载进度条、多游戏根目录切换、主题包导出 / 导入、截图画廊与会话摘要",
     "修复 Minecraft 1.21.11 Fabric 等版本因 Java 完整性级别导致的启动失败问题，并覆盖其他版本的同类兜底",
-    "Modrinth 在线资源库、自动 Java、崩溃分析、存档备份与快照、服务器直连、自动更新等功能"
+    "自动更新：启动时自动检查官网更新清单，有新版本自动弹窗，可选择「立即更新」或「拒绝更新」；更新地址内置隐藏",
+    "Modrinth 在线资源库、自动 Java、崩溃分析、存档备份与快照、服务器直连等功能"
   ],
   "termsUpdated": "2026-12-24"
 }
