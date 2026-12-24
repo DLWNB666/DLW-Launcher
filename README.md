@@ -2,15 +2,23 @@
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
+> ## ⬇ 下载后先看这里（必读）
+>
+> 1. **下载位置**：直接下载免安装压缩包 [`DLW-1.0-win-x64.zip`](https://github.com/DLWNB666/DLW-Launcher/releases/download/v1.0/DLW-1.0-win-x64.zip)，并核对下方 SHA-256。
+> 2. **解压位置**：下载后请**完整解压到除 C 盘以外的位置**（例如 `D:\DLW`），路径尽量不含中文；**不要只单独拖出 `DLW.exe` 运行**。
+> 3. **启动**：双击解压目录里的 **`DLW.exe`** 打开启动器。
+> 4. **创建快捷方式**：打开启动器后进入「**设置 → 快捷方式**」（设置页第一个入口），点击「一键创建」即可在桌面生成快捷方式。
+> 5. **安全警告**：首次打开可能出现 Windows 安全警告 / 未知发布者提示，这是因为本项目**没有购买代码签名证书**，属于正常情况；确认从官方页面下载并核对 SHA-256 后，选择「更多信息 → 仍要运行」即可。
+
 DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Edition 启动器，基于 Electron 与 `@xmcl` 构建。本项目与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系，不使用官方 Minecraft 标志，也不以官方启动器自居。
 
 > ## 正式版 1.0 说明
 >
 > 当前版本为 **DLW Launcher 1.0**。本应用已通过 **Minecraft: Java Edition Game Service API 允许列表（allowlist）审核**，Microsoft 正版登录使用本应用自有的 Azure Application (client) ID 与官方 OAuth 2.0 设备码流程，不内置客户端密钥，不索取 Microsoft 密码。
 >
-> **使用 DLW 前需先购买正版 Minecraft: Java Edition。** 支持 Microsoft 正版账户登录与离线模式；离线模式仅限已购买正版的玩家在本地或无网络环境使用，不提供绕过正版验证或伪装正版进入在线服务器的功能。
+> **使用 DLW 前需先购买正版 Minecraft: Java Edition。** 支持 Microsoft 正版账户登录，不提供绕过正版验证或伪装正版进入在线服务器的功能。
 >
-> **Release status:** DLW Launcher **1.0**. The application has passed the Minecraft: Java Edition Game Service API allowlist review. A genuine, purchased copy of Minecraft: Java Edition is required to use DLW. Offline mode is available only to owners of a genuine copy for local/offline play and does not bypass authentication or ownership checks.
+> **Release status:** DLW Launcher **1.0**. The application has passed the Minecraft: Java Edition Game Service API allowlist review. A genuine, purchased copy of Minecraft: Java Edition is required to use DLW, with Microsoft account sign-in. DLW does not bypass authentication or ownership checks, or allow profiles to impersonate genuine accounts on online-mode servers.
 
 ## 主要功能
 
@@ -24,8 +32,20 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 - **存档与快照**：退出游戏后自动备份有改动的存档，按世界保留最近多份备份，支持时间线还原与启动前快照。
 - **主页与个性化**：首次启动选择简洁版 / 繁华版主页；3D 皮肤预览与本地 PNG 皮肤导入；明暗、玻璃质感、背景色环、圆角、字号、背景图片 / 视频和主题包导入导出。
 - **排错与联机**：`--server` / `--port` 服务器直连与状态检测、12 条规则崩溃分析、启动前体检、日志查看与脱敏求助包。
-- **下载与更新**：下载中心统一管理进度与取消，支持分段下载、失败源回退、HTTP 代理与 IPv6；更新清单使用 SHA-256 校验，失败可回滚。
+- **下载、自动更新与快捷方式**：下载中心统一管理进度与取消，支持分段下载、失败源回退、HTTP 代理与 IPv6；启动时自动检查官网更新清单，有新版本自动弹窗，可选择「立即更新」或「拒绝更新」，更新包校验 SHA-256 且失败可回滚；设置页第一个入口可一键创建桌面快捷方式。
 - **多语言界面**：简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语、俄语等 30+ 语言。
+
+## 界面预览
+
+以下为正式版 1.0 当前界面截图（演示数据，不包含真实账户、房间或联机记录）：
+
+| 首页（简洁版） | 在线资源 |
+| --- | --- |
+| <img src="docs/shot-home.png" alt="首页（简洁版）" width="100%"> | <img src="docs/shot-modrinth.png" alt="在线资源" width="100%"> |
+| **版本管理** | **设置（快捷方式排第一）** |
+| <img src="docs/shot-instance.png" alt="版本管理" width="100%"> | <img src="docs/shot-settings.png" alt="设置" width="100%"> |
+| **个性化** | |
+| <img src="docs/shot-personalize.png" alt="个性化" width="100%"> | |
 
 ## 公开仓库范围
 
@@ -49,13 +69,16 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 
 - 版本：`1.0`
 - 免安装版：`DLW-1.0-win-x64.zip`
-- 文件大小：155.9 MB（163507915 字节）
-- SHA-256：`8885f864cf3fb50420f0d31aa3857061ab057b0a9926897cd03654bf522ff088`
+- 文件大小：155.9 MB（163,507,935 字节）
+- SHA-256：`c4b60b1fc1b52ce20ad28893fbc13bddd0c7c7585f6759eb7694dff7e51e6f39`
 - 系统要求：Windows 10 / 11 / Server 2016 及以上 x64；免安装版运行后会在 `DLW.exe` 同级生成 `.minecraft` 数据目录。
+- 直接下载：<https://github.com/DLWNB666/DLW-Launcher/releases/download/v1.0/DLW-1.0-win-x64.zip>
 - GitHub Release：<https://github.com/DLWNB666/DLW-Launcher/releases/tag/v1.0>
 - 官网：<https://dlwnb666.github.io/DLW-Launcher/>
 
 > 免安装压缩包（155.9 MB）通过 GitHub Releases 发布，不直接提交到 Git 仓库（GitHub 普通文件上限 100 MB）。
+>
+> **再次提醒：** 下载后请完整解压到除 C 盘以外的位置（例如 `D:\DLW`），双击解压目录里的 `DLW.exe` 运行；创建快捷方式在启动器「设置 → 快捷方式」（设置页第一个入口）；首次打开出现 Windows 安全警告是因为没有购买代码签名证书，属于正常情况，确认来源并核对 SHA-256 后选择「更多信息 → 仍要运行」即可。
 
 请从正式发布渠道下载并核对 SHA-256。启动器不重新分发 Minecraft 专有客户端本体，安装游戏版本时从官方服务获取元数据与文件；首次运行需联网下载游戏文件、Java 与 Modrinth 资源。
 
