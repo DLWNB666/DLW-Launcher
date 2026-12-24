@@ -20,7 +20,7 @@
 
 This public repository publishes the UI layer (`app/ui/`), operation-mapping registry (`app/registry/`), and selected authentication, preload, encrypted-storage, redaction, unified-downloader and updater manifest/helper modules; it is not a complete source snapshot. See `REVIEWER_GUIDE.md` for the file map.
 
-DLW Launcher 1.0 supports Microsoft OAuth sign-in and an offline mode for players who own a genuine copy of Minecraft: Java Edition. Offline mode is intended only for local or no-network play; it does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers. The published source subset was prepared for the allowlist review and does not contain the private offline-account implementation; its preload surface exposes no offline account-add or offline login API, and its published UI dictionaries contain no offline-account creation entries.
+DLW Launcher 1.0 supports Microsoft OAuth sign-in. A genuine, purchased copy of Minecraft: Java Edition is required to use DLW Launcher; it does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers. The published source subset was prepared for the allowlist review and exposes Microsoft account APIs only; its preload surface provides no account-bypass or impersonation APIs.
 
 ## 3. Application architecture
 
