@@ -15,7 +15,7 @@ This guide maps the source subset published in this repository and explains how 
 | --- | --- |
 | `app/release-flavor.mjs` | Allowlist-review build switch `BUILD_CHANNEL = 'microsoft-only-review'` and the single own Azure client ID. No public/third-party client ID fallback. |
 | `app/msauth.mjs` | OAuth 2.0 device-code flow, token polling/single-flight, Xbox Live → XSTS → Minecraft token exchange, entitlement/profile check, skin/cape API calls. |
-| `app/preload.cjs` | Electron `contextBridge` surface exposed to the renderer. The published subset exposes Microsoft account APIs only; the private offline-account implementation is not included. |
+| `app/preload.cjs` | Electron `contextBridge` surface exposed to the renderer. The published subset exposes Microsoft account APIs only. |
 | `app/secrets.mjs` | Encrypted local credential storage: Electron `safeStorage` → Windows DPAPI → AES-256-GCM local-key fallback. No plaintext token writes. |
 | `app/paths.mjs` | Default game root, managed instance directory layout (`dlw-instance`), schema constant, root-path switching. |
 | `app/redact.mjs` | Shared redaction for bearer tokens/JWTs, email addresses, Windows/Unix user paths and optional server hostnames/IPs. |
@@ -32,7 +32,7 @@ This guide maps the source subset published in this repository and explains how 
 3. **Token polling** — `requestDeviceToken()` / `pollDeviceCode()` poll the OAuth token endpoint with `grant_type=urn:ietf:params:oauth:grant-type:device_code`. Single-flight maps prevent the poll loop and the UI button from redeeming the same device code twice.
 4. **Xbox Live → XSTS → Minecraft** — `minecraftLoginFromMs()` uses `@xmcl/user` `MicrosoftAuthenticator`: `authenticateXboxLive()` → `authorizeXboxLive(..., 'rp://api.minecraftservices.com/')` → `loginMinecraftWithXBox(uhs, xsts.Token)`.
 5. **Ownership/profile check** — after obtaining a Minecraft token, the launcher calls `GET https://api.minecraftservices.com/entitlements/mcstore` and rejects an empty entitlement list when the response is available, and requires a valid profile from `GET https://api.minecraftservices.com/minecraft/profile` (HTTP 404 rejects accounts without a Java profile). Skin/cape operations use the official `api.minecraftservices.com` profile endpoints with the Minecraft bearer token.
-6. **Offline mode in 1.0** — a genuine, purchased copy of Minecraft: Java Edition is required to use DLW Launcher. The full 1.0 launcher offers an offline mode for genuine owners for local or no-network play only; it does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers. The published source subset does not contain the private offline-account implementation and exposes no offline account-add or offline login API.
+6. **Genuine copy requirement** — a genuine, purchased copy of Minecraft: Java Edition is required to use DLW Launcher, with Microsoft account sign-in. DLW does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers.
 
 ## 3. Local token storage and redaction
 
