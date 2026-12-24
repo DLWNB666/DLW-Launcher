@@ -49,8 +49,8 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 
 - 版本：`1.0`
 - 免安装版：`DLW-1.0-win-x64.zip`
-- 文件大小：155.9 MB（163,507,226 字节）
-- SHA-256：`ab106f7e44e8bc2e82e90bc71c8f05a75d7f82bf89b104892f059e9abea4d62a`
+- 文件大小：155.9 MB（163,507,766 字节）
+- SHA-256：`5a03c3408069fd8a0fc329efc08d1c7a28f7142516269dc0c9cb1c6f3a196f80`
 - 系统要求：Windows 10 / 11 / Server 2016 及以上 x64；免安装版运行后会在 `DLW.exe` 同级生成 `.minecraft` 数据目录。
 - GitHub Release：<https://github.com/DLWNB666/DLW-Launcher/releases/tag/v1.0>
 - 官网：<https://dlwnb666.github.io/DLW-Launcher/>
