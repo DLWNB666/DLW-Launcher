@@ -1114,7 +1114,7 @@ function autoSelectDownload(sitePath, backupUrl, backupName, link) {
     if (seq !== dlwRouteSeq) return;
     var site = res[0];
     var backup = res[1];
-    if ((!site.ok || site.mbps < 0.8) && backup.ok) {
+    if ((!site.ok || site.mbps < 0.35) && backup.ok) {
       link.href = backupUrl;
       if (backupName) link.setAttribute('download', backupName);
       if (routeText) routeText.textContent = 'GitHub 备用';
