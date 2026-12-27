@@ -1,13 +1,13 @@
 # Project & Allowlist Guide — DLW Launcher
 
-**Current public release:** `1.0` (portable ZIP `DLW-1.0-win-x64.zip`, 2026-12-24)  
+**Current public release:** `V0.1.0` (portable ZIP `DLW-0.1.0-win-x64.zip`, 2026-12-27)  
 **Allowlist status:** Minecraft: Java Edition Game Service API allowlist review **approved**  
 **Azure Application (client) ID:** `ac80edd2-b80a-43fe-95e9-c7f3b1c7f6a1` (public client identifier, not a secret)  
 **Allowlist compliance contact:** `2162087001@qq.com` · **Public project contact:** `dlwlaunchernb@qq.com`
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
-This guide maps the source subset published in this repository and explains how it relates to the launcher's authentication, data-handling, download and update behavior. The repository publishes a reviewable source subset, not a complete buildable source snapshot; see §6 for the private scope. The published subset originates from the allowlist-review build and may not match every file of the current 1.0 build; the complete 1.0 source is maintained privately.
+This guide maps the source subset published in this repository and explains how it relates to the launcher's authentication, data-handling, download and update behavior. The repository publishes a reviewable source subset, not a complete buildable source snapshot; see §6 for the private scope. The published subset originates from the allowlist-review build and may not match every file of the current V0.1.0 build; the complete V0.1.0 source is maintained privately.
 
 ## 1. Published source map
 
@@ -63,20 +63,20 @@ Xbox Live / XSTS calls are made through `@xmcl/user` `MicrosoftAuthenticator` (p
 
 ## 6. Scope, build inputs and release verification
 
-**Published source subset inputs (documented for provenance):** `dlw-launcher@0.2.0`, Electron `45.7.0`, `@xmcl/core 2.16.3`, `@xmcl/installer 5.4.0`, `@xmcl/unzip 2.1.2`, `@xmcl/user 4.4.2`. Current public release: `dlw-launcher@1.0`. Full third-party license inventory: `THIRD_PARTY_LICENSES.md`.
+**Published source subset inputs (documented for provenance):** `dlw-launcher@0.2.0`, Electron `45.7.0`, `@xmcl/core 2.16.3`, `@xmcl/installer 5.4.0`, `@xmcl/unzip 2.1.2`, `@xmcl/user 4.4.2`. Current public release: `dlw-launcher@0.1.0`. Full third-party license inventory: `THIRD_PARTY_LICENSES.md`.
 
-**Partial source notice:** this repository publishes the files in §1. `app/main.mjs`, `app/kernel.mjs` (the full launch/account orchestration and updater command flow), build scripts and other core modules remain private, so the repository is **not** a standalone buildable copy of the launcher. The published files are the review-subset versions for the security-relevant areas listed above; the full 1.0 source is maintained privately.
+**Partial source notice:** this repository publishes the files in §1. `app/main.mjs`, `app/kernel.mjs` (the full launch/account orchestration and updater command flow), build scripts and other core modules remain private, so the repository is **not** a standalone buildable copy of the launcher. The published files are the review-subset versions for the security-relevant areas listed above; the full V0.1.0 source is maintained privately.
 
-**Current release asset** (tag `v1.0`):
+**Current release asset** (tag `v0.1.0`):
 
-- `DLW-1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `ab106f7e44e8bc2e82e90bc71c8f05a75d7f82bf89b104892f059e9abea4d62a`
+- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `6019a75c99da9b4b82b24e8552d6dd0da026cb568ff9b31397c04d164b31c875`
 
 The previous allowlist-review build remains available under tag `v0.2.0-allowlist-review` for historical reference.
 
 Verify after download (PowerShell):
 
 ```powershell
-Get-FileHash .\DLW-1.0-win-x64.zip -Algorithm SHA256
+Get-FileHash .\DLW-0.1.0-win-x64.zip -Algorithm SHA256
 ```
 
 Compare the output with the value above and with `https://dlwnb666.github.io/DLW-Launcher/latest.json`. DLW Launcher is not Authenticode-signed; integrity is published via SHA-256 hashes. Windows SmartScreen may show an unknown-publisher warning.
@@ -88,5 +88,5 @@ Compare the output with the value above and with `https://dlwnb666.github.io/DLW
 - `SECURITY.md` — authentication, account model, architecture and reporting.
 - `CREDITS.md` — demo/screenshot asset notes.
 - `THIRD_PARTY_LICENSES.md` — dependency license inventory.
-- Release: `https://github.com/DLWNB666/DLW-Launcher/releases/tag/v1.0`
+- Release: `https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.1.0`
 - Website: `https://dlwnb666.github.io/DLW-Launcher/`
