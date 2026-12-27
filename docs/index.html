@@ -519,14 +519,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <div class="btns">
         <a class="btn btn-primary" id="downLink" aria-disabled="true" style="opacity:.55;pointer-events:none;cursor:not-allowed">正在读取 V0.1.0 下载信息…</a>
       </div>
-      <p class="dl-inline-hint">点击按钮会自动选择较快的官方下载线路（<span id="routeText">正在测速…</span>）；下载后解压到 <b>除 C 盘以外</b> 的位置（如 <code>D:\DLW</code>），双击解压目录里的 <code>DLW.exe</code> 启动；想创建快捷方式看「设置 → 快捷方式」。<a href="#guide">查看新手教程 →</a></p>
+      <p class="dl-inline-hint">点击按钮后会自动用官方加速线路分片下载（<span id="routeText">正在准备…</span>），下载进度显示在按钮上，完成后自动保存到「下载」文件夹，不会弹窗；下载后解压到 <b>除 C 盘以外</b> 的位置（如 <code>D:\DLW</code>），双击解压目录里的 <code>DLW.exe</code> 启动；想创建快捷方式看「设置 → 快捷方式」。<a href="#guide">查看新手教程 →</a></p>
       <p class="hero-buy">还没有正版？<a href="#buy">查看购买正版 Minecraft: Java Edition 的方法 →</a></p>
     </div>
 
     <div class="install-guide" role="note">
       <b>下载后先看这里（必读）</b>
       <ol>
-        <li><b>解压位置：</b>下载完整压缩包后，解压到 <b>除 C 盘以外</b> 的位置（例如 <code>D:\DLW</code>），路径尽量不含中文；不要只把 <code>DLW.exe</code> 单独拖出来运行。官网主线路为 <code>.7z</code> 格式（98.9 MB），可用 7-Zip / WinRAR 或 Windows 11 自带解压；如果官网线路测速偏慢，下载按钮会自动切换到 GitHub 备用线路 <code>.zip</code>（155.9 MB）。</li>
+        <li><b>解压位置：</b>下载完整压缩包后，解压到 <b>除 C 盘以外</b> 的位置（例如 <code>D:\DLW</code>），路径尽量不含中文；不要只把 <code>DLW.exe</code> 单独拖出来运行。官网主线路为 <code>.7z</code> 格式（98.9 MB），可用 7-Zip / WinRAR 或 Windows 11 自带解压；点击下载按钮后页面会自动分片加速下载，若浏览器不支持分片加速，会自动回退到普通直链；GitHub 备用线路为 <code>.zip</code>（155.9 MB）。</li>
         <li><b>启动：</b>双击解压目录里的 <code>DLW.exe</code> 打开启动器。</li>
         <li><b>创建快捷方式：</b>打开启动器后进入「<b>设置 → 快捷方式</b>」（设置页第一个入口），点击「一键创建」即可在桌面生成快捷方式。</li>
         <li><b>安全警告：</b>首次打开可能出现 Windows 安全警告 / 未知发布者提示，这是因为本项目<b>没有购买代码签名证书</b>，属于正常情况；确认从官方页面下载并核对 SHA-256 后，选择「更多信息 → 仍要运行」即可。</li>
@@ -1021,113 +1021,182 @@ function renderRequires(req) {
   });
 }
 
-/* ================= 下载线路自动选择 ================= */
-var dlwRouteSeq = 0;
+/* ================= 官网加速下载（页面内分片） ================= */
+var dlwFast = { ready: false, active: false, path: '', name: '', backupUrl: '', size: 0, sha: '', displayVersion: '' };
 
-function probeSiteSpeed(url, timeoutMs) {
-  return new Promise(function (resolve) {
-    if (!window.fetch || !window.AbortController) { resolve({ ok: false, mbps: 0, status: 0 }); return; }
-    var done = false;
-    var ctrl = new AbortController();
-    var started = performance.now();
-    var timer = setTimeout(function () {
-      if (!done) { done = true; resolve({ ok: false, mbps: 0, status: 0 }); }
-      try { ctrl.abort(); } catch (e) {}
-    }, timeoutMs);
-    function finish(result) {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      resolve(result);
+function dlwSleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function dlwCanFastDownload() {
+  return !!(location.protocol !== 'file:' && window.fetch && window.AbortController &&
+    window.Blob && window.URL && URL.createObjectURL && window.crypto && window.crypto.subtle);
+}
+
+function dlwAltUrl(href) {
+  try {
+    var u = new URL(href);
+    if (u.hostname.slice(-10) === '.github.io' && u.hostname.slice(-1) !== '.') {
+      var alt = new URL(href);
+      alt.hostname = u.hostname + '.';
+      return alt.href;
     }
-    fetch(url, {
-      method: 'GET',
-      headers: { Range: 'bytes=0-262143' },
-      cache: 'no-store',
-      signal: ctrl.signal
-    }).then(function (r) {
-      if (!r.ok) { finish({ ok: false, mbps: 0, status: r.status }); return; }
-      var reader = r.body && r.body.getReader ? r.body.getReader() : null;
-      if (!reader) {
-        var sec0 = Math.max(0.05, (performance.now() - started) / 1000);
-        finish({ ok: true, mbps: 1 / sec0, status: r.status });
-        return;
-      }
-      var total = 0;
-      function pump() {
-        reader.read().then(function (step) {
-          if (done) return;
-          if (step.done) {
-            var sec1 = Math.max(0.05, (performance.now() - started) / 1000);
-            finish({ ok: total > 0, mbps: total / 1048576 / sec1, status: r.status });
-            return;
-          }
-          total += step.value.length;
-          if (total >= 262144) {
-            try { reader.cancel(); } catch (e) {}
-            var sec2 = Math.max(0.05, (performance.now() - started) / 1000);
-            finish({ ok: true, mbps: total / 1048576 / sec2, status: r.status });
-            return;
-          }
-          pump();
-        }).catch(function () {
-          var sec3 = Math.max(0.05, (performance.now() - started) / 1000);
-          finish({ ok: total > 0, mbps: total / 1048576 / sec3, status: r.status });
-        });
-      }
-      pump();
-    }).catch(function () { finish({ ok: false, mbps: 0, status: 0 }); });
-  });
+  } catch (e) {}
+  return href;
 }
 
-function probeBackupReach(url, timeoutMs) {
-  return new Promise(function (resolve) {
-    if (!window.fetch || !window.AbortController) { resolve({ ok: false }); return; }
-    var done = false;
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () {
-      if (!done) { done = true; resolve({ ok: false }); }
-      try { ctrl.abort(); } catch (e) {}
-    }, timeoutMs);
-    fetch(url, {
-      method: 'HEAD',
-      mode: 'no-cors',
-      cache: 'no-store',
-      signal: ctrl.signal
-    }).then(function () {
-      if (!done) { done = true; clearTimeout(timer); resolve({ ok: true }); }
-    }).catch(function () {
-      if (!done) { done = true; clearTimeout(timer); resolve({ ok: false }); }
-    });
-  });
+async function dlwFetchTask(task, signal, onProgress) {
+  var attempt = 0;
+  while (true) {
+    try {
+      var r = await fetch(task.url, {
+        headers: { Range: 'bytes=' + task.start + '-' + task.end },
+        cache: 'no-store',
+        signal: signal
+      });
+      if (r.status !== 206) throw new Error('HTTP ' + r.status);
+      if (!r.body || !r.body.getReader) throw new Error('no stream');
+      var reader = r.body.getReader();
+      var chunks = [];
+      var got = 0;
+      while (true) {
+        var step = await reader.read();
+        if (step.done) break;
+        chunks.push(step.value);
+        got += step.value.length;
+        onProgress(got);
+      }
+      if (got !== task.end - task.start + 1) throw new Error('size mismatch');
+      return chunks;
+    } catch (e) {
+      if (signal.aborted) throw e;
+      attempt++;
+      if (attempt >= 4) throw e;
+      onProgress(0);
+      var tmp = task.url; task.url = task.other; task.other = tmp;
+      await dlwSleep(400 * attempt);
+    }
+  }
 }
 
-function autoSelectDownload(sitePath, backupUrl, backupName, link) {
-  var seq = ++dlwRouteSeq;
-  var routeText = $('routeText');
-  if (routeText) routeText.textContent = '正在测速…';
-  if (!backupUrl || location.protocol === 'file:' || !window.fetch || !window.AbortController) {
-    if (routeText) routeText.textContent = '官网直链';
+function dlwFallbackDirect() {
+  var link = $('downLink');
+  var a = document.createElement('a');
+  a.href = dlwFast.path;
+  if (dlwFast.name) a.download = dlwFast.name;
+  document.body.appendChild(a);
+  try { a.click(); } catch (e) {}
+  a.remove();
+}
+
+async function dlwStartFastDownload(ev) {
+  var st = dlwFast;
+  if (!st.ready || st.active) {
+    if (st.active && ev) ev.preventDefault();
     return;
   }
-  Promise.all([probeSiteSpeed(sitePath, 4000), probeBackupReach(backupUrl, 3000)]).then(function (res) {
-    if (seq !== dlwRouteSeq) return;
-    var site = res[0];
-    var backup = res[1];
-    if ((!site.ok || site.mbps < 0.35) && backup.ok) {
-      link.href = backupUrl;
-      if (backupName) link.setAttribute('download', backupName);
-      if (routeText) routeText.textContent = 'GitHub 备用';
-      return;
+  if (ev) ev.preventDefault();
+  st.active = true;
+  var link = $('downLink');
+  var routeText = $('routeText');
+  var urlA = new URL(st.path, location.href).href;
+  var urlB = dlwAltUrl(urlA);
+  var size = st.size;
+  var sha = String(st.sha || '').toLowerCase();
+  var threads = 16;
+  var chunk = Math.ceil(size / threads);
+  var tasks = [];
+  for (var i = 0; i < threads; i++) {
+    var start = i * chunk;
+    var end = Math.min(size - 1, start + chunk - 1);
+    if (start > end) break;
+    var first = (i % 2 === 0) ? urlA : urlB;
+    var other = (i % 2 === 0) ? urlB : urlA;
+    tasks.push({ start: start, end: end, url: first, other: other });
+  }
+  var loaded = tasks.map(function () { return 0; });
+  var total = 0;
+  var started = performance.now();
+  var lastPaint = 0;
+  var ctrl = new AbortController();
+  function paint(force) {
+    var now = performance.now();
+    if (!force && now - lastPaint < 200) return;
+    lastPaint = now;
+    var sec = Math.max(0.1, (now - started) / 1000);
+    var pct = Math.min(100, Math.floor(total * 100 / size));
+    var mbps = total / 1048576 / sec;
+    link.textContent = '正在下载 ' + pct + '% · ' + mbps.toFixed(1) + ' MB/s';
+    if (routeText) routeText.textContent = '官方加速线路：16 线程分片下载中，请勿关闭页面…';
+  }
+  if (routeText) routeText.textContent = '正在连接官方加速线路…';
+  link.style.opacity = '.85';
+  try {
+    var results = await Promise.all(tasks.map(function (task, idx) {
+      return dlwFetchTask(task, ctrl.signal, function (n) {
+        total += (n - loaded[idx]);
+        loaded[idx] = n;
+        paint(false);
+      });
+    }));
+    paint(true);
+    if (routeText) routeText.textContent = '下载完成，正在校验 SHA-256…';
+    link.textContent = '正在校验安装包…';
+    var parts = [];
+    for (var r = 0; r < results.length; r++) {
+      for (var c = 0; c < results[r].length; c++) parts.push(results[r][c]);
     }
-    if (routeText) routeText.textContent = '官网直链';
-    if (!site.ok && site.status === 404 && !backup.ok) {
-      $('metaText').textContent = '⚠ 免安装包尚未上传（返回 404），链接已保留，请稍后再试。';
-      $('metaText').classList.add('warn');
+    var blob = new Blob(parts, { type: 'application/x-7z-compressed' });
+    if (sha && sha.length === 64) {
+      var buf = await blob.arrayBuffer();
+      var digest = await crypto.subtle.digest('SHA-256', buf);
+      var hex = Array.prototype.map.call(new Uint8Array(digest), function (b) {
+        return ('0' + b.toString(16)).slice(-2);
+      }).join('');
+      if (hex !== sha) throw new Error('SHA-256 mismatch');
     }
-  });
+    var dlUrl = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = dlUrl;
+    a.download = st.name || 'DLW-0.1.0-win-x64.7z';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { try { URL.revokeObjectURL(dlUrl); } catch (e) {} }, 120000);
+    var secs = (performance.now() - started) / 1000;
+    var avg = size / 1048576 / Math.max(0.1, secs);
+    link.textContent = '下载完成 · 已保存';
+    if (routeText) routeText.textContent = '已保存到「下载」文件夹（' + avg.toFixed(1) + ' MB/s，用时 ' + Math.round(secs) + ' 秒）';
+    st.active = false;
+    setTimeout(function () {
+      if (st.active) return;
+      link.textContent = '下载 ' + st.displayVersion + ' 免安装包';
+      link.style.opacity = '';
+      if (routeText) routeText.textContent = '官方加速线路';
+    }, 6000);
+  } catch (err) {
+    try { ctrl.abort(); } catch (e) {}
+    st.active = false;
+    link.textContent = '下载 ' + st.displayVersion + ' 免安装包';
+    link.style.opacity = '';
+    if (routeText) routeText.textContent = '加速不可用，已切换普通直链下载';
+    dlwFallbackDirect();
+  }
 }
 
+function setupFastDownload(path, name, size, sha, displayVersion, link) {
+  dlwFast.path = path || '';
+  dlwFast.name = name || '';
+  dlwFast.size = Number(size) || 0;
+  dlwFast.sha = String(sha || '');
+  dlwFast.displayVersion = displayVersion || '';
+  dlwFast.ready = !!(dlwCanFastDownload() && dlwFast.path && dlwFast.size > 0 && dlwFast.sha.length === 64);
+  dlwFast.active = false;
+  link.onclick = function (ev) {
+    if (dlwFast.ready) dlwStartFastDownload(ev);
+  };
+  if ($('routeText')) $('routeText').textContent = dlwFast.ready ? '官方加速线路' : '官网直链';
+}
 /* ================= 渲染版本信息 ================= */
 function renderData(data, isPreview) {
   var version = data.version || '未知';
@@ -1156,6 +1225,7 @@ function renderData(data, isPreview) {
     link.style.pointerEvents = 'none';
     link.style.cursor = 'not-allowed';
     if (routeText) routeText.textContent = '待发布';
+    dlwFast.ready = false; dlwFast.active = false; link.onclick = null;
   } else if (available) {
     link.textContent = '下载 ' + displayVersion + ' 免安装包';
     link.href = path;
@@ -1164,7 +1234,7 @@ function renderData(data, isPreview) {
     link.style.pointerEvents = '';
     link.style.cursor = '';
     if (pkgName) link.setAttribute('download', pkgName);
-    autoSelectDownload(path, data.url, data.fileName, link);
+    setupFastDownload(path, pkgName, pkgSize, pkgSha, displayVersion, link);
   } else {
     link.removeAttribute('href');
     link.removeAttribute('download');
@@ -1174,6 +1244,7 @@ function renderData(data, isPreview) {
     link.style.pointerEvents = 'none';
     link.style.cursor = 'not-allowed';
     if (routeText) routeText.textContent = '暂不可用';
+    dlwFast.ready = false; dlwFast.active = false; link.onclick = null;
   }
 
   var size = pkgSize ? fmtSize(pkgSize) : '暂未提供';
