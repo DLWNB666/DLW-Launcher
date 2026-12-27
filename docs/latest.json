@@ -10,6 +10,13 @@
   "sha256": "6019a75c99da9b4b82b24e8552d6dd0da026cb568ff9b31397c04d164b31c875",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
+  "sitePackage": {
+    "fileName": "DLW-0.1.0-win-x64.7z",
+    "size": 103683300,
+    "sha256": "4a231b7a41b8b453a7bfbff5a74d4748025bdb419c1ed788a35edddac9d00362",
+    "path": "./DLW-0.1.0-win-x64.7z",
+    "format": "7z"
+  },
   "available": true,
   "description": "DLW Launcher · Windows Minecraft Java 版第三方启动器 V0.1.0（免安装版，非官方项目，与 Mojang 或 Microsoft 无关联）",
   "notes": "使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能。下载后请完整解压到除 C 盘以外的位置，双击 DLW.exe 运行；首次打开出现 Windows 安全警告是因为未购买代码签名证书，属于正常情况。",
@@ -17,7 +24,7 @@
     "os": "Windows 10 / 11 / Server 2016 及以上，64 位",
     "arch": "x64（不支持 32 位系统与 ARM64 原生）",
     "memory": "8 GB 及以上，推荐 16 GB",
-    "disk": "免安装压缩包约 155.9 MB，解压后约 372 MB，另需为游戏与 Java 预留 3 GB 以上",
+    "disk": "官网直链压缩包约 98.9 MB（GitHub 备用 .zip 约 155.9 MB），解压后约 372 MB，另需为游戏与 Java 预留 3 GB 以上",
     "gpu": "支持 OpenGL 3.2 的显卡",
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },

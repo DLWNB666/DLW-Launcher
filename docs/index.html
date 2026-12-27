@@ -518,15 +518,16 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     <div class="hero-download">
       <div class="btns">
         <a class="btn btn-primary" id="downLink" aria-disabled="true" style="opacity:.55;pointer-events:none;cursor:not-allowed">正在读取 V0.1.0 下载信息…</a>
+        <a class="btn btn-ghost" id="downGithubLink" href="https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip" target="_blank" rel="noopener">GitHub 备用下载（.zip）</a>
       </div>
-      <p class="dl-inline-hint">下载后解压到 <b>除 C 盘以外</b> 的位置（如 <code>D:\DLW</code>），双击解压目录里的 <code>DLW.exe</code> 启动；想创建快捷方式看「设置 → 快捷方式」。<a href="#guide">查看新手教程 →</a></p>
+      <p class="dl-inline-hint">官网直链直接下载免安装包；下载后解压到 <b>除 C 盘以外</b> 的位置（如 <code>D:\DLW</code>），双击解压目录里的 <code>DLW.exe</code> 启动；想创建快捷方式看「设置 → 快捷方式」。<a href="#guide">查看新手教程 →</a></p>
       <p class="hero-buy">还没有正版？<a href="#buy">查看购买正版 Minecraft: Java Edition 的方法 →</a></p>
     </div>
 
     <div class="install-guide" role="note">
       <b>下载后先看这里（必读）</b>
       <ol>
-        <li><b>解压位置：</b>下载完整压缩包后，解压到 <b>除 C 盘以外</b> 的位置（例如 <code>D:\DLW</code>），路径尽量不含中文；不要只把 <code>DLW.exe</code> 单独拖出来运行。</li>
+        <li><b>解压位置：</b>下载完整压缩包后，解压到 <b>除 C 盘以外</b> 的位置（例如 <code>D:\DLW</code>），路径尽量不含中文；不要只把 <code>DLW.exe</code> 单独拖出来运行。官网直链为 <code>.7z</code> 格式，可用 7-Zip / WinRAR 或 Windows 11 自带解压；GitHub 备用线路为 <code>.zip</code> 格式。</li>
         <li><b>启动：</b>双击解压目录里的 <code>DLW.exe</code> 打开启动器。</li>
         <li><b>创建快捷方式：</b>打开启动器后进入「<b>设置 → 快捷方式</b>」（设置页第一个入口），点击「一键创建」即可在桌面生成快捷方式。</li>
         <li><b>安全警告：</b>首次打开可能出现 Windows 安全警告 / 未知发布者提示，这是因为本项目<b>没有购买代码签名证书</b>，属于正常情况；确认从官方页面下载并核对 SHA-256 后，选择「更多信息 → 仍要运行」即可。</li>
@@ -1040,7 +1041,12 @@ function renderData(data, isPreview) {
   var version = data.version || '未知';
   var displayVersion = data.displayVersion || version;
   var pending = data.pending === true;
-  var available = data.available !== false && !pending && !!(data.localPath || data.url);
+  var sitePkg = data.sitePackage && data.sitePackage.path ? data.sitePackage : null;
+  var path = sitePkg ? sitePkg.path : (data.localPath || data.url);
+  var pkgName = sitePkg ? sitePkg.fileName : data.fileName;
+  var pkgSize = sitePkg ? sitePkg.size : data.size;
+  var pkgSha = sitePkg ? sitePkg.sha256 : data.sha256;
+  var available = data.available !== false && !pending && !!path;
 
   $('verText').textContent = displayVersion + (available || pending ? '' : ' · 已下架') + (isPreview ? ' · 预览模式' : '');
   if (data.date) $('dateText').textContent = data.date;
@@ -1048,7 +1054,11 @@ function renderData(data, isPreview) {
   if ($('statusText')) $('statusText').textContent = (available || pending) ? '正式版' : '已下架';
 
   var link = $('downLink');
-  var path = data.localPath || data.url;
+  var ghLink = $('downGithubLink');
+  if (ghLink) {
+    var ghUrl = data.localPath || data.url;
+    if (ghUrl) ghLink.href = ghUrl; else ghLink.style.display = 'none';
+  }
   if (pending) {
     link.removeAttribute('href');
     link.removeAttribute('download');
@@ -1064,7 +1074,7 @@ function renderData(data, isPreview) {
     link.style.opacity = '';
     link.style.pointerEvents = '';
     link.style.cursor = '';
-    if (data.fileName) link.setAttribute('download', data.fileName);
+    if (pkgName) link.setAttribute('download', pkgName);
     checkDownload(path, link);
   } else {
     link.removeAttribute('href');
@@ -1076,16 +1086,16 @@ function renderData(data, isPreview) {
     link.style.cursor = 'not-allowed';
   }
 
-  var size = data.size ? fmtSize(data.size) : '暂未提供';
+  var size = pkgSize ? fmtSize(pkgSize) : '暂未提供';
   $('metaText').textContent = pending
     ? (displayVersion + ' 免安装包待发布' + (data.date ? ' · ' + data.date : ''))
     : (available
-      ? ((data.fileName || '免安装包') + ' · ' + size + (data.date ? ' · ' + data.date : ''))
+      ? ((pkgName || '免安装包') + ' · ' + size + (data.date ? ' · ' + data.date : ''))
       : '当前免安装包暂未提供下载');
   $('metaText').classList.remove('warn');
   $('sizeText').textContent = size;
 
-  var sha = String(data.sha256 || '').trim();
+  var sha = String(pkgSha || '').trim();
   $('shaText').textContent = isHex64(sha) && available && !pending ? sha : '未提供校验值';
   var copySha = $('copySha');
   copySha.disabled = !(isHex64(sha) && available && !pending);
@@ -1105,12 +1115,19 @@ var PREVIEW_DATA = {
   size: 163513369,
   sha256: "6019a75c99da9b4b82b24e8552d6dd0da026cb568ff9b31397c04d164b31c875",
   url: "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
+  sitePackage: {
+    fileName: "DLW-0.1.0-win-x64.7z",
+    size: 103683300,
+    sha256: "4a231b7a41b8b453a7bfbff5a74d4748025bdb419c1ed788a35edddac9d00362",
+    path: "./DLW-0.1.0-win-x64.7z",
+    format: "7z"
+  },
   signature: "",
   requires: {
     os: "Windows 10 / 11 / Server 2016 及以上，64 位",
     arch: "x64（不支持 32 位系统与 ARM64 原生）",
     memory: "8 GB 及以上，推荐 16 GB",
-    disk: "免安装压缩包约 155.9 MB，解压后约 372 MB，另需为游戏与 Java 预留 3 GB 以上",
+    disk: "官网直链压缩包约 98.9 MB（GitHub 备用 .zip 约 155.9 MB），解压后约 372 MB，另需为游戏与 Java 预留 3 GB 以上",
     gpu: "支持 OpenGL 3.2 的显卡",
     network: "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   }
