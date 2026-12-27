@@ -1,2 +1,0 @@
-# Windows batch scripts must keep CRLF line endings in Git and on GitHub Pages.
-*.bat -text
