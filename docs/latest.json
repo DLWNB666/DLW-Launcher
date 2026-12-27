@@ -6,14 +6,14 @@
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "fileName": "DLW-0.1.0-win-x64.zip",
-  "size": 163514687,
-  "sha256": "675854a86b05ae17766a1cd0db5bcd9ca14ee3600f63b2fcaae44333fba76771",
+  "size": 163519401,
+  "sha256": "688ba2f174fcf9056c5c65a9b483a4325d1a926f23218cfa8f8e3ba83fdd15cc",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
   "sitePackage": {
     "fileName": "DLW-0.1.0-win-x64.7z",
-    "size": 103682160,
-    "sha256": "7a9d63b79335101ea8b736749ca291ed4d9440b6958d426bfc31d171159e2b03",
+    "size": 103685933,
+    "sha256": "2a663388458fd7461876f9192d9a1c1eabdbaa3bd7f544b129ce92854df34302",
     "path": "./DLW-0.1.0-win-x64.7z",
     "format": "7z"
   },
@@ -29,6 +29,9 @@
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
   "changelog": [
+    "性能与稳定性：强化 NeoForge 依赖预下载，延长下载预算、连接与空闲超时，失败自动重试并输出心跳，改善弱网或慢速源下的安装成功率",
+    "性能与稳定性：为 jar 元数据解析与模组扫描 worker 增加超时、取消和兜底，避免异常 jar 卡死扫描；场景预设扫描复用已有 jar 并跳过重复项目",
+    "界面与状态修复：整合包尚未完成创建实例时标记为部分完成；侧栏模组数改为计入已禁用模组；资源卡片标题不再被挤压换行",
     "底部下载中心新增整任务总进度条：进度条更醒目，贯通各安装阶段，不再只显示单个文件或单一类型进度",
     "推荐模组基础体验组新增 Xaero's World Map：与 Xaero's Minimap 配套，进入游戏后按 M 打开全屏世界地图",
     "启动输入法守护重做：游戏内按 Ctrl+Space 切回中文输入法后自动恢复英文并关闭该窗口输入法，避免 W/A/S/D 移动键被吞导致角色不前进；失焦或退出时恢复原状态",

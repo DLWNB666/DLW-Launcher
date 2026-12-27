@@ -70,9 +70,9 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 
 - 版本：`0.1.0`
 - 免安装版：`DLW-0.1.0-win-x64.zip`
-- 文件大小：155.9 MB（163,514,687 字节）
-- SHA-256：`675854a86b05ae17766a1cd0db5bcd9ca14ee3600f63b2fcaae44333fba76771`
-- 本次修订：底部下载中心新增整任务总进度条；基础体验推荐模组新增 Xaero's World Map（按 M 打开全屏地图）；重做启动输入法守护，Ctrl+Space 切回中文输入法后自动恢复英文并关闭游戏窗口输入法，避免移动键被吞导致角色不前进；推荐模组安装修复（1.20.1 Fabric 不再重复下载 Sodium）；新增推荐光影包 Complementary Shaders - Reimagined；此前稳定性与数据安全修复一并保留。
+- 文件大小：155.9 MB（163,519,401 字节）
+- SHA-256：`688ba2f174fcf9056c5c65a9b483a4325d1a926f23218cfa8f8e3ba83fdd15cc`
+- 本次修订：强化 NeoForge 依赖预下载（延长预算与连接/空闲超时、自动重试并记录心跳），为 jar 元数据解析与模组扫描 worker 增加超时、取消和兜底，场景预设扫描复用已有 jar 并跳过重复项目；修复整合包未完成创建实例时的状态标记、侧栏模组数计入禁用模组、资源卡片标题被挤压换行；底部下载中心新增整任务总进度条；基础体验推荐模组新增 Xaero's World Map（按 M 打开全屏地图）；重做启动输入法守护，Ctrl+Space 切回中文输入法后自动恢复英文并关闭游戏窗口输入法，避免移动键被吞导致角色不前进；推荐模组安装修复（1.20.1 Fabric 不再重复下载 Sodium）；新增推荐光影包 Complementary Shaders - Reimagined；此前稳定性与数据安全修复一并保留。
 - 系统要求：Windows 10 / 11 / Server 2016 及以上 x64；免安装版运行后会在 `DLW.exe` 同级生成 `.minecraft` 数据目录。
 - 官网直链下载（推荐）：<https://dlwnb666.github.io/DLW-Launcher/DLW-0.1.0-win-x64.7z>
 - GitHub 备用下载：<https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip>
