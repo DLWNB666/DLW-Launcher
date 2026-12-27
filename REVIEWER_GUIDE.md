@@ -69,7 +69,7 @@ Xbox Live / XSTS calls are made through `@xmcl/user` `MicrosoftAuthenticator` (p
 
 **Current release asset** (tag `v0.1.0`):
 
-- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `6dd26465e09a55cde9f36bfe4dc24938435f81f483f1c82644dbfff04e11ebe1`
+- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `675854a86b05ae17766a1cd0db5bcd9ca14ee3600f63b2fcaae44333fba76771`
 
 The previous allowlist-review build remains available under tag `v0.2.0-allowlist-review` for historical reference.
 

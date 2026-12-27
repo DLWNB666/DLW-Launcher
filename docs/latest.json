@@ -6,14 +6,14 @@
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "fileName": "DLW-0.1.0-win-x64.zip",
-  "size": 163513970,
-  "sha256": "6dd26465e09a55cde9f36bfe4dc24938435f81f483f1c82644dbfff04e11ebe1",
+  "size": 163514687,
+  "sha256": "675854a86b05ae17766a1cd0db5bcd9ca14ee3600f63b2fcaae44333fba76771",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
   "sitePackage": {
     "fileName": "DLW-0.1.0-win-x64.7z",
-    "size": 103681898,
-    "sha256": "3ea11305fd78b3408fbe385c95c71506c8c06ed2597bd5ac21f99422f8e322ae",
+    "size": 103682160,
+    "sha256": "7a9d63b79335101ea8b736749ca291ed4d9440b6958d426bfc31d171159e2b03",
     "path": "./DLW-0.1.0-win-x64.7z",
     "format": "7z"
   },
@@ -29,6 +29,9 @@
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
   "changelog": [
+    "底部下载中心新增整任务总进度条：进度条更醒目，贯通各安装阶段，不再只显示单个文件或单一类型进度",
+    "推荐模组基础体验组新增 Xaero's World Map：与 Xaero's Minimap 配套，进入游戏后按 M 打开全屏世界地图",
+    "启动输入法守护重做：游戏内按 Ctrl+Space 切回中文输入法后自动恢复英文并关闭该窗口输入法，避免 W/A/S/D 移动键被吞导致角色不前进；失焦或退出时恢复原状态",
     "V0.1.0 稳定性修订：快照回滚增加路径校验与备份失败中止；卸载、整合包应用等路径禁止目录穿越；自动更新改为镜像覆盖并排除 .minecraft 用户数据，失败可完整回滚，成功后清理更新包；运行中的游戏或活动任务会阻止应用更新",
     "Java 版本匹配统一：需要 Java 17 的版本精确匹配 Java 17，不再由 Java 21 替代；需要 Java 21+ 时允许更高主版本",
     "整合包与本机导入：在线整合包导入完成后自动关闭旧详情弹窗并回到主页；本机存档与模组扫描异步执行，导入模组校验加载器、Minecraft 版本与 Mod ID 冲突；简洁版主页显示整合包标题",

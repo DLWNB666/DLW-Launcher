@@ -23,12 +23,12 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 ## 主要功能
 
 - **Modrinth 在线资源库**：模组、光影、材质与整合包搜索、筛选、安装和更新，结果按当前 MC 版本与加载器过滤，兼容卡片自动禁用。
-- **一键推荐配置**：按当前 MC 版本与加载器安装性能优化、基础体验、光影加载器（Iris / Oculus）与推荐光影包 Complementary Shaders - Reimagined；同一项目已有文件时只跳过重复前置，避免 Iris 锁定依赖造成 Sodium 重复模组。
+- **一键推荐配置**：按当前 MC 版本与加载器安装性能优化、基础体验、光影加载器（Iris / Oculus）与推荐光影包 Complementary Shaders - Reimagined；基础体验组包含 Xaero's Minimap 与 Xaero's World Map（按 M 打开全屏地图）；同一项目已有文件时只跳过重复前置，避免 Iris 锁定依赖造成 Sodium 重复模组。
 - **整合包拖入即玩**：拖入 `.zip` / `.mrpack` 自动创建独立实例并可直接启动；下载阶段显示进度百分比并支持取消，取消无残留，实例与整合包合并为单一条目显示。
 - **本机内容一键导入**：可添加 PCL / HMCL / 官方启动器等目录，只读扫描存档世界与 `mods` 中的 jar，一键复制到当前实例，已有同名模组自动跳过。
 - **自动 Java**：检测本机 Java，缺失时按需下载并绑定；支持按 MC 版本匹配 Java 8 / 17 / 21，也可手动指定本地 Java。
 - **正版账户**：Microsoft OAuth 2.0 设备码登录，Xbox Live / XSTS / Minecraft Services 校验与本地令牌加密存储，不保存账号密码。
-- **启动体验**：开始游戏后显示加载进度条；启动时自动切换英文输入法；支持自动内存分配、JVM 高级选项和启动前快照。
+- **启动体验**：开始游戏后显示加载进度条；启动时自动切换英文输入法，游戏内被 Ctrl+Space 切回中文输入法时自动恢复英文并关闭该窗口输入法；支持自动内存分配、JVM 高级选项和启动前快照。
 - **多游戏目录与实例管理**：支持多个游戏根目录切换、版本隔离、实例复制 / 重命名 / 删除、导出整合包、收藏、置顶与标签。
 - **存档与快照**：退出游戏后自动备份有改动的存档，按世界保留最近多份备份，支持时间线还原与启动前快照。
 - **主页与个性化**：首次启动选择简洁版 / 繁华版主页；3D 皮肤预览与本地 PNG 皮肤导入；明暗、玻璃质感、背景色环、圆角、字号、背景图片 / 视频和主题包导入导出。
@@ -70,9 +70,9 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 
 - 版本：`0.1.0`
 - 免安装版：`DLW-0.1.0-win-x64.zip`
-- 文件大小：155.9 MB（163,513,970 字节）
-- SHA-256：`6dd26465e09a55cde9f36bfe4dc24938435f81f483f1c82644dbfff04e11ebe1`
-- 本次修订：推荐模组安装修复——1.20.1 Fabric 推荐安装时 Iris 锁定依赖不再重复下载 Sodium，同一项目只保留一个版本；新增推荐光影包 Complementary Shaders - Reimagined，自动安装到 shaderpacks 并设为当前光影；此前稳定性与数据安全修复一并保留。
+- 文件大小：155.9 MB（163,514,687 字节）
+- SHA-256：`675854a86b05ae17766a1cd0db5bcd9ca14ee3600f63b2fcaae44333fba76771`
+- 本次修订：底部下载中心新增整任务总进度条；基础体验推荐模组新增 Xaero's World Map（按 M 打开全屏地图）；重做启动输入法守护，Ctrl+Space 切回中文输入法后自动恢复英文并关闭游戏窗口输入法，避免移动键被吞导致角色不前进；推荐模组安装修复（1.20.1 Fabric 不再重复下载 Sodium）；新增推荐光影包 Complementary Shaders - Reimagined；此前稳定性与数据安全修复一并保留。
 - 系统要求：Windows 10 / 11 / Server 2016 及以上 x64；免安装版运行后会在 `DLW.exe` 同级生成 `.minecraft` 数据目录。
 - 官网直链下载（推荐）：<https://dlwnb666.github.io/DLW-Launcher/DLW-0.1.0-win-x64.7z>
 - GitHub 备用下载：<https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip>
