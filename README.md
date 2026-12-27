@@ -23,6 +23,7 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 ## 主要功能
 
 - **Modrinth 在线资源库**：模组、光影、材质与整合包搜索、筛选、安装和更新，结果按当前 MC 版本与加载器过滤，兼容卡片自动禁用。
+- **一键推荐配置**：按当前 MC 版本与加载器安装性能优化、基础体验、光影加载器（Iris / Oculus）与推荐光影包 Complementary Shaders - Reimagined；同一项目已有文件时只跳过重复前置，避免 Iris 锁定依赖造成 Sodium 重复模组。
 - **整合包拖入即玩**：拖入 `.zip` / `.mrpack` 自动创建独立实例并可直接启动；下载阶段显示进度百分比并支持取消，取消无残留，实例与整合包合并为单一条目显示。
 - **本机内容一键导入**：可添加 PCL / HMCL / 官方启动器等目录，只读扫描存档世界与 `mods` 中的 jar，一键复制到当前实例，已有同名模组自动跳过。
 - **自动 Java**：检测本机 Java，缺失时按需下载并绑定；支持按 MC 版本匹配 Java 8 / 17 / 21，也可手动指定本地 Java。
@@ -69,11 +70,12 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 
 - 版本：`0.1.0`
 - 免安装版：`DLW-0.1.0-win-x64.zip`
-- 文件大小：155.9 MB（163,513,369 字节）
-- SHA-256：`6019a75c99da9b4b82b24e8552d6dd0da026cb568ff9b31397c04d164b31c875`
-- 本次修订：稳定性与数据安全修复——快照回滚路径校验与备份失败中止、实例/整合包路径穿越防护、自动更新镜像覆盖与失败回滚、更新前拦截运行中的游戏和任务、Java 版本匹配统一、在线整合包导入后直接回主页、轻量状态轮询、运行时禁用手动备份、正版令牌并发续期、下载缓存隔离与进度修复、本机一键导入异步化与模组兼容校验、简洁版主页整合包标题、导出整合包加载器版本识别、打包源码指纹自动刷新。
+- 文件大小：155.9 MB（163,513,970 字节）
+- SHA-256：`6dd26465e09a55cde9f36bfe4dc24938435f81f483f1c82644dbfff04e11ebe1`
+- 本次修订：推荐模组安装修复——1.20.1 Fabric 推荐安装时 Iris 锁定依赖不再重复下载 Sodium，同一项目只保留一个版本；新增推荐光影包 Complementary Shaders - Reimagined，自动安装到 shaderpacks 并设为当前光影；此前稳定性与数据安全修复一并保留。
 - 系统要求：Windows 10 / 11 / Server 2016 及以上 x64；免安装版运行后会在 `DLW.exe` 同级生成 `.minecraft` 数据目录。
-- 直接下载：<https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip>
+- 官网直链下载（推荐）：<https://dlwnb666.github.io/DLW-Launcher/DLW-0.1.0-win-x64.7z>
+- GitHub 备用下载：<https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip>
 - GitHub Release：<https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.1.0>
 - 官网：<https://dlwnb666.github.io/DLW-Launcher/>
 
