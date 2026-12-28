@@ -656,7 +656,7 @@ function openTutorial() {
         <div class="guide-cards">
           <div class="guide-card">
             <div class="gcd"><b>存档</b><span class="chip">本地备份</span></div>
-            <span>「存档」页可以备份和还原存档；还原会覆盖同名存档，建议先关闭游戏。旧世界和模组可在「目录与日志 → 扫描电脑中的我的世界」按磁盘导入。</span>
+            <span>「存档」页可以备份和还原存档；还原会覆盖同名存档，建议先关闭游戏。旧世界、模组、光影包和材质包可在「目录与日志 → 扫描电脑中的我的世界」按磁盘导入。</span>
             <button class="guide-search" data-guide-page="saves">打开存档页 →</button>
           </div>
           <div class="guide-card">
@@ -3873,7 +3873,7 @@ function updateLocalDriveProgressDom() {
   }
   const detail = $('#local-progress-detail')
   if (detail) detail.textContent = scanning
-    ? `已扫描目录 ${Number(p.visitedDirs || 0).toLocaleString()} 个 · 找到世界 ${Number(p.foundWorlds || 0)} 个、模组 ${Number(p.foundMods || 0)} 个`
+    ? `已扫描目录 ${Number(p.visitedDirs || 0).toLocaleString()} 个 · 找到世界 ${Number(p.foundWorlds || 0)} 个、模组 ${Number(p.foundMods || 0)} 个、光影 ${Number(p.foundShaders || 0)} 个、材质包 ${Number(p.foundPacks || 0)} 个`
     : String(p.message || '准备导入…')
   const cancelBtn = $('#local-scan-cancel')
   if (cancelBtn && job.cancelling) { cancelBtn.disabled = true; cancelBtn.textContent = '正在取消…' }
@@ -3887,9 +3887,11 @@ function syncLocalImportSelectedUi() {
   const worlds = Array.isArray(scan.worlds) ? scan.worlds : []
   const n = worlds.filter((w) => selected.has(w.id)).length
   const modsFound = Number(scan.mods?.found || 0)
+  const shadersFound = Number(scan.shaders?.found || 0)
+  const packsFound = Number(scan.packs?.found || 0)
   const btn = $('#local-import-selected')
   if (btn) {
-    btn.disabled = (!n && !modsFound) || job.phase === 'scanning' || job.phase === 'importing'
+    btn.disabled = (!n && !(modsFound + shadersFound + packsFound)) || job.phase === 'scanning' || job.phase === 'importing'
     btn.textContent = `导入选中内容（已选 ${n} 个世界）`
   }
 }
@@ -4642,6 +4644,10 @@ function bind() {
     const savesSkip = Array.isArray(r?.saves?.skipped) ? r.saves.skipped : []
     const modsIn = Array.isArray(r?.mods?.imported) ? r.mods.imported : []
     const modsSkip = Array.isArray(r?.mods?.skipped) ? r.mods.skipped : []
+    const shadersIn = Array.isArray(r?.shaders?.imported) ? r.shaders.imported : []
+    const shadersSkip = Array.isArray(r?.shaders?.skipped) ? r.shaders.skipped : []
+    const packsIn = Array.isArray(r?.packs?.imported) ? r.packs.imported : []
+    const packsSkip = Array.isArray(r?.packs?.skipped) ? r.packs.skipped : []
     const scan = r?.scan || {}
     const truncated = scan.truncated ? '（已达到扫描目录数量上限，部分更深的目录可能没有扫到）' : ''
     let html = `<div class="save-scan-tip">所选磁盘只读深度扫描，导入内容已复制到 DLW，不改动原文件；耗时 ${(Number(r?.durationMs || 0) / 1000).toFixed(1)} 秒。${truncated}</div>`
@@ -4649,12 +4655,16 @@ function bind() {
     const selectedWorlds = Number(r?.saves?.selected ?? r?.saves?.found ?? 0)
     const availableWorlds = Number(r?.availableWorlds ?? selectedWorlds)
     const unselectedNote = availableWorlds > selectedWorlds ? `（扫描共 ${availableWorlds} 个，未勾选的 ${availableWorlds - selectedWorlds} 个不导入）` : ''
-    html += `<div class="rec-res-block"><b>扫描结果</b><div class="rec-res-names">本次选择世界存档 ${selectedWorlds} 个${unselectedNote}，模组 jar ${r?.mods?.found ?? 0} 个；导入存档 ${savesIn.length} 个，导入模组 ${modsIn.length} 个。</div></div>`
+    html += `<div class="rec-res-block"><b>扫描结果</b><div class="rec-res-names">本次选择世界存档 ${selectedWorlds} 个${unselectedNote}，模组 jar ${r?.mods?.found ?? 0} 个，光影 ${r?.shaders?.found ?? 0} 个，材质包 ${r?.packs?.found ?? 0} 个；导入存档 ${savesIn.length} 个，导入模组 ${modsIn.length} 个，导入光影 ${shadersIn.length} 个，导入材质包 ${packsIn.length} 个。</div></div>`
     if (savesIn.length) html += `<div class="rec-res-block ok"><b>已导入存档 ${savesIn.length} 个</b><ul class="rec-res-list">${savesIn.slice(0, 30).map((x) => `<li><b>${esc(x.world || x.folder)}</b> → ${esc(x.targetLabel || x.targetVersionId)}（MC ${esc(x.mcVersion)} · 来自${esc(x.source || '本机')}）</li>`).join('')}${savesIn.length > 30 ? `<li>……还有 ${savesIn.length - 30} 个</li>` : ''}</ul></div>`
     if (modsIn.length) html += `<div class="rec-res-block ok"><b>已导入模组 ${modsIn.length} 个 → ${esc(r?.mods?.targetVersionId || '')}</b><ul class="rec-res-list">${modsIn.slice(0, 30).map((x) => `<li><b>${esc(x.file)}</b>${x.source ? ` · 来自 ${esc(x.source)}` : ''}</li>`).join('')}${modsIn.length > 30 ? `<li>……还有 ${modsIn.length - 30} 个</li>` : ''}</ul></div>`
+    if (shadersIn.length) html += `<div class="rec-res-block ok"><b>已导入光影 ${shadersIn.length} 个 → ${esc(r?.shaders?.targetVersionId || '')}\\shaderpacks</b><ul class="rec-res-list">${shadersIn.slice(0, 30).map((x) => `<li><b>${esc(x.file)}</b>${x.source ? ` · 来自 ${esc(x.source)}` : ''}</li>`).join('')}${shadersIn.length > 30 ? `<li>……还有 ${shadersIn.length - 30} 个</li>` : ''}</ul></div>`
+    if (packsIn.length) html += `<div class="rec-res-block ok"><b>已导入材质包 ${packsIn.length} 个 → ${esc(r?.packs?.targetVersionId || '')}\\resourcepacks</b><ul class="rec-res-list">${packsIn.slice(0, 30).map((x) => `<li><b>${esc(x.file)}</b>${x.source ? ` · 来自 ${esc(x.source)}` : ''}</li>`).join('')}${packsIn.length > 30 ? `<li>……还有 ${packsIn.length - 30} 个</li>` : ''}</ul></div>`
     if (savesSkip.length) html += `<div class="rec-res-block skip"><b>跳过存档 ${savesSkip.length} 个</b><ul class="rec-res-list">${savesSkip.slice(0, 20).map((x) => `<li><b>${esc(x.world || '存档')}</b>：${esc(x.reason || '已跳过')}</li>`).join('')}${savesSkip.length > 20 ? `<li>……还有 ${savesSkip.length - 20} 个</li>` : ''}</ul></div>`
     if (modsSkip.length) html += `<div class="rec-res-block skip"><b>跳过模组 ${modsSkip.length} 个</b><ul class="rec-res-list">${modsSkip.slice(0, 20).map((x) => `<li><b>${esc(x.file || '模组')}</b>${x.source ? `（${esc(x.source)}）` : ''}：${esc(x.reason || '已跳过')}</li>`).join('')}${modsSkip.length > 20 ? `<li>……还有 ${modsSkip.length - 20} 个</li>` : ''}</ul></div>`
-    if (!savesIn.length && !modsIn.length) html += `<div class="rec-res-block"><b>没有导入新内容</b><div class="rec-res-names">请确认所选磁盘里有含 level.dat 的世界存档，或我的世界实例的 mods 目录；若已存在、版本未安装或加载器/版本不匹配，会显示在跳过列表。</div></div>`
+    if (shadersSkip.length) html += `<div class="rec-res-block skip"><b>跳过光影 ${shadersSkip.length} 个</b><ul class="rec-res-list">${shadersSkip.slice(0, 20).map((x) => `<li><b>${esc(x.file || '光影包')}</b>${x.source ? `（${esc(x.source)}）` : ''}：${esc(x.reason || '已跳过')}</li>`).join('')}${shadersSkip.length > 20 ? `<li>……还有 ${shadersSkip.length - 20} 个</li>` : ''}</ul></div>`
+    if (packsSkip.length) html += `<div class="rec-res-block skip"><b>跳过材质包 ${packsSkip.length} 个</b><ul class="rec-res-list">${packsSkip.slice(0, 20).map((x) => `<li><b>${esc(x.file || '材质包')}</b>${x.source ? `（${esc(x.source)}）` : ''}：${esc(x.reason || '已跳过')}</li>`).join('')}${packsSkip.length > 20 ? `<li>……还有 ${packsSkip.length - 20} 个</li>` : ''}</ul></div>`
+    if (!savesIn.length && !modsIn.length && !shadersIn.length && !packsIn.length) html += `<div class="rec-res-block"><b>没有导入新内容</b><div class="rec-res-names">请确认所选磁盘里有含 level.dat 的世界存档，或我的世界实例的 mods、shaderpacks、resourcepacks 目录；若已存在、版本未安装或加载器/版本不匹配，会显示在跳过列表。</div></div>`
     modal({ title: '电脑我的世界扫描导入结果', desc: html, confirmText: '知道了', hideCancel: true })
   }
   const localDriveChecks = $$('[data-drive-check]')
@@ -4691,7 +4701,7 @@ function bind() {
     job.cancelling = false
     job.scan = null
     job.selectedWorlds = new Set()
-    job.progress = { phase: 'scan', percent: null, driveIndex: 1, driveCount: chosen.length, driveLabel: '', visitedDirs: 0, foundWorlds: 0, foundMods: 0, message: '准备扫描…' }
+    job.progress = { phase: 'scan', percent: null, driveIndex: 1, driveCount: chosen.length, driveLabel: '', visitedDirs: 0, foundWorlds: 0, foundMods: 0, foundShaders: 0, foundPacks: 0, message: '准备扫描…' }
     render()
     try {
       const r = await K.scanLocalDrives(chosen)
@@ -4713,7 +4723,9 @@ function bind() {
       if (S.page === 'files') render()
       const nW = worlds.length
       const nM = Number(r?.mods?.found || 0)
-      toast(nW || nM ? `扫描完成：发现 ${nW} 个世界、${nM} 个模组，请勾选要导入的世界` : '扫描完成，没有找到可导入的世界或模组', nW || nM ? 'ok' : undefined)
+      const nSh = Number(r?.shaders?.found || 0)
+      const nP = Number(r?.packs?.found || 0)
+      toast(nW || nM || nSh || nP ? `扫描完成：发现 ${nW} 个世界、${nM} 个模组、${nSh} 个光影、${nP} 个材质包，请勾选要导入的世界` : '扫描完成，没有找到可导入的世界、模组、光影或材质包', nW || nM || nSh || nP ? 'ok' : undefined)
     } catch (e) {
       const cancelled = /已取消/.test(String(e?.message ?? e))
       job.phase = ''
@@ -4741,10 +4753,13 @@ function bind() {
     const validIds = new Set(worlds.map((w) => w.id))
     const selectedIds = [...(job.selectedWorlds instanceof Set ? job.selectedWorlds : [])].filter((id) => validIds.has(id))
     const modsFound = Number(job.scan.mods?.found || 0)
-    if (!selectedIds.length && !modsFound) { toast('请至少勾选一个世界，或确认扫描结果里有可导入的模组', 'err'); return }
+    const shadersFound = Number(job.scan.shaders?.found || 0)
+    const packsFound = Number(job.scan.packs?.found || 0)
+    const assetsFound = modsFound + shadersFound + packsFound
+    if (!selectedIds.length && !assetsFound) { toast('请至少勾选一个世界，或确认扫描结果里有可导入的模组、光影或材质包', 'err'); return }
     job.phase = 'importing'
     job.cancelling = false
-    job.progress = { phase: 'import', percent: 0, completed: 0, total: Math.max(1, selectedIds.length + modsFound), message: '准备导入…' }
+    job.progress = { phase: 'import', percent: 0, completed: 0, total: Math.max(1, selectedIds.length + assetsFound), message: '准备导入…' }
     render()
     try {
       const r = await K.importLocalSelection(job.scan.scanId, selectedIds)
@@ -4758,7 +4773,9 @@ function bind() {
       showLocalImportResult(r)
       const nS = r?.saves?.imported?.length ?? 0
       const nM = r?.mods?.imported?.length ?? 0
-      toast(`导入完成：存档 ${nS} 个，模组 ${nM} 个`, (nS || nM) ? 'ok' : 'err')
+      const nSh = r?.shaders?.imported?.length ?? 0
+      const nP = r?.packs?.imported?.length ?? 0
+      toast(`导入完成：存档 ${nS} 个，模组 ${nM} 个，光影 ${nSh} 个，材质包 ${nP} 个`, (nS || nM || nSh || nP) ? 'ok' : 'err')
     } catch (e) {
       const cancelled = /已取消/.test(String(e?.message ?? e))
       job.phase = ''

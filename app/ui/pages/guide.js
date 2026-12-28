@@ -168,7 +168,7 @@ function pageGuide() {
       <div class="card-head"><div class="card-title">存档、联机和出问题怎么办</div><span class="hint">排错入口都在这一块</span></div>
       <div class="guide-block">
         <h4>存档</h4>
-        <div class="guide-list">「存档」页每行点「备份」会打包成 zip；「还原」会覆盖同名存档，建议先关闭游戏。电脑里原有的世界、存档和模组可在「目录与日志 → 扫描电脑中的我的世界」勾选磁盘后复制导入。</div>
+        <div class="guide-list">「存档」页每行点「备份」会打包成 zip；「还原」会覆盖同名存档，建议先关闭游戏。电脑里原有的世界、存档、模组、光影包和材质包可在「目录与日志 → 扫描电脑中的我的世界」勾选磁盘后复制导入。</div>
       </div>
       <div class="guide-block">
         <h4>联机</h4>

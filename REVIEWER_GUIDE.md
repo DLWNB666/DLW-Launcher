@@ -1,6 +1,6 @@
 # Project & Allowlist Guide — DLW Launcher
 
-**Current public release:** `V0.1.0` (portable ZIP `DLW-0.1.0-win-x64.zip`, 2026-12-27)  
+**Current public release:** `V0.1.0` (portable ZIP `DLW-0.1.0-win-x64.zip`, 2026-12-28)  
 **Allowlist status:** Minecraft: Java Edition Game Service API allowlist review **approved**  
 **Azure Application (client) ID:** `ac80edd2-b80a-43fe-95e9-c7f3b1c7f6a1` (public client identifier, not a secret)  
 **Allowlist compliance contact:** `2162087001@qq.com` · **Public project contact:** `dlwlaunchernb@qq.com`
@@ -69,7 +69,7 @@ Xbox Live / XSTS calls are made through `@xmcl/user` `MicrosoftAuthenticator` (p
 
 **Current release asset** (tag `v0.1.0`):
 
-- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `ae716ed28b0236bcc6181259a377909080b29338b1e7f2cfacf298aec6faa518`
+- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `a6809001fecb7fc33a8180d04ae99c34dbee7cb2e5484ba295aec0629fb73a63`
 
 The previous allowlist-review build remains available under tag `v0.2.0-allowlist-review` for historical reference.
 

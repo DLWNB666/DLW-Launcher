@@ -31,7 +31,7 @@ function pageFiles() {
       ? `正在导入（${Number(prog.completed || 0)}/${Number(prog.total || 0)}）`
       : ''
   const progressDetail = scanning
-    ? `已扫描目录 ${Number(prog.visitedDirs || 0).toLocaleString()} 个 · 找到世界 ${Number(prog.foundWorlds || 0)} 个、模组 ${Number(prog.foundMods || 0)} 个`
+    ? `已扫描目录 ${Number(prog.visitedDirs || 0).toLocaleString()} 个 · 找到世界 ${Number(prog.foundWorlds || 0)} 个、模组 ${Number(prog.foundMods || 0)} 个、光影 ${Number(prog.foundShaders || 0)} 个、材质包 ${Number(prog.foundPacks || 0)} 个`
     : String(prog.message || '准备导入…')
   const pctNum = Number(prog.percent)
   const pctKnown = importing && Number.isFinite(pctNum)
@@ -53,6 +53,9 @@ function pageFiles() {
 
   const scanWorlds = scan && Array.isArray(scan.worlds) ? scan.worlds : []
   const modsFound = Number(scan?.mods?.found || 0)
+  const shadersFound = Number(scan?.shaders?.found || 0)
+  const packsFound = Number(scan?.packs?.found || 0)
+  const assetsFound = modsFound + shadersFound + packsFound
   const targetVersionId = String(scan?.mods?.targetVersionId || curVer || '')
   const selectedWorldCount = scanWorlds.filter((w) => selectedWorldIds.has(w.id)).length
   const seenHashes = new Set()
@@ -72,15 +75,15 @@ function pageFiles() {
   const scanLabels = Array.isArray(scan?.driveLabels) ? scan.driveLabels : []
   const scanVisited = Number(scan?.scan?.visitedDirs || 0)
   const scanSummary = scan ? `${scanLabels.length ? scanLabels.join('、') : '所选磁盘'}${scanVisited ? ` · 已扫描目录 ${scanVisited.toLocaleString()} 个` : ''}${Number(scan?.durationMs || 0) ? ` · 耗时 ${(Number(scan.durationMs) / 1000).toFixed(1)} 秒` : ''}${scan?.scan?.truncated ? ' · 已达到扫描目录上限，部分目录可能未扫到' : ''}` : ''
-  const importBtnDisabled = (!selectedWorldCount && !modsFound) || busy
+  const importBtnDisabled = (!selectedWorldCount && !assetsFound) || busy
   const importBtnText = `导入选中内容（已选 ${selectedWorldCount} 个世界）`
 
   const resultsHtml = scan && !busy ? `
     <section class="glass card" id="local-scan-results">
-      <div class="card-head"><div class="card-title">选择要导入的世界</div><span class="hint">只复制到 DLW，不改动原文件；同名重复副本默认只勾 1 个，想留 2 份可再勾一个</span></div>
+      <div class="card-head"><div class="card-title">选择世界并导入模组 / 光影 / 材质包</div><span class="hint">只复制到 DLW，不改动原文件；同名重复副本默认只勾 1 个，想留 2 份可再勾一个</span></div>
       <div class="setting">
         <div class="info">
-          <b>扫描完成：发现 ${scanWorlds.length} 个世界存档、${modsFound} 个模组</b>
+          <b>扫描完成：发现 ${scanWorlds.length} 个世界存档、${modsFound} 个模组、${shadersFound} 个光影、${packsFound} 个材质包</b>
           <span>${esc(scanSummary)}</span>
           <div class="world-pick-list">${worldRows || '<div class="hint">没有找到世界存档</div>'}</div>
         </div>
@@ -91,6 +94,12 @@ function pageFiles() {
           <span>扫描到的 ${modsFound} 个模组会同时复制到当前实例${targetVersionId ? `「${esc(targetVersionId)}」` : ''}；原版实例、重复、加载器或 MC 版本不匹配的会自动跳过。取消导入会清理本次已复制的文件。</span>
         </div>
         <div class="ctrl"><button class="btn sm primary" type="button" id="local-import-selected" ${importBtnDisabled ? 'disabled' : ''}>${esc(importBtnText)}</button></div>
+      </div>
+      <div class="setting">
+        <div class="info">
+          <b>光影与材质包导入</b>
+          <span>扫描到的 ${shadersFound} 个光影会复制到当前实例${targetVersionId ? `「${esc(targetVersionId)}」` : ''}的 shaderpacks，${packsFound} 个材质包会复制到 resourcepacks；同名项自动跳过，取消导入会清理本次已复制的文件。</span>
+        </div>
       </div>
     </section>` : ''
 
@@ -125,14 +134,14 @@ function pageFiles() {
       <div class="setting">
         <div class="info">
           <b>选择要扫描的磁盘</b>
-          <span>深度查找所选磁盘中含 level.dat 的世界存档，以及我的世界实例 mods 目录里的模组；可以同时选择多个磁盘。</span>
+          <span>深度查找所选磁盘中含 level.dat 的世界存档，以及我的世界实例 mods、shaderpacks、resourcepacks 目录里的模组、光影包和材质包；可以同时选择多个磁盘。</span>
           <div class="drive-pick-list">${driveListHtml}</div>
         </div>
       </div>
       <div class="setting">
         <div class="info">
           <b>扫描所选磁盘</b>
-          <span>扫描所选磁盘（<span id="local-drive-summary">${selectedDriveCount ? `已选 ${selectedDriveCount} 个盘` : '请先勾选磁盘'}</span>）；扫描结果会列在下方，由你勾选要导入的世界，模组复制到当前实例${curVer ? `「${esc(curVer)}」` : ''}。</span>
+          <span>扫描所选磁盘（<span id="local-drive-summary">${selectedDriveCount ? `已选 ${selectedDriveCount} 个盘` : '请先勾选磁盘'}</span>）；扫描结果会列在下方，由你勾选要导入的世界，模组、光影包和材质包复制到当前实例${curVer ? `「${esc(curVer)}」` : ''}。</span>
         </div>
         <div class="ctrl"><button class="btn sm primary" type="button" id="local-import-all" ${(!selectedDriveCount || busy) ? 'disabled' : ''}>${scanning ? '正在扫描…' : '扫描所选磁盘'}</button></div>
       </div>
