@@ -105,7 +105,26 @@ function pageFiles() {
 
   return `
   <div class="page">
-    <div class="page-head"><h1>目录与日志</h1><span class="sub">游戏目录 · 运行日志 · 求助包</span></div>
+    <div class="page-head"><h1>目录与日志</h1><span class="sub">扫描旧世界 · 游戏目录 · 运行日志 · 求助包</span></div>
+    <section class="glass card" id="local-scan-card">
+      <div class="card-head"><div class="card-title">扫描电脑中的我的世界</div><span class="hint">只读深度扫描所选磁盘；先扫描，勾选世界后再复制导入</span></div>
+      <div class="setting">
+        <div class="info">
+          <b>选择要扫描的磁盘</b>
+          <span>深度查找所选磁盘中含 level.dat 的世界存档，以及我的世界实例 mods、shaderpacks、resourcepacks 目录里的模组、光影包和材质包；可以同时选择多个磁盘。</span>
+          <div class="drive-pick-list">${driveListHtml}</div>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="info">
+          <b>扫描所选磁盘</b>
+          <span>扫描所选磁盘（<span id="local-drive-summary">${selectedDriveCount ? `已选 ${selectedDriveCount} 个盘` : '请先勾选磁盘'}</span>）；扫描结果会列在下方，由你勾选要导入的世界，模组、光影包和材质包复制到当前实例${curVer ? `「${esc(curVer)}」` : ''}。</span>
+        </div>
+        <div class="ctrl"><button class="btn sm primary" type="button" id="local-import-all" ${(!selectedDriveCount || busy) ? 'disabled' : ''}>${scanning ? '正在扫描…' : '扫描所选磁盘'}</button></div>
+      </div>
+      ${progressHtml}
+    </section>
+    ${resultsHtml}
     <section class="glass card">
       <div class="card-head"><div class="card-title">目录与日志</div></div>
       <div class="setting">
@@ -129,25 +148,6 @@ function pageFiles() {
         <div class="ctrl"><button class="btn sm ghost" id="bundle-btn-settings">生成求助包</button></div>
       </div>
     </section>
-    <section class="glass card" id="local-scan-card">
-      <div class="card-head"><div class="card-title">扫描电脑中的我的世界</div><span class="hint">只读深度扫描所选磁盘；先扫描，勾选世界后再复制导入</span></div>
-      <div class="setting">
-        <div class="info">
-          <b>选择要扫描的磁盘</b>
-          <span>深度查找所选磁盘中含 level.dat 的世界存档，以及我的世界实例 mods、shaderpacks、resourcepacks 目录里的模组、光影包和材质包；可以同时选择多个磁盘。</span>
-          <div class="drive-pick-list">${driveListHtml}</div>
-        </div>
-      </div>
-      <div class="setting">
-        <div class="info">
-          <b>扫描所选磁盘</b>
-          <span>扫描所选磁盘（<span id="local-drive-summary">${selectedDriveCount ? `已选 ${selectedDriveCount} 个盘` : '请先勾选磁盘'}</span>）；扫描结果会列在下方，由你勾选要导入的世界，模组、光影包和材质包复制到当前实例${curVer ? `「${esc(curVer)}」` : ''}。</span>
-        </div>
-        <div class="ctrl"><button class="btn sm primary" type="button" id="local-import-all" ${(!selectedDriveCount || busy) ? 'disabled' : ''}>${scanning ? '正在扫描…' : '扫描所选磁盘'}</button></div>
-      </div>
-      ${progressHtml}
-    </section>
-    ${resultsHtml}
   </div>`
 }
 

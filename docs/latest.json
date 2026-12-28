@@ -6,14 +6,14 @@
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "fileName": "DLW-0.1.0-win-x64.zip",
-  "size": 163522111,
-  "sha256": "a6809001fecb7fc33a8180d04ae99c34dbee7cb2e5484ba295aec0629fb73a63",
+  "size": 163522322,
+  "sha256": "f10630b350370ee6666930cf225f7f721e44f70670ae8dc50caca54b890e114e",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
   "sitePackage": {
     "fileName": "DLW-0.1.0-win-x64.7z",
-    "size": 103687288,
-    "sha256": "7c29de8f051946da4d866da19f267ef40c765a250f22d4069ce8311342c3381d",
+    "size": 103689906,
+    "sha256": "dbb8367b9c180644057748a4a8a90283f8a78298790f6bf49769d8ed3f143d29",
     "path": "./DLW-0.1.0-win-x64.7z",
     "format": "7z"
   },
@@ -29,7 +29,7 @@
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
   "changelog": [
-    "扫描导入重做：在「目录与日志」中选择要扫描的磁盘（支持 C 盘及多盘同时勾选），只读深度查找 level.dat 世界、mods 中的 jar、shaderpacks 光影包与 resourcepacks 材质包；扫描和导入都有进度条与取消按钮，世界按副本默认保留 1 个并可再选 1 个，光影包和材质包复制到当前实例并跳过同名文件，复制导入失败自动回滚且不改动原目录",
+    "扫描导入重做：在「存档」页顶部提供「扫描电脑中的世界」直达按钮，也可从「目录与日志」页首进入；选择要扫描的磁盘（支持 C 盘及多盘同时勾选），只读深度查找 level.dat 世界、mods 中的 jar、shaderpacks 光影包与 resourcepacks 材质包；扫描和导入都有进度条与取消按钮，世界按副本默认保留 1 个并可再选 1 个，光影包和材质包复制到当前实例并跳过同名文件，复制导入失败自动回滚且不改动原目录",
     "首次启动 Java 进度：缺少 Java 17/21/25 时启动进度条不再停在 5%，启动按钮实时显示 Java 下载/解压百分比；Java 下载失败保留 .part 与已完成分片供下次续传，修复分段失败时已完成分段状态未落盘的问题",
     "界面翻译修复：英文界面侧栏「截图」改为 Screenshots，繁体中文改为「截圖」",
     "源码冗余清理：删除未使用的旧日志读取、旧下载兼容接口、重复辅助函数和未引用素材；重新打包并更新源码指纹",

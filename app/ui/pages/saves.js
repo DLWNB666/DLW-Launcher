@@ -23,6 +23,12 @@ function pageSaves() {
       <h1>存档</h1><span class="sub">${saves.length} 个世界 · ${backups.length} 份备份${autoCount ? `（自动 ${autoCount}）` : ''}</span>
       <div class="right"><button class="btn sm ghost" id="refresh-saves" title="重新扫描当前实例的存档和备份">刷新</button><button class="btn sm ghost" id="open-backups">打开备份文件夹</button><button class="btn sm ghost" id="open-saves">打开文件夹</button></div>
     </div>
+    <section class="glass card" id="save-scan-entry">
+      <div class="setting">
+        <div class="info"><b>导入电脑里的旧世界</b><span>扫描电脑任意磁盘里的世界、模组、光影包和材质包，勾选后复制到当前实例，不改动原文件。</span></div>
+        <div class="ctrl"><button class="btn sm primary" type="button" id="scan-world-entry" data-go="files" data-go-anchor="local-scan-card">扫描电脑中的世界</button></div>
+      </div>
+    </section>
     <section class="glass card" id="save-auto-card">
       <div class="card-head"><div class="card-title">自动备份</div><span class="hint">退出游戏后自动备份有改动的存档 · 运行中按间隔备份有改动的世界（每个世界完整打包）</span></div>
       <div class="setting">
