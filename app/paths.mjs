@@ -27,6 +27,10 @@ const PACKAGED = detectPackaged()
 const PACKAGED_EXE_DIR = PACKAGED ? path.dirname(process.execPath) : ''
 const RESOURCES_PATH = String(process.resourcesPath || '')
 const PROJECT_ROOT = path.resolve(__dirname, '..')
+/** 开发/打包通用的应用版本（读 package.json，缺失回退 0.0.0） */
+export const APP_VERSION = (() => {
+  try { return String(require(path.join(PROJECT_ROOT, 'package.json')).version || '0.0.0') } catch { return '0.0.0' }
+})()
 const INSTALLED_MODE = Boolean(PACKAGED && RESOURCES_PATH && fs.existsSync(path.join(RESOURCES_PATH, 'install-mode.flag')))
 export const INSTALLED = INSTALLED_MODE
 /** 启动时探测到的默认游戏根目录（多根目录切换时作为内置的「默认目录」） */
@@ -57,8 +61,6 @@ export const SCHEMA_VERSION = 1
 /** 隔离实例下的标准子目录 */
 export const INSTANCE_DIRS = ['mods', 'resourcepacks', 'shaderpacks', 'saves', 'config', 'logs']
 
-/** 隔离实例下的标准文件 */
-export const INSTANCE_FILES = ['options.txt', 'servers.dat', 'dlw-installed.json']
 
 export function versionsDir(root = ROOT) {
   return path.join(root, 'versions')
@@ -73,38 +75,8 @@ export function instanceRoot(versionId, root = ROOT) {
   return path.join(versionDir(versionId, root), 'dlw-instance')
 }
 
-function mapPaths(base, list) {
-  const out = {}
-  for (const name of list) out[name] = path.join(base, name)
-  return out
-}
-
-export function instanceDirs(versionId, root = ROOT) {
-  return mapPaths(instanceRoot(versionId, root), INSTANCE_DIRS)
-}
-
-export function instanceFiles(versionId, root = ROOT) {
-  return mapPaths(instanceRoot(versionId, root), INSTANCE_FILES)
-}
-
-export function ensureInstanceDirs(versionId, root = ROOT) {
-  const base = instanceRoot(versionId, root)
-  for (const dir of [base, ...Object.values(instanceDirs(versionId, root))]) {
-    fs.mkdirSync(dir, { recursive: true })
-  }
-  return base
-}
 
 /** 默认开启版本隔离；配置显式 isolation === false 才关闭 */
 export function isolationEnabled(cfg) {
   return !cfg || cfg.isolation !== false
-}
-
-/**
- * 根据配置解析「当前版本的资源根目录」。
- * 隔离开：versions/<v>/dlw-instance；隔离关：共享根目录。
- */
-export function resolveGameRoot(versionId, cfg, root = ROOT) {
-  if (versionId && isolationEnabled(cfg)) return instanceRoot(versionId, root)
-  return root
 }

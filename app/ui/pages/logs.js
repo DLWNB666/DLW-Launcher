@@ -2,9 +2,40 @@
 export function createLogsPage(h) {
   const { S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render, bindModalEsc, clearModalEsc } = h
 
-  const LOG_ERR_RE = /\b(ERROR|FATAL)\b|Exception|Caused by:|Crash report/i
-  const LOG_WARN_RE = /\b(WARN|WARNING)\b/
-  const LOG_LEVEL_RE = { error: LOG_ERR_RE, warn: new RegExp(`${LOG_ERR_RE.source}|${LOG_WARN_RE.source}`, 'i') }
+  // 带上下文的日志分级：WARN 日志头及其堆栈续行只算非致命警告，不再把 “Exception / Error loading class”
+  // 误算成错误；只有真正的 ERROR/FATAL、未捕获异常、崩溃报告才计入“错误”行数。
+  function createLogClassifier() {
+    let current = ''
+    const headerRe = /\[[^\[\]]*\/(WARN|WARNING|ERROR|FATAL)\]\s*:?/i
+    const infoRe = /\[[^\[\]]*\/(INFO|DEBUG|TRACE)\]\s*:?/i
+    const contRe = /^\s+(?:at |\.\.\.\s)|^\s*Caused by:|^\s*(?:[a-z_$][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error)\b/
+    return {
+      reset(state = '') { current = state || '' },
+      get state() { return current },
+      classify(line) {
+        const h = headerRe.exec(line)
+        if (h) {
+          const k = h[1].toUpperCase()
+          current = (k === 'WARN' || k === 'WARNING') ? 'warn' : 'error'
+          return { level: current, count: true }
+        }
+        if (infoRe.test(line)) { current = ''; return { level: '', count: false } }
+        if (/^\s*Exception in thread/i.test(line) || /Crash report/i.test(line)) {
+          current = 'error'
+          return { level: 'error', count: true }
+        }
+        if (contRe.test(line)) return { level: current === 'warn' ? 'warn' : 'error', count: false }
+        if (/\b(ERROR|FATAL)\b/i.test(line)) { current = 'error'; return { level: 'error', count: true } }
+        if (/\bWARN(?:ING)?\b/i.test(line)) { current = 'warn'; return { level: 'warn', count: true } }
+        return { level: '', count: false }
+      },
+    }
+  }
+  const matchLogLevel = (level, filter) => {
+    if (filter === 'error') return level === 'error'
+    if (filter === 'warn') return level === 'warn' || level === 'error'
+    return true
+  }
 
 function logState() {
   return S.logView ?? (S.logView = { source: 'launcher', sources: [], level: 'all', query: '', text: '', path: '', label: '', size: 0, truncated: false, loadedKey: '', loading: false, err: '' })
@@ -42,8 +73,8 @@ async function loadLogView(key) {
 
 let logPaintSeq = 0
 const LOG_PAINT_CHUNK = 250
-const logLineClass = (line) => LOG_ERR_RE.test(line) ? ' log-err' : (LOG_WARN_RE.test(line) ? ' log-warn' : '')
-const logLineHtml = (line) => `<div class="log-line${logLineClass(line)}">${esc(line) || '&nbsp;'}</div>`
+const logLineClass = (level) => level === 'error' ? ' log-err' : (level === 'warn' ? ' log-warn' : '')
+const logLineHtml = (item) => `<div class="log-line${logLineClass(item.level)}">${esc(item.line) || '&nbsp;'}</div>`
 
 function paintLogConsole() {
   const el = $('#log-console')
@@ -70,9 +101,9 @@ function paintLogConsole() {
     if (stats) stats.textContent = `${lv.label ? lv.label + ' · ' : ''}暂无日志${lv.path ? ' · ' + lv.path : ''}`
     return
   }
-  const filterRe = lv.level === 'all' ? null : LOG_LEVEL_RE[lv.level]
+  const filterLevel = lv.level === 'all' ? null : lv.level
   const q = lv.query.trim().toLowerCase()
-  const passes = (line) => (!filterRe || filterRe.test(line)) && (!q || line.toLowerCase().includes(q))
+  const passes = (line, level) => (!filterLevel || matchLogLevel(level, filterLevel)) && (!q || line.toLowerCase().includes(q))
   const statsText = (errCount, shownN, pickedN) => `${lv.label ? lv.label + ' · ' : ''}共 ${lines.length} 行，错误 ${errCount} 行 · 显示 ${shownN} / ${pickedN} 行`
     + `${lv.truncated ? '（文件过大，只读取末尾 1.2 MB）' : ''}${lv.path ? ' · ' + lv.path : ''}`
   const key = `${lv.source}|${lv.level}|${q}|${lv.loadedKey}`
@@ -88,9 +119,12 @@ function paintLogConsole() {
     if (newLines.length) {
       let addErr = 0
       const pass = []
+      const tracker = createLogClassifier()
+      tracker.reset(prev.levelState || '')
       for (const line of newLines) {
-        if (LOG_ERR_RE.test(line)) addErr++
-        if (passes(line)) pass.push(line)
+        const cls = tracker.classify(line)
+        if (cls.count && cls.level === 'error') addErr++
+        if (passes(line, cls.level)) pass.push({ line, level: cls.level })
       }
       if (pass.length > 120) { el._dlwPaint = null; paintLogConsole(); return }
       if (prev.shownCount === 0 && pass.length) el.textContent = ''
@@ -105,6 +139,7 @@ function paintLogConsole() {
       prev.errCount += addErr
       prev.pickedTotal += pass.length
       prev.shownCount = Math.min(1500, prev.shownCount + pass.length)
+      prev.levelState = tracker.state
       prev.lineCount = lines.length
       prev.text = rawText
       if (stats) stats.textContent = statsText(prev.errCount, prev.shownCount, prev.pickedTotal)
@@ -115,9 +150,11 @@ function paintLogConsole() {
 
   let errCount = 0
   const picked = []
+  const tracker = createLogClassifier()
   for (const line of lines) {
-    if (LOG_ERR_RE.test(line)) errCount++
-    if (passes(line)) picked.push(line)
+    const cls = tracker.classify(line)
+    if (cls.count && cls.level === 'error') errCount++
+    if (passes(line, cls.level)) picked.push({ line, level: cls.level })
   }
   const shown = picked.slice(-1500)
   if (stats) stats.textContent = statsText(errCount, shown.length, picked.length)
@@ -127,6 +164,7 @@ function paintLogConsole() {
   el._dlwPaint = {
     key, text: rawText, lineCount: lines.length, errCount,
     pickedTotal: picked.length, shownCount: shown.length, building: true,
+    levelState: tracker.state,
   }
   el._dlwDirty = false
   if (!shown.length) {

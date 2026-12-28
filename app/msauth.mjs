@@ -1,26 +1,24 @@
 /**
- * DLW Launcher · 微软正版登录（T03，设备码流程）
+ * DLW Launcher · 正版登录（T03，设备码流程）
  * - 设备码：POST /consumers/oauth2/v2.0/devicecode → 用户在 microsoft.com/link 输码
  * - 轮询：POST /consumers/oauth2/v2.0/token (grant_type=urn:ietf:params:oauth:grant-type:device_code)
  * - 换 Minecraft 令牌：@xmcl/user MicrosoftAuthenticator（XboxLive → XSTS → Minecraft）
  * - 刷新：refresh_token 重新走一遍 Xbox → Minecraft
- * clientId 只读取本构建在 release-flavor.mjs 中配置的自有 Azure 应用 ID，
- * 不读取用户配置、不回退任何公共/第三方客户端 ID。
+ * clientId 使用本应用自有的 Azure 应用客户端 ID，不从用户配置文件读取，也不回退公共客户端 ID。
  */
 import { MicrosoftAuthenticator } from '@xmcl/user'
-import { MS_CLIENT_ID } from './release-flavor.mjs'
+
+/** 本应用自有的 Microsoft OAuth Client ID（Azure 应用注册的公共客户端标识，不是密钥） */
+export const MS_CLIENT_ID = 'ac80edd2-b80a-43fe-95e9-c7f3b1c7f6a1'
+const MS_CLIENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const AUTHORITY = 'https://login.microsoftonline.com/consumers/oauth2/v2.0'
 const SCOPE = 'XboxLive.signin offline_access'
-const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function resolveMsClientId() {
-  const id = String(MS_CLIENT_ID || '').trim()
-  if (!id) {
-    throw new Error('当前提交版本尚未配置自有 Microsoft Client ID，无法发起微软登录。请先完成 Azure 应用配置并重新构建。')
-  }
-  if (!GUID_RE.test(id)) {
-    throw new Error('当前构建配置的 Microsoft Client ID 格式无效，应为 Azure 应用的 GUID（8-4-4-4-12）。')
+  const id = MS_CLIENT_ID.trim()
+  if (!MS_CLIENT_ID_RE.test(id)) {
+    throw new Error('当前构建设置的 Microsoft Client ID 格式无效，应为 Azure 应用的 GUID（8-4-4-4-12）。')
   }
   return id
 }
@@ -50,13 +48,32 @@ async function postForm(url, params, signal) {
   return { ok: res.ok, status: res.status, json }
 }
 
+// 查询授权的同时预热后面串行要用到的 Xbox / Minecraft 认证域名（DNS + TCP + TLS），
+// 令牌一回来就能直接复用连接，省掉几个来回的建连时间。请求失败或超时都静默忽略。
+const AUTH_PREWARM_URLS = [
+  'https://user.auth.xboxlive.com/user/authenticate',
+  'https://xsts.auth.xboxlive.com/xsts/authorize',
+  'https://api.minecraftservices.com/minecraft/profile',
+]
+let authPrewarmAt = 0
+export function prewarmMsAuthHosts() {
+  const now = Date.now()
+  if (now - authPrewarmAt < 2500) return
+  authPrewarmAt = now
+  for (const url of AUTH_PREWARM_URLS) {
+    fetch(url, { method: 'GET', signal: AbortSignal.timeout(4000) })
+      .then((r) => r.arrayBuffer())
+      .catch(() => {})
+  }
+}
+
 
 /** 申请设备码，返回 { deviceCode, userCode, verificationUri, interval, expiresIn, message } */
 export async function requestDeviceCode(clientId, scope = SCOPE) {
   const r = await postForm(`${AUTHORITY}/devicecode`, { client_id: clientId, scope })
   if (!r.ok || !r.json?.device_code) {
     const hint = r.status === 0 ? `网络不通（${r.json?.error_description || '请求失败'}）` : (r.json?.error_description || r.json?.error || `HTTP ${r.status}`)
-    throw new Error(`请求微软登录码失败：${hint}`)
+    throw new Error(`请求正版登录码失败：${hint}`)
   }
   return {
     deviceCode: r.json.device_code,
@@ -86,7 +103,7 @@ async function fetchDeviceTokenOnce(clientId, deviceCode, signal) {
   if (err === 'expired_token') return { status: 'expired' }
   if (err === 'authorization_declined' || err === 'access_denied') return { status: 'declined' }
   if (r.status === 0 || r.status >= 500 || r.status === 429) return { status: 'transient' }
-  return { status: 'error', message: `微软登录失败：${r.json?.error_description || err || `HTTP ${r.status}`}` }
+  return { status: 'error', message: `正版登录失败：${r.json?.error_description || err || `HTTP ${r.status}`}` }
 }
 
 /**
@@ -94,24 +111,36 @@ async function fetchDeviceTokenOnce(clientId, deviceCode, signal) {
  * 后台轮询和界面「登录完成」同时触发时，共享同一个在途请求/成功结果，
  * 避免后到的请求拿到 AADSTS70000: device_code has already been redeemed。
  */
-export async function requestDeviceToken(clientId, deviceCode, signal) {
+export async function requestDeviceToken(clientId, deviceCode, signal, { fresh = false } = {}) {
   const key = `${clientId}:${deviceCode}`
-  if (deviceTokenSuccess.has(key)) return { status: 'success', token: deviceTokenSuccess.get(key) }
-  if (deviceTokenInflight.has(key)) return await deviceTokenInflight.get(key)
-  const p = (async () => {
-    const res = await fetchDeviceTokenOnce(clientId, deviceCode, signal)
-    if (res.status === 'success') {
-      deviceTokenSuccess.set(key, res.token)
-      const timer = setTimeout(() => deviceTokenSuccess.delete(key), 20 * 60 * 1000)
-      try { timer.unref?.() } catch {}
+  let wantFresh = !!fresh
+  while (true) {
+    if (deviceTokenSuccess.has(key)) return { status: 'success', token: deviceTokenSuccess.get(key) }
+    const inflight = deviceTokenInflight.get(key)
+    if (inflight) {
+      const res = await inflight
+      if (res.status === 'success' || !wantFresh) return res
+      if (res.status === 'aborted' || signal?.aborted) return { status: 'aborted' }
+      // 用户主动点「登录完成」或切回启动器时，如果刚好撞上之前发出的旧查询且它返回待授权，
+      // 再补发一次新查询；只补一次，后到的并发调用会共享这次结果。
+      wantFresh = false
+      continue
     }
-    return res
-  })()
-  deviceTokenInflight.set(key, p)
-  try {
-    return await p
-  } finally {
-    if (deviceTokenInflight.get(key) === p) deviceTokenInflight.delete(key)
+    const p = (async () => {
+      const res = await fetchDeviceTokenOnce(clientId, deviceCode, signal)
+      if (res.status === 'success') {
+        deviceTokenSuccess.set(key, res.token)
+        const timer = setTimeout(() => deviceTokenSuccess.delete(key), 20 * 60 * 1000)
+        try { timer.unref?.() } catch {}
+      }
+      return res
+    })()
+    deviceTokenInflight.set(key, p)
+    try {
+      return await p
+    } finally {
+      if (deviceTokenInflight.get(key) === p) deviceTokenInflight.delete(key)
+    }
   }
 }
 
@@ -132,7 +161,7 @@ export async function pollDeviceCode(clientId, deviceCode, { interval = 5, expir
     if (res.status === 'slow_down') { wait += 5; continue }
     if (res.status === 'expired') throw new Error('登录码已过期，请重新发起登录')
     if (res.status === 'declined') throw new Error('你拒绝了授权')
-    throw new Error(res.message || '微软登录失败')
+    throw new Error(res.message || '正版登录失败')
   }
   throw new Error('登录码已过期，请重新发起登录')
 }
@@ -151,21 +180,6 @@ export async function refreshMsToken(clientId, refreshToken) {
   throw err
 }
 
-/** 用 Minecraft 正版令牌取当前正版皮肤贴图地址，失败返回空串 */
-export async function fetchMcSkinUrl(mcAccessToken) {
-  try {
-    const r = await fetch('https://api.minecraftservices.com/minecraft/profile', {
-      headers: { Authorization: `Bearer ${mcAccessToken}` },
-      signal: AbortSignal.timeout(12000),
-    })
-    if (!r.ok) return ''
-    const j = await r.json()
-    const skins = Array.isArray(j?.skins) ? j.skins : []
-    return (skins.find((s) => s.state === 'ACTIVE') ?? skins[0])?.url ?? ''
-  } catch {
-    return ''
-  }
-}
 
 /** 读取正版角色的皮肤与披风（需要 Minecraft access token）。401 统一翻成人话 */
 export async function fetchMcProfile(mcAccessToken) {
@@ -173,7 +187,7 @@ export async function fetchMcProfile(mcAccessToken) {
     headers: { Authorization: `Bearer ${mcAccessToken}` },
     signal: AbortSignal.timeout(15000),
   })
-  if (r.status === 401) throw new Error('微软登录已过期，请重新登录后再试')
+  if (r.status === 401) throw new Error('正版登录已过期，请重新登录后再试')
   if (!r.ok) throw new Error(`读取正版外观失败（HTTP ${r.status}）`)
   const j = await r.json()
   const skins = Array.isArray(j?.skins) ? j.skins : []
@@ -202,7 +216,7 @@ export async function uploadMcSkin(mcAccessToken, buf, variant = 'classic') {
   } finally {
     if (timer) clearTimeout(timer)
   }
-  if (r.status === 401) throw new Error('微软登录已过期，请重新登录后再试')
+  if (r.status === 401) throw new Error('正版登录已过期，请重新登录后再试')
   if (r.status === 400) throw new Error('这个皮肤文件被官方拒绝（尺寸或格式不对，需要 64×64 或 64×32 PNG）')
   if (!r.ok) {
     const txt = await r.text().catch(() => '')
@@ -225,7 +239,7 @@ export async function setActiveCape(mcAccessToken, capeId) {
         fetch('https://api.minecraftservices.com/minecraft/profile/capes/active', { method: 'PUT', headers, body }),
         guard,
       ])
-      if (r.status === 401) throw new Error('微软登录已过期，请重新登录后再试')
+      if (r.status === 401) throw new Error('正版登录已过期，请重新登录后再试')
       if (r.status === 400 || r.status === 403) throw new Error('这个账号没有这件披风，或官方接口不接受这次请求')
       if (!r.ok) throw new Error(`切换披风失败（HTTP ${r.status}）`)
       return true
@@ -233,7 +247,7 @@ export async function setActiveCape(mcAccessToken, capeId) {
       lastErr = e
       const msg = String(e?.message ?? e)
       // 业务性失败不重试，直接报给界面
-      if (/微软登录已过期|没有这件披风|HTTP 4\d\d/.test(msg)) break
+      if (/正版登录已过期|没有这件披风|HTTP 4\d\d/.test(msg)) break
       await new Promise((r2) => setTimeout(r2, 300))
     } finally {
       if (timer) clearTimeout(timer)
@@ -255,7 +269,7 @@ export async function clearActiveCape(mcAccessToken) {
         fetch('https://api.minecraftservices.com/minecraft/profile/capes/active', { method: 'DELETE', headers }),
         guard,
       ])
-      if (r.status === 401) throw new Error('微软登录已过期，请重新登录后再试')
+      if (r.status === 401) throw new Error('正版登录已过期，请重新登录后再试')
       if (r.status === 400 || r.status === 403) throw new Error(`官方接口不接受卸下披风请求（HTTP ${r.status}）`)
       if (!r.ok) throw new Error(`脱下披风失败（HTTP ${r.status}）`)
       return true
@@ -263,7 +277,7 @@ export async function clearActiveCape(mcAccessToken) {
       lastErr = e
       const msg = String(e?.message ?? e)
       // 业务性失败不重试，直接报给界面
-      if (/微软登录已过期|不接受卸下披风|HTTP 4\d\d/.test(msg)) break
+      if (/正版登录已过期|不接受卸下披风|HTTP 4\d\d/.test(msg)) break
       await new Promise((r2) => setTimeout(r2, 300))
     } finally {
       if (timer) clearTimeout(timer)
@@ -284,14 +298,17 @@ function explainXboxError(e) {
  * 用微软 access_token 换 Minecraft 正版令牌 + 角色信息
  * 返回 { accessToken, expiresIn, name, uuid }
  */
-export async function minecraftLoginFromMs(msAccessToken) {
+export async function minecraftLoginFromMs(msAccessToken, { onStep } = {}) {
   const auth = new MicrosoftAuthenticator()
+  const step = (name, message) => { try { onStep?.(name, message) } catch {} }
   let xbl, xsts
+  step('xbox', '正在验证 Xbox Live 账号…')
   try {
     xbl = await auth.authenticateXboxLive(msAccessToken)
   } catch (e) {
     throw new Error(`Xbox Live 认证失败：${explainXboxError(e)}`)
   }
+  step('xsts', '正在通过 Xbox 授权（XSTS）…')
   try {
     xsts = await auth.authorizeXboxLive(xbl.Token, 'rp://api.minecraftservices.com/')
   } catch (e) {
@@ -300,6 +317,7 @@ export async function minecraftLoginFromMs(msAccessToken) {
   const uhs = xsts?.DisplayClaims?.xui?.[0]?.uhs ?? xbl?.DisplayClaims?.xui?.[0]?.uhs
   if (!uhs) throw new Error('Xbox 认证返回里缺少用户标识（uhs）')
   let mc
+  step('minecraft', '正在换取 Minecraft 正版令牌…')
   try {
     mc = await auth.loginMinecraftWithXBox(uhs, xsts.Token)
   } catch (e) {
@@ -311,6 +329,7 @@ export async function minecraftLoginFromMs(msAccessToken) {
   const mcToken = mc?.access_token
   if (!mcToken) throw new Error('Minecraft 登录返回里没有 access_token')
 
+  step('profile', '正在读取 Minecraft 角色信息…')
   const headers = { Authorization: `Bearer ${mcToken}` }
   // 权益校验和角色信息互不依赖，两条一起发，省掉一个网络来回
   let entErr = null

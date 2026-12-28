@@ -5,6 +5,8 @@ export function createHomePage(h) {
 function pageHome() {
   const st = S.st
   const v = currentVersion()
+  const vPackLabel = v ? String(v.packTitle || v.packName || '') : ''
+  const vDisplayLabel = vPackLabel || (v ? v.id : '')
   const acc = currentAccount()
   const prof = S.recProfile
   const pcfg = S.presetsCache?.presets ?? {}
@@ -56,9 +58,12 @@ function pageHome() {
     return Math.max(Number(p.usedAt) || 0, Number(p.addedAt) || 0, 0)
   }
   const presetRecent = [...presetList].sort((a, b) => recentScore(b) - recentScore(a))
-  // 首页固定展示 6 个头像；进入全部预设皮肤的入口只保留卡片底部那个「更多皮肤」按钮
-  const presetShown = presetRecent.slice(0, 6)
+  // 首页展示全部预设皮肤，实际展示几个由皮肤预设卡片尺寸动态计算（放不下的通过「更多皮肤」查看）
+  const presetShown = presetRecent
   const verFav = new Set(st.favorites?.versions ?? [])
+  const packs = st.modpacks ?? []
+  // 整合包与实例一体：已应用（已有绑定实例）的整合包只通过对应版本行展示，不再重复列出整合包行
+  const pendingPacks = packs.filter((p) => !(p.appliedVersions ?? []).length)
   // 首页已安装版本列表：收藏置顶 → 当前版本 → 其余保持安装时间倒序；超过 6 个时旧版本自动折叠
   const verSorted = st.versions.map((x, i) => ({ x, i }))
     .sort((a, b) => {
@@ -79,65 +84,72 @@ function pageHome() {
     const tag = isCur ? 'div' : 'button'
     const attrs = isCur ? 'role="group" aria-current="true"' : `type="button" data-select="${esc(x.id)}" title="点击切换到 ${esc(x.id)}"`
     const tags = h.tagsOf('versions', x.id)
-    return `<${tag} class="row hm-ver-row${isCur ? ' active is-current' : ''}" ${attrs}>
-      <div class="ico ${x.loader === 'vanilla' ? '' : 'green'}"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div>
-      <div class="grow hm-ver-main">
-        <div class="name">${esc(x.id)}</div>
-        <div class="meta">
+    const packLabel = x.packTitle || x.packName || ''
+    const metaHtml = `<div class="meta">
+          ${packLabel && x.id !== packLabel ? `<span class="hm-ver-id" title="版本 ID：${esc(x.id)}">${esc(x.id)}</span>` : ''}
           <span class="chip ${x.loader}">${loaderName[x.loader] ?? x.loader}</span>
           <span class="chip ${x.type === 'release' ? 'release' : ''}">${x.type === 'release' ? '正式版' : '自定义'}</span>
           ${verFav.has(x.id) ? '<span class="chip update">置顶</span>' : ''}
           ${tags.map((t) => `<span class="chip tag-chip">${esc(t)}</span>`).join('')}
           <span class="hm-ver-date">${fmtDate(x.releaseTime)}</span>
-        </div>
+        </div>`
+    return `<${tag} class="row hm-ver-row${packLabel ? ' has-pack' : ''}${isCur ? ' active is-current' : ''}" ${attrs}>
+      <div class="ico ${x.loader === 'vanilla' ? '' : 'green'}"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div>
+      <div class="grow hm-ver-main">
+        ${packLabel
+          ? `<div class="hm-ver-pack-title" title="整合包：${esc(packLabel)} · 版本 ${esc(x.id)}"><span class="chip pack-chip">整合包</span><span class="hm-ver-pack-name">${esc(packLabel)}</span></div>`
+          : `<div class="name">${esc(x.id)}</div>`}
+        ${metaHtml}
       </div>
       <div class="acts">${isCur ? '<span class="chip current">当前</span>' : '<span class="btn sm ghost hm-ver-go">切换</span>'}</div>
     </${tag}>`
   }
-  const presetTiles = presetShown.length
-    ? presetShown.map((p) => {
-      const face = skinFaceUrl(p.url)
-      const style = face
-        ? `background-image:url('${face}');background-size:cover;background-position:center`
-        : `background-image:url('${p.url}');background-size:cover;background-position:center`
-      return `<button type="button" class="hm-ps-tile hm-ps-apply${p.active ? ' is-active' : ''}" data-preset-id="${esc(p.id)}" title="点击切换为「${esc(p.name)}」" aria-label="切换为${esc(p.name)}">
+  const packRowHtml = (p) => {
+    const packName = p.title || p.name
+    return `<div class="row hm-ver-row hm-pack-row">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></div>
+      <div class="grow hm-ver-main">
+        <div class="name" title="整合包：${esc(packName)}">${esc(packName)}</div>
+        <div class="meta">
+          <span class="chip pack-chip">整合包</span>
+          ${p.mc ? `<span class="hm-ver-date">MC ${esc(p.mc)}</span>` : ''}
+          <span class="hm-ver-date" title="尚未创建独立实例">待应用</span>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="btn sm primary hm-pack-btn" type="button" data-pack-apply="${esc(p.name)}" ${S.busy ? 'disabled' : ''} title="一键创建独立实例并应用">应用</button>
+      </div>
+    </div>`
+  }
+  const presetTiles = presetShown.map((p) => {
+    const face = skinFaceUrl(p.url)
+    const style = face
+      ? `background-image:url('${face}');background-size:cover;background-position:center`
+      : `background-image:url('${p.url}');background-size:cover;background-position:center`
+    return `<button type="button" class="hm-ps-tile hm-ps-apply${p.active ? ' is-active' : ''}" data-preset-id="${esc(p.id)}" title="点击切换为「${esc(p.name)}」" aria-label="切换为${esc(p.name)}">
       <span class="hm-ps-face skin-pic${face ? ' skin-face-ready' : ''}" data-skin-src="${esc(p.url)}" style="${style}"></span>
     </button>`
-    }).join('')
-    : `<button type="button" class="hm-ps-tile hm-ps-more" id="home-preset-add" title="添加本地 PNG 皮肤" aria-label="添加本地皮肤" style="grid-column:1 / -1"><b>+</b><span>添加本地皮肤</span></button>`
+  }).join('')
+  const curJava = v ? resolveJavaForUi(v) : null
+  const javaOk = !!v && !!curJava?.ok
 
-  return `
-  <div class="page home-v2">
-    <div class="hm-top">
-      <h1>主页</h1>
-      <div class="hm-top-right">
-        <div class="hm-match">${prof ? `本机${esc(prof.tierLabel)} · 推荐 <b>${esc(prof.profileTitle)}</b>` : '正在读取硬件档位…'}</div>
-        ${st.config.beginnerMode !== false ? '<button class="hm-top-btn" type="button" data-go="guide">新手教程</button>' : ''}
-      </div>
-    </div>
+  const isSimple = st.config.layoutMode === 'simple'
 
-    ${st.config.beginnerMode !== false ? `<button class="hm-beginner-tip" id="beginner-tip-btn" type="button" title="点击查看新手模式说明">
-      <span class="hm-bt-tag">新手模式</span>
-      <span class="hm-bt-text">四步开玩：装版本 → 装模组 → 存档联机 → 启动游戏</span>
-      <span class="hm-bt-more">查看说明 ›</span>
-    </button>` : ''}
-
-    <div class="hm-cards">
-      <section class="glass card hm-card hm-installed">
+  const installedCardHtml = `<section class="glass card hm-card hm-installed">
         <div class="card-head hm-card-head">
-          <div class="card-title">已安装版本 <span class="small">${st.versions.length}</span></div>
+          <div class="card-title">已安装版本 <span class="small">${st.versions.length}${pendingPacks.length ? ` · 待应用整合包 ${pendingPacks.length}` : ''}</span></div>
           <div class="hm-ver-actions">
             ${st.versions.length > 4 ? '<span class="hm-ver-scroll-tip" title="在列表内上下滑动查看更多版本">上下滑动</span>' : ''}
             <button class="btn sm ghost hm-link" data-go="download" data-go-tab="installed">管理</button>
           </div>
         </div>
-        ${st.versions.length ? `<div class="hm-ver-deck">
-          <div class="hm-ver-list" aria-label="已安装版本，点击切换${verShown.length > 4 ? '，上下滑动查看更多' : ''}">${verShown.map((x) => verRowHtml(x)).join('')}${verCanFold ? `<button type="button" class="hm-ver-more" id="hm-ver-more" aria-expanded="${verExpanded}">${verExpanded ? `收起旧版本（${verFoldCount} 个）` : `展开其余 ${verFoldCount} 个旧版本`}</button>` : ''}</div>
+        ${(st.versions.length || pendingPacks.length) ? `<div class="hm-ver-deck">
+          <div class="hm-ver-list" aria-label="已安装版本与待应用整合包，点击切换${verShown.length > 4 ? '，上下滑动查看更多' : ''}">${verShown.map((x) => verRowHtml(x)).join('')}${verCanFold ? `<button type="button" class="hm-ver-more" id="hm-ver-more" aria-expanded="${verExpanded}">${verExpanded ? `收起旧版本（${verFoldCount} 个）` : `展开其余 ${verFoldCount} 个旧版本`}</button>` : ''}${pendingPacks.map((p) => packRowHtml(p)).join('')}</div>
         </div>`
-        : `<div class="empty hm-empty"><div class="big"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div><b>还没有版本</b><span>去「下载」点「按推荐安装」（${esc(RECOMMENDED.label)}，本体和加载器一次装好），也可以自己挑任意正式版。</span><button class="btn sm primary" data-go="download" data-go-tab="remote">去下载</button></div>`}
-      </section>
+        : `<div class="empty hm-empty"><div class="big"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div><b>还没有版本</b><span>去「下载」点「一键下载基础模组推荐版本」（${esc(RECOMMENDED.label)}，本体和加载器一次装好），也可以自己挑任意正式版。</span><button class="btn sm primary hm-empty-btn" data-go="download" data-go-tab="remote">去下载任意游戏版本或作者推荐基础模组版本</button></div>`}
+      </section>`
 
-      <section class="glass card hm-card hm-scene">
+  const sceneCardHtml = `<section class="glass card hm-card hm-scene">
         <div class="card-head hm-card-head">
           <div class="card-title">按场景一键准备</div>
         </div>
@@ -148,9 +160,9 @@ function pageHome() {
             <span class="scene-n${s.state.cls}">${esc(s.state.text)}</span>
           </button>`).join('')}
         </div>
-      </section>
+      </section>`
 
-      <section class="glass card hm-card hm-online">
+  const onlineCardHtml = `<section class="glass card hm-card hm-online">
         <div class="card-head hm-card-head">
           <div class="card-title">最近联机 <span class="small">${(st.servers ?? []).length}</span></div>
           <button class="btn sm ghost hm-link" data-go="multiplayer"${(st.servers ?? []).length ? '' : ' data-go-then="add-server"'}>${(st.servers ?? []).length ? '全部' : '添加'}</button>
@@ -165,12 +177,13 @@ function pageHome() {
             <button class="btn sm" data-join="${s.id}" ${st.running || !v ? 'disabled' : ''}>进入</button>
           </div>`).join('')}</div>`
         : `<div class="hm-online-empty"><b>暂无记录</b><span>添加后自动进入</span></div>`}
-      </section>
-    </div>
+      </section>`
 
-    <div class="hm-stage">
-      <div class="hm-side-cards">
-      <section class="glass card hm-resource-card" id="home-resource" aria-label="资源监控">
+  const deckOnPresets = S.homeDeckFront === 'presets'
+  const deckHint = deckOnPresets ? '切换到资源监控' : '切换到预设皮肤'
+  const stackHtml = `<div class="hm-stack" id="home-preset-stack" role="group" tabindex="0" data-front="${deckOnPresets ? 'presets' : 'resource'}" title="按住鼠标左键左右拖动，${deckHint}；也可按方向键切换" aria-label="资源监控与预设皮肤卡片叠放，当前显示${deckOnPresets ? '预设皮肤' : '资源监控'}，按住鼠标左键左右拖动可${deckHint}">
+      <span class="hm-deck-grip" aria-hidden="true"></span>
+      <section class="glass card hm-resource-card hm-deck-card${deckOnPresets ? '' : ' is-front'}" id="home-resource" aria-label="资源监控"${deckOnPresets ? ' inert aria-hidden="true"' : ''}>
         <div class="hm-res-head">
           <div class="card-title hm-res-title">资源监控</div>
           <span class="hm-res-live"><i></i>实时</span>
@@ -204,19 +217,50 @@ function pageHome() {
           <div class="hm-res-spec"><span>游戏盘</span><b id="res-root">正在读取…</b></div>
         </div>
       </section>
-      <section class="glass card hm-preset-card" id="home-presets" aria-label="预设皮肤">
+      <section class="glass card hm-preset-card hm-deck-card${deckOnPresets ? ' is-front' : ''}" id="home-presets" aria-label="预设皮肤"${deckOnPresets ? '' : ' inert aria-hidden="true"'}>
         <div class="hm-res-head">
           <div class="card-title hm-res-title">预设皮肤</div>
           <span class="hm-ps-count">${presetList.length} 个</span>
         </div>
         <div class="hm-ps-grid">${presetTiles}</div>
-        <div class="hm-ps-foot"><span>${presetList.length ? '点击头像立即切换' : '不内置预设，仅加载本地 PNG'}</span><button type="button" class="hm-ps-open" id="home-preset-more" title="打开皮肤管理">${presetList.length ? '更多皮肤 ›' : '添加 / 管理 ›'}</button></div>
+        <div class="hm-ps-foot"><span>点击头像立即切换</span><button type="button" class="hm-ps-open" id="home-preset-more" title="打开更多皮肤">更多皮肤 ›</button></div>
       </section>
-      <section class="glass card hm-account-card" id="home-accounts">
+    </div>`
+
+  const figureHtml = `<div class="sk-stage hm-sk-stage" id="sk-stage">
+          <div class="sk-halo"></div>
+          ${skinFigure(st.skin.url, st.skin.cape?.url)}
+          <div class="sk-shadow"></div>
+        </div>`
+
+  const skinBtnHtml = `<button class="btn sm hm-skin-btn" id="skin-change" ${acc ? '' : 'disabled'}>${acc?.type === 'microsoft' ? '更换外观' : '更换皮肤'}</button>`
+  const skinWhoHtml = `<div class="hm-skin-who"><span>${acc?.type === 'microsoft' ? '微软账户' : '离线账户'} · ${skinSource}</span></div>`
+
+  const gameLoading = !!(st.running && st.running.ready === false)
+  const launching = S.busy === 'launch' || gameLoading
+  const glPct = launching
+    ? Math.max(2, Math.min(100, Math.round(Number(S.gameLoad?.percent ?? (gameLoading ? st.running.loadPercent : 5)) || 5)))
+    : 0
+  const glMsg = S.gameLoad?.message || (gameLoading ? (st.running.loadMessage || '正在加载游戏…') : '准备启动…')
+  const launchBtnHtml = launching
+    ? `<div class="launch-cta hm-launch-cta${isSimple ? ' hm-simple-launch' : ''} launch-loading" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${glPct}" title="${esc(glMsg)}">
+            <div class="launch-load-fill" style="width:${glPct}%"></div>
+            <span class="launch-load-text"><span class="launch-load-label">${esc(glMsg)}</span> <b class="launch-load-pct">${glPct}%</b></span>
+          </div>`
+    : `<button class="launch-cta hm-launch-cta${isSimple ? ' hm-simple-launch' : ''} ${st.running ? 'running' : ''}" id="orb" ${(!v || S.busy) ? 'disabled' : ''} title="${st.running ? '停止游戏' : '启动游戏'}">
+            ${st.running
+              ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.8"/></svg>'
+              : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'}
+            <span>${st.running ? '停止游戏' : (S.busy === 'launch' ? '启动中…' : '启动游戏')}</span>
+            ${!st.running && v ? `<span class="launch-ver-tag" title="版本 ID：${esc(v.id)}">${esc(vDisplayLabel)}</span>` : ''}
+          </button>`
+
+  const accountCardHtml = (withLaunch, withId) => `<section class="glass card hm-account-card"${withId ? ' id="home-accounts"' : ''}>
         <div class="card-head hm-card-head">
-          <div class="card-title">账号管理和游戏启动 <span class="small">${st.accounts.length} 个</span></div>
+          <div class="card-title">${withLaunch ? '账号管理和游戏启动' : '账号管理'} <span class="small">${st.accounts.length} 个</span></div>
           <div class="hm-acc-actions">
-            <button class="btn sm primary hm-link" id="add-ms">+ 微软登录</button>
+            <button class="btn sm ghost hm-link" id="add-offline">+ 离线</button>
+            <button class="btn sm primary hm-link" id="add-ms">+ 正版登录</button>
           </div>
         </div>
         <div class="home-acc-head"><b>当前账号</b><span class="hint">点下面这块叠放的账号打开切换抽屉，选好后自动收起</span></div>
@@ -226,7 +270,7 @@ function pageHome() {
             ${avatarHtml(acc, 'face')}
             <div class="who">
               <b>${esc(acc.name)}</b>
-              <span>微软账户 · ${esc(String(acc.uuid || '').slice(0, 8))}…</span>
+              <span>${acc.type === 'microsoft' ? '微软账户' : '离线账户'} · ${esc(String(acc.uuid || '').slice(0, 8))}…</span>
             </div>
             <div class="acts">
               <span class="chip current">点击切换账号</span>
@@ -235,36 +279,92 @@ function pageHome() {
         </div>
         <div class="acc-deck-bar">
           <span class="hint">${st.accounts.length > 1 ? `已叠放 ${st.accounts.length} 个账户 · 点击切换` : '当前只有 1 个账户 · 点击可添加或管理'}</span>
-        </div>` : '<div class="empty hm-empty"><span>还没有登录账户，请先点「+ 微软登录」。</span></div>'}
+        </div>` : '<div class="empty hm-empty"><span>还没有账户，添加离线账户或登录正版。</span></div>'}
         <div class="hint sk-note">切换账户后下次启动生效；所有账户默认显示皮肤头部头像，微软正版账户可在账户弹窗里更换自定义头像。</div>
-
-        <div class="launch-block hm-launch-block">
-          <button class="launch-cta hm-launch-cta ${st.running ? 'running' : ''}" id="orb" ${(!v || S.busy) ? 'disabled' : ''} title="${st.running ? '停止游戏' : '启动游戏'}">
-            ${st.running
-              ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.8"/></svg>'
-              : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'}
-            <span>${st.running ? '停止游戏' : (S.busy === 'launch' ? '启动中…' : '启动游戏')}</span>
-            ${!st.running && v ? `<span class="launch-ver-tag">${esc(v.id)}</span>` : ''}
-          </button>
+        ${withLaunch ? `<div class="launch-block hm-launch-block">
+          ${launchBtnHtml}
           ${!v ? '<div class="launch-hint">还没有安装版本，先到「下载」安装一个</div>' : ''}
+        </div>` : ''}
+      </section>`
+
+  const simpleHeroHtml = `<div class="hm-simple-stage">
+      <div class="hm-simple-left">
+        <section class="glass card hm-simple-hero" id="home-accounts" aria-label="当前版本与启动游戏">
+          <div class="hm-simple-hero-copy">
+            <div class="hm-simple-eye">当前版本</div>
+            <div class="hm-simple-ver" title="${v ? `版本 ID：${esc(v.id)}` : ''}">${v ? esc(vDisplayLabel) : '还没有安装版本'}</div>
+            <div class="hm-simple-meta">${v ? `${vPackLabel ? `<span class="chip pack-chip">整合包</span>${v.id !== vPackLabel ? `<span class="hm-simple-ver-id" title="版本 ID：${esc(v.id)}">${esc(v.id)}</span>` : ''}` : ''}<span class="chip ${esc(String(v.loader || 'vanilla'))}">${esc(loaderName[v.loader] ?? v.loader)}</span><span class="chip ${v.type === 'release' ? 'release' : ''}">${v.type === 'release' ? '正式版' : '自定义'}</span><span class="hm-simple-java"><span class="dot ${javaOk ? 'ok' : 'warn'}"></span>Java ${javaOk ? '就绪' : '未配置'}</span>` : '<span class="hm-simple-empty-note">还没有安装版本，先选一个游戏版本或基础模组推荐版本。</span>'}</div>
+            <div class="hm-simple-launch-row">
+              ${launchBtnHtml}
+              ${!v ? '<button type="button" class="btn sm primary hm-simple-dl" data-go="download" data-go-tab="remote" title="只跳转到下载页版本列表，不自动下载">去下载任意游戏版本或作者推荐基础模组版本</button>' : ''}
+            </div>
+            ${acc ? `<button type="button" class="hm-simple-acc" id="home-simple-acc" title="点击切换账号">
+              ${avatarHtml(acc, 'face')}
+              <span class="hm-simple-acc-txt"><b>${esc(acc.name)}</b><em>${acc.type === 'microsoft' ? '微软账户' : '离线账户'} · 点击切换账号</em></span>
+            </button>` : `<div class="hm-simple-acc-empty"><span>还没有账户，添加离线账户或登录正版。</span><button class="btn sm primary" id="home-simple-add-ms" type="button">+ 正版登录</button><button class="btn sm ghost" id="home-simple-add-offline" type="button">+ 离线</button></div>`}
+          </div>
+        </section>
+        <div class="hm-simple-bottom">${stackHtml}</div>
+      </div>
+      <section class="glass card hm-simple-skin" aria-label="3D 皮肤">
+        <div class="hm-res-head">
+          <div class="card-title hm-res-title">3D 皮肤</div>
+          <span class="hm-ps-count">可拖动旋转</span>
+        </div>
+        <div class="hm-simple-figure">
+          ${figureHtml}
+          ${skinBtnHtml}
+          ${skinWhoHtml}
         </div>
       </section>
-      </div>
+    </div>`
 
+  const richHtml = `<div class="hm-cards">
+      ${installedCardHtml}
+      ${sceneCardHtml}
+      ${onlineCardHtml}
+    </div>
+    <div class="hm-stage">
+      <div class="hm-side-cards">
+        ${stackHtml}
+        ${accountCardHtml(true, true)}
+      </div>
       <div class="hm-figure">
-        <div class="sk-stage hm-sk-stage" id="sk-stage">
-          <div class="sk-halo"></div>
-          ${skinFigure(st.skin.url, st.skin.cape?.url)}
-          <div class="sk-shadow"></div>
+        ${figureHtml}
+        ${skinBtnHtml}
+        ${skinWhoHtml}
+      </div>
+    </div>`
+
+  const simpleMoreHtml = isSimple && S.simpleMoreOpen ? `<div class="hm-simple-more-mask" id="home-simple-more-mask">
+      <aside class="glass hm-simple-more-drawer" role="dialog" aria-modal="true" aria-label="更多功能">
+        <div class="hm-simple-more-head">
+          <div><h2>更多功能</h2><p>已安装版本、按场景一键准备、最近联机和账户管理都收在这里；点右上角 × 或空白处收起。</p></div>
+          <button class="icon-btn" id="home-simple-more-close" type="button" title="关闭" aria-label="关闭">×</button>
         </div>
-        <button class="btn sm hm-skin-btn" id="skin-change" ${acc ? '' : 'disabled'}>${acc?.type === 'microsoft' ? '更换外观' : '更换皮肤'}</button>
-        <div class="hm-skin-who">
-          <span>${acc ? '微软账户' : '未登录'} · ${skinSource}</span>
+        <div class="hm-simple-more-body">
+          ${installedCardHtml}
+          ${sceneCardHtml}
+          ${onlineCardHtml}
+          ${accountCardHtml(false, false)}
         </div>
+      </aside>
+    </div>` : ''
+
+  return `
+  <div class="page home-v2${isSimple ? ' home-simple' : ''}">
+    <div class="hm-top">
+      <h1>主页${isSimple ? '<span class="hm-layout-chip">简洁版</span>' : ''}</h1>
+      <div class="hm-top-right">
+        <div class="hm-match">${prof ? `本机${esc(prof.tierLabel)} · 推荐 <b>${esc(prof.profileTitle)}</b>` : '正在读取硬件档位…'}</div>
+        ${isSimple ? '<button class="hm-top-btn" id="home-simple-more" type="button" title="打开已安装版本、场景准备、最近联机和账户管理">更多功能</button>' : ''}
       </div>
     </div>
+
+    ${isSimple ? simpleHeroHtml : richHtml}
     ${skinModalHtml()}
     ${presetModalHtml()}
+    ${simpleMoreHtml}
   </div>`
 }
 

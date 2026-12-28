@@ -7,7 +7,7 @@ export default {
     '当前版本没有加载器': 'Current version has no loader',
     '当前实例是原版，需要先装加载器': 'This instance is Vanilla; install a loader first',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Extracting a large modpack takes a moment; progress updates live.',
-    '微软正版登录': 'Microsoft sign-in',
+    '正版登录': 'Microsoft sign-in',
     '还没有安装版本，先到「下载」安装一个': 'No versions installed yet; go to Download to install one',
   },
   zh_tw: {
@@ -17,7 +17,7 @@ export default {
     '当前版本没有加载器': '目前版本沒有載入器',
     '当前实例是原版，需要先装加载器': '目前實例是原版，需要先裝載入器',
     '大整合包解压需要一点时间，进度会实时刷新。': '大整合包解壓縮需要一點時間，進度會即時更新。',
-    '微软正版登录': 'Microsoft 正版登入',
+    '正版登录': 'Microsoft 正版登入',
     '还没有安装版本，先到「下载」安装一个': '還沒有安裝版本，先到「下載」安裝一個',
   },
   zh_hk: {
@@ -27,7 +27,7 @@ export default {
     '当前版本没有加载器': '目前版本沒有載入器',
     '当前实例是原版，需要先装加载器': '目前實例是原版，需要先裝載入器',
     '大整合包解压需要一点时间，进度会实时刷新。': '大型整合包解壓需要一點時間，進度會即時更新。',
-    '微软正版登录': 'Microsoft 正版登入',
+    '正版登录': 'Microsoft 正版登入',
     '还没有安装版本，先到「下载」安装一个': '還沒有安裝版本，先到「下載」安裝一個',
   },
   ja_jp: {
@@ -37,7 +37,7 @@ export default {
     '当前版本没有加载器': '現在のバージョンにはローダーがありません',
     '当前实例是原版，需要先装加载器': '現在のインスタンスはバニラです。先にローダーをインストールしてください',
     '大整合包解压需要一点时间，进度会实时刷新。': '大きな整合パックの解凍には少し時間がかかります。進捗はリアルタイムで更新されます。',
-    '微软正版登录': 'Microsoft ログイン',
+    '正版登录': 'Microsoft ログイン',
     '还没有安装版本，先到「下载」安装一个': 'インストール済みのバージョンがありません。「ダウンロード」からインストールしてください',
   },
   ko_kr: {
@@ -47,7 +47,7 @@ export default {
     '当前版本没有加载器': '현재 버전에 로더가 없습니다',
     '当前实例是原版，需要先装加载器': '현재 인스턴스는 바닐라입니다. 먼저 로더를 설치하세요',
     '大整合包解压需要一点时间，进度会实时刷新。': '큰 모드팩 압축 해제에는 시간이 조금 걸리며 진행 상황이 실시간으로 갱신됩니다.',
-    '微软正版登录': 'Microsoft 로그인',
+    '正版登录': 'Microsoft 로그인',
     '还没有安装版本，先到「下载」安装一个': "설치된 버전이 없습니다. '다운로드'에서 하나 설치하세요",
   },
   de_de: {
@@ -57,7 +57,7 @@ export default {
     '当前版本没有加载器': 'Aktuelle Version hat keinen Loader',
     '当前实例是原版，需要先装加载器': 'Diese Instanz ist Vanilla; installiere zuerst einen Loader',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Das Entpacken eines großen Modpacks dauert einen Moment; der Fortschritt wird live aktualisiert.',
-    '微软正版登录': 'Microsoft-Anmeldung',
+    '正版登录': 'Microsoft-Anmeldung',
     '还没有安装版本，先到「下载」安装一个': 'Noch keine Version installiert; gehe zu „Download“, um eine zu installieren',
   },
   fr_fr: {
@@ -67,7 +67,7 @@ export default {
     '当前版本没有加载器': "La version actuelle n'a pas de chargeur",
     '当前实例是原版，需要先装加载器': "Cette instance est Vanilla ; installez d'abord un chargeur",
     '大整合包解压需要一点时间，进度会实时刷新。': "L'extraction d'un gros modpack prend un instant ; la progression s'affiche en direct.",
-    '微软正版登录': 'Connexion Microsoft',
+    '正版登录': 'Connexion Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Aucune version installée ; allez dans « Télécharger » pour en installer une',
   },
   es_es: {
@@ -77,7 +77,7 @@ export default {
     '当前版本没有加载器': 'La versión actual no tiene cargador',
     '当前实例是原版，需要先装加载器': 'Esta instancia es Vanilla; instala primero un cargador',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Extraer un modpack grande tarda un momento; el progreso se actualiza en vivo.',
-    '微软正版登录': 'Inicio de sesión de Microsoft',
+    '正版登录': 'Inicio de sesión de Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Aún no hay versiones instaladas; ve a «Descargar» para instalar una',
   },
   ru_ru: {
@@ -87,7 +87,7 @@ export default {
     '当前版本没有加载器': 'Для текущей версии нет загрузчика',
     '当前实例是原版，需要先装加载器': 'Этот экземпляр — Vanilla; сначала установите загрузчик',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Распаковка большого модпака занимает немного времени; прогресс обновляется в реальном времени.',
-    '微软正版登录': 'Вход Microsoft',
+    '正版登录': 'Вход Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Установленных версий пока нет; перейдите в «Скачать», чтобы установить одну',
   },
   pt_br: {
@@ -97,7 +97,7 @@ export default {
     '当前版本没有加载器': 'A versão atual não tem carregador',
     '当前实例是原版，需要先装加载器': 'Esta instância é Vanilla; instale um carregador primeiro',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Extrair um modpack grande leva um instante; o progresso é atualizado ao vivo.',
-    '微软正版登录': 'Login da Microsoft',
+    '正版登录': 'Login da Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Nenhuma versão instalada ainda; vá em “Baixar” para instalar uma',
   },
   it_it: {
@@ -107,7 +107,7 @@ export default {
     '当前版本没有加载器': 'La versione attuale non ha un loader',
     '当前实例是原版，需要先装加载器': 'Questa istanza è Vanilla; installa prima un loader',
     '大整合包解压需要一点时间，进度会实时刷新。': "Estrarre un modpack grande richiede un momento; l'avanzamento si aggiorna in tempo reale.",
-    '微软正版登录': 'Accesso Microsoft',
+    '正版登录': 'Accesso Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Nessuna versione installata; vai su «Scarica» per installarne una',
   },
   nl_nl: {
@@ -117,7 +117,7 @@ export default {
     '当前版本没有加载器': 'Huidige versie heeft geen loader',
     '当前实例是原版，需要先装加载器': 'Deze instantie is Vanilla; installeer eerst een loader',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Een grote modpack uitpakken duurt even; de voortgang wordt live bijgewerkt.',
-    '微软正版登录': 'Microsoft-aanmelding',
+    '正版登录': 'Microsoft-aanmelding',
     '还没有安装版本，先到「下载」安装一个': 'Nog geen versies geïnstalleerd; ga naar “Downloaden” om er een te installeren',
   },
   pl_pl: {
@@ -127,7 +127,7 @@ export default {
     '当前版本没有加载器': 'Bieżąca wersja nie ma loadera',
     '当前实例是原版，需要先装加载器': 'Ta instancja to Vanilla; najpierw zainstaluj loader',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Rozpakowanie dużego modpacka chwilę trwa; postęp jest aktualizowany na żywo.',
-    '微软正版登录': 'Logowanie Microsoft',
+    '正版登录': 'Logowanie Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Brak zainstalowanych wersji; przejdź do „Pobierz”, aby zainstalować jedną',
   },
   tr_tr: {
@@ -137,7 +137,7 @@ export default {
     '当前版本没有加载器': 'Geçerli sürümde yükleyici yok',
     '当前实例是原版，需要先装加载器': 'Bu örnek Vanilla; önce bir yükleyici kurun',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Büyük bir mod paketini çıkarmak biraz sürer; ilerleme canlı güncellenir.',
-    '微软正版登录': 'Microsoft Girişi',
+    '正版登录': 'Microsoft Girişi',
     '还没有安装版本，先到「下载」安装一个': 'Henüz yüklü sürüm yok; bir tane kurmak için “İndir” bölümüne gidin',
   },
   uk_ua: {
@@ -147,7 +147,7 @@ export default {
     '当前版本没有加载器': 'Для поточної версії немає завантажувача',
     '当前实例是原版，需要先装加载器': 'Цей екземпляр — Vanilla; спочатку встановіть завантажувач',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Розпакування великого модпаку триває недовго; прогрес оновлюється в реальному часі.',
-    '微软正版登录': 'Вхід Microsoft',
+    '正版登录': 'Вхід Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Встановлених версій ще немає; перейдіть до «Завантажити», щоб установити одну',
   },
   vi_vn: {
@@ -157,7 +157,7 @@ export default {
     '当前版本没有加载器': 'Phiên bản hiện tại không có trình tải',
     '当前实例是原版，需要先装加载器': 'Phiên bản này là Vanilla; hãy cài trình tải trước',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Giải nén modpack lớn mất một lúc; tiến độ cập nhật trực tiếp.',
-    '微软正版登录': 'Đăng nhập Microsoft',
+    '正版登录': 'Đăng nhập Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Chưa cài phiên bản nào; vào “Tải xuống” để cài một phiên bản',
   },
   th_th: {
@@ -167,7 +167,7 @@ export default {
     '当前版本没有加载器': 'เวอร์ชันปัจจุบันไม่มีตัวโหลด',
     '当前实例是原版，需要先装加载器': 'อินสแตนซ์นี้เป็นวานิลลา ต้องติดตั้งตัวโหลดก่อน',
     '大整合包解压需要一点时间，进度会实时刷新。': 'การแตกไฟล์มอดแพ็กขนาดใหญ่อาจใช้เวลาสักครู่ ความคืบหน้าจะอัปเดตแบบเรียลไทม์',
-    '微软正版登录': 'เข้าสู่ระบบ Microsoft',
+    '正版登录': 'เข้าสู่ระบบ Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'ยังไม่มีเวอร์ชันที่ติดตั้ง ไปที่ “ดาวน์โหลด” เพื่อติดตั้งสักหนึ่ง',
   },
   ar_sa: {
@@ -177,7 +177,7 @@ export default {
     '当前版本没有加载器': 'الإصدار الحالي لا يحتوي على محمّل',
     '当前实例是原版，需要先装加载器': 'هذه النسخة عادية؛ ثبّت محمّلًا أولًا',
     '大整合包解压需要一点时间，进度会实时刷新。': 'قد يستغرق فك ضغط حزمة تعديلات كبيرة بعض الوقت؛ يتم تحديث التقدم مباشرة.',
-    '微软正版登录': 'تسجيل دخول Microsoft',
+    '正版登录': 'تسجيل دخول Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'لم يتم تثبيت أي إصدار بعد؛ انتقل إلى «تنزيل» لتثبيت واحد',
   },
   he_il: {
@@ -187,7 +187,7 @@ export default {
     '当前版本没有加载器': 'לגרסה הנוכחית אין טוען',
     '当前实例是原版，需要先装加载器': 'מופע זה הוא Vanilla; התקן קודם טוען',
     '大整合包解压需要一点时间，进度会实时刷新。': 'חילוץ חבילת מודים גדולה נמשך רגע; ההתקדמות מתעדכנת בזמן אמת.',
-    '微软正版登录': 'התחברות Microsoft',
+    '正版登录': 'התחברות Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'עדיין אין גרסאות מותקנות; עבור אל "הורדה" כדי להתקין אחת',
   },
   id_id: {
@@ -197,7 +197,7 @@ export default {
     '当前版本没有加载器': 'Versi saat ini tidak memiliki loader',
     '当前实例是原版，需要先装加载器': 'Instans ini Vanilla; pasang loader terlebih dahulu',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Mengekstrak modpack besar butuh waktu; progres diperbarui langsung.',
-    '微软正版登录': 'Login Microsoft',
+    '正版登录': 'Login Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Belum ada versi terpasang; buka “Unduh” untuk memasangnya',
   },
   ms_my: {
@@ -207,7 +207,7 @@ export default {
     '当前版本没有加载器': 'Versi semasa tiada pemuat',
     '当前实例是原版，需要先装加载器': 'Instans ini Vanilla; pasang pemuat dahulu',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Menyahzip modpack besar mengambil masa; kemajuan dikemas kini secara langsung.',
-    '微软正版登录': 'Log masuk Microsoft',
+    '正版登录': 'Log masuk Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Belum ada versi dipasang; pergi ke “Muat Turun” untuk memasangnya',
   },
   hi_in: {
@@ -217,7 +217,7 @@ export default {
     '当前版本没有加载器': 'वर्तमान संस्करण में लोडर नहीं है',
     '当前实例是原版，需要先装加载器': 'यह इंस्टेंस Vanilla है; पहले लोडर इंस्टॉल करें',
     '大整合包解压需要一点时间，进度会实时刷新。': 'बड़े मॉडपैक को निकालने में थोड़ा समय लगता है; प्रगति लाइव अपडेट होती है।',
-    '微软正版登录': 'Microsoft लॉगिन',
+    '正版登录': 'Microsoft लॉगिन',
     '还没有安装版本，先到「下载」安装一个': 'अभी कोई संस्करण इंस्टॉल नहीं है; एक इंस्टॉल करने के लिए “डाउनलोड” पर जाएँ',
   },
   cs_cz: {
@@ -227,7 +227,7 @@ export default {
     '当前版本没有加载器': 'Aktuální verze nemá loader',
     '当前实例是原版，需要先装加载器': 'Tato instance je Vanilla; nejprve nainstalujte loader',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Rozbalení velkého modpacku chvíli trvá; průběh se aktualizuje živě.',
-    '微软正版登录': 'Přihlášení Microsoft',
+    '正版登录': 'Přihlášení Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Zatím nejsou nainstalované žádné verze; přejděte do „Stáhnout“ a nainstalujte jednu',
   },
   sv_se: {
@@ -237,7 +237,7 @@ export default {
     '当前版本没有加载器': 'Aktuell version har ingen loader',
     '当前实例是原版，需要先装加载器': 'Den här instansen är Vanilla; installera en loader först',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Att packa upp en stor modpack tar en stund; förloppet uppdateras direkt.',
-    '微软正版登录': 'Microsoft-inloggning',
+    '正版登录': 'Microsoft-inloggning',
     '还没有安装版本，先到「下载」安装一个': 'Inga installerade versioner än; gå till ”Ladda ner” för att installera en',
   },
   da_dk: {
@@ -247,7 +247,7 @@ export default {
     '当前版本没有加载器': 'Aktuel version har ingen loader',
     '当前实例是原版，需要先装加载器': 'Denne instans er Vanilla; installer en loader først',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Udpakning af en stor modpack tager et øjeblik; fremskridtet opdateres live.',
-    '微软正版登录': 'Microsoft-login',
+    '正版登录': 'Microsoft-login',
     '还没有安装版本，先到「下载」安装一个': 'Ingen installerede versioner endnu; gå til “Download” for at installere en',
   },
   fi_fi: {
@@ -257,7 +257,7 @@ export default {
     '当前版本没有加载器': 'Nykyisessä versiossa ei ole lataajaa',
     '当前实例是原版，需要先装加载器': 'Tämä instanssi on Vanilla; asenna ensin lataaja',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Suuren modpackin purkaminen kestää hetken; edistyminen päivittyy reaaliajassa.',
-    '微软正版登录': 'Microsoft-kirjautuminen',
+    '正版登录': 'Microsoft-kirjautuminen',
     '还没有安装版本，先到「下载」安装一个': 'Ei asennettuja versioita vielä; siirry kohtaan ”Lataa” asentaaksesi yhden',
   },
   no_no: {
@@ -267,7 +267,7 @@ export default {
     '当前版本没有加载器': 'Gjeldende versjon har ingen laster',
     '当前实例是原版，需要先装加载器': 'Denne instansen er Vanilla; installer en laster først',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Å pakke ut en stor modpack tar litt tid; fremdriften oppdateres direkte.',
-    '微软正版登录': 'Microsoft-pålogging',
+    '正版登录': 'Microsoft-pålogging',
     '还没有安装版本，先到「下载」安装一个': 'Ingen installerte versjoner ennå; gå til «Last ned» for å installere en',
   },
   el_gr: {
@@ -277,7 +277,7 @@ export default {
     '当前版本没有加载器': 'Η τρέχουσα έκδοση δεν έχει φορτωτή',
     '当前实例是原版，需要先装加载器': 'Αυτή η παρουσία είναι Vanilla· εγκαταστήστε πρώτα έναν φορτωτή',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Η αποσυμπίεση μεγάλου modpack διαρκεί λίγο· η πρόοδος ενημερώνεται ζωντανά.',
-    '微软正版登录': 'Σύνδεση Microsoft',
+    '正版登录': 'Σύνδεση Microsoft',
     '还没有安装版本，先到「下载」安装一个': 'Δεν υπάρχουν ακόμη εγκατεστημένες εκδόσεις· μεταβείτε στη «Λήψη» για να εγκαταστήσετε μία',
   },
   hu_hu: {
@@ -287,7 +287,7 @@ export default {
     '当前版本没有加载器': 'A jelenlegi verziónak nincs betöltője',
     '当前实例是原版，需要先装加载器': 'Ez a példány Vanilla; előbb telepítsen betöltőt',
     '大整合包解压需要一点时间，进度会实时刷新。': 'Egy nagy modpack kicsomagolása eltart egy ideig; a folyamat valós időben frissül.',
-    '微软正版登录': 'Microsoft bejelentkezés',
+    '正版登录': 'Microsoft bejelentkezés',
     '还没有安装版本，先到「下载」安装一个': 'Még nincs telepített verzió; lépjen a „Letöltés” menübe egy telepítéséhez',
   },
 }

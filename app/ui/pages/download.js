@@ -28,7 +28,8 @@ function pageDownload() {
     <div class="row ${x.id === viewId ? 'active' : ''}" data-view-version="${esc(x.id)}" title="点击查看 ${esc(x.id)} 的版本信息">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div>
       <div class="grow">
-        <div class="name">${esc(x.id)}</div>
+        <div class="name">${esc(x.packTitle || x.packName || x.id)}</div>
+        ${(x.packTitle || x.packName) ? `<div class="ver-pack-line" title="来源整合包：${esc(x.packTitle || x.packName)} · 版本 ${esc(x.id)}"><span class="chip pack-chip">整合包</span><span class="hint">独立实例${x.packName && x.packTitle && x.packName !== x.packTitle ? ` · 目录 ${esc(x.packName)}` : ''}${x.id !== (x.packTitle || x.packName) ? ` · 版本 ${esc(x.id)}` : ''}</span></div>` : ''}
         <div class="meta">
           <span class="chip ${x.loader}">${loaderName[x.loader] ?? x.loader}</span>
           <span class="chip ${x.type === 'release' ? 'release' : ''}">${x.type === 'release' ? '正式版' : '自定义'}</span>
@@ -45,6 +46,31 @@ function pageDownload() {
     </div>`).join('')}`
   })()
     : `<div class="empty"><div class="big"><svg viewBox="0 0 24 24"><path d="M12 3v11M7 9l5 5 5-5M4 20h16"/></svg></div><b>没有已安装版本</b><span>在「在线下载」里挑一个版本点安装。</span></div>`
+
+  const packs = st.modpacks ?? []
+  // 已应用整合包与对应版本实例合并展示，只在版本列表出现一次；这里仅列出还没有实例的待应用整合包
+  const pendingPacks = packs.filter((p) => !(p.appliedVersions ?? []).length)
+  const packRowsHtml = pendingPacks.map((p) => {
+    return `<div class="row pack-row">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></div>
+      <div class="grow">
+        <div class="name">${esc(p.title || p.name)} <span class="chip pack-chip">整合包</span></div>
+        <div class="meta">
+          <span>${esc(p.name)}</span>
+          ${p.mc ? `<span>MC ${esc(p.mc)}</span>` : '<span>版本未标注</span>'}
+          ${p.loader ? `<span class="chip">${esc(p.loader)}</span>` : '<span class="chip">原版</span>'}
+          <span>模组 ${p.mods} · ${fmtSize(p.size)}</span>
+          <span>待应用（将创建独立实例）</span>
+          ${p.failed ? `<span class="chip warn">${p.failed} 个文件下载失败</span>` : ''}
+          ${p.cf ? `<span class="chip warn">CF 清单 ${p.cf} 个未下载</span>` : ''}
+        </div>
+      </div>
+      <div class="acts">
+        <button class="btn sm primary" data-pack-apply="${esc(p.name)}" ${S.busy ? 'disabled' : ''} title="自动补齐缺失的 MC 版本/加载器，创建独立实例并设为当前">应用并建实例</button>
+        <button class="btn sm ghost" data-pack-open="${esc(p.name)}">打开</button>
+      </div>
+    </div>`
+  }).join('')
 
   const pinnedBar = versions.length ? `
     <div class="ver-pinned" aria-label="已装与当前版本">
@@ -71,18 +97,22 @@ function pageDownload() {
       </div>`
   } else {
     const kw = S.search.trim().toLowerCase()
-    const list = S.remote.versions.filter((v) => (S.filter === 'all' || v.type === 'release') && (!kw || v.id.toLowerCase().includes(kw)))
+    const typeFilter = S.filter === 'all' ? null : S.filter
+    const list = S.remote.versions.filter((v) => (typeFilter ? (v.type || '') === typeFilter : true) && (!kw || v.id.toLowerCase().includes(kw)))
+    const shownN = Number(S.remoteShown) || 80
+    const totalN = list.length
+    const visible = list.slice(0, shownN)
+    const FILT = [['release', '正式版'], ['snapshot', '快照'], ['old_beta', '旧快照'], ['old_alpha', '旧测试'], ['all', '全部']]
     const loaders = st.loaders ?? [{ id: 'vanilla', label: '原版' }]
     remoteBody = `
       ${!versions.length ? `<div class="rec-first">
         <div class="grow"><b>新手推荐：${esc(RECOMMENDED.label)}</b><span>正式版 + Fabric，本体和加载器一次装好，还能顺手勾选性能优化模组；想玩别的版本在下面自己挑。</span></div>
-        <button class="btn sm primary" id="rec-install">按推荐安装</button>
+        <button class="btn sm primary" id="rec-install">一键下载基础模组推荐版本</button>
       </div>` : ''}
       <div class="dl-search-row">
         <input class="field" id="ver-search" placeholder="搜索版本，例如 1.20" value="${esc(S.search)}" style="flex:1;min-width:140px">
         <div class="seg" id="ver-filter">
-          <button data-f="release" aria-pressed="${S.filter === 'release'}">正式版</button>
-          <button data-f="all" aria-pressed="${S.filter === 'all'}">全部</button>
+          ${FILT.map(([f, l]) => `<button data-f="${f}" aria-pressed="${S.filter === f}">${l}</button>`).join('')}
         </div>
       </div>
       <div class="dl-loader-row">
@@ -92,7 +122,7 @@ function pageDownload() {
         </div>
       </div>
       <div class="list scroll">
-        ${list.slice(0, 80).map((v) => {
+        ${visible.map((v) => {
           const has = versions.some((x) => x.id === v.id)
           const dup = S.loader !== 'vanilla' && versions.some((x) => matchesLoader(x, v.id, S.loader))
           const acts = S.busy
@@ -109,7 +139,8 @@ function pageDownload() {
             <div class="acts">${acts}</div>
           </div>`
         }).join('') || '<div class="empty"><span>没有匹配的版本</span></div>'}
-      </div>`
+      </div>
+      ${totalN ? `<div class="dl-more-row"><span class="hint">已显示 ${Math.min(shownN, totalN)} / 共 ${totalN}</span>${shownN < totalN ? '<button class="btn sm ghost" id="remote-more">加载更多</button>' : ''}</div>` : ''}`
   }
 
   const verHelpDetails = `
@@ -127,7 +158,7 @@ function pageDownload() {
         <div class="ver-help-row"><b>Fabric</b><span>最轻量、更新快，优化模组首选；新手推荐。</span></div>
         <div class="ver-help-row"><b>Quilt</b><span>从 Fabric 分出来的加载器，兼容大部分 Fabric 模组。</span></div>
         <div class="ver-help-row"><b>Forge</b><span>老牌加载器，大型模组和整合包多，适合玩大型 Mod。</span></div>
-        <div class="ver-help-row"><b>NeoForge</b><span>较新的 Forge 分支；26.4 目前只有 Beta，暂不支持一键安装；1.20.4 等旧版需要 Java 17。</span></div>
+        <div class="ver-help-row"><b>NeoForge</b><span>较新的 Forge 分支；26.4 可选择 NeoForge Beta（界面会标注测试版）；1.20.4 等旧版需要 Java 17。</span></div>
       </div>
     </div>
     <div class="ver-help-tip">不确定怎么选：<b>正式版 + Fabric</b>，点一次安装即可把本体和加载器一起装好。</div>`
@@ -200,7 +231,7 @@ function pageDownload() {
         <div class="pending-row">
           <span class="hint">加载器版本</span>
           <select class="field" id="loader-ver-sel" ${S.busy ? 'disabled' : ''} style="flex:1;min-width:160px">
-            ${pl.list.slice(0, 80).map((v) => `<option value="${esc(v.version)}" ${pl.ver === v.version ? 'selected' : ''}>${esc(v.version)}${v.stable ? '' : '（测试版）'}</option>`).join('')}
+            ${pl.list.map((v) => `<option value="${esc(v.version)}" ${pl.ver === v.version ? 'selected' : ''}>${esc(v.version)}${v.stable ? '' : '（测试版）'}</option>`).join('')}
           </select>
           <button class="btn sm primary" id="loader-go" ${S.busy || pl.recChecking ? 'disabled' : ''}>${pl.recChecking ? '检查兼容性…' : '确认安装'}</button>
         </div>
@@ -252,8 +283,11 @@ function pageDownload() {
 
     <section class="glass card">
       ${S.tab === 'installed' ? `
-        <div class="card-head"><div class="card-title">已安装版本</div><span class="hint">删除只删版本文件，资源库共用</span></div>
+        <div class="card-head"><div class="card-title">已安装版本</div><span class="hint">删除前会列出实例内容；公共资源库共用</span></div>
         <div class="list">${installedList}</div>
+        ${pendingPacks.length ? `
+        <div class="card-head ver-pack-head"><div class="card-title">待应用整合包 <span class="small">${pendingPacks.length}</span></div><span class="hint">还没有独立实例的整合包；点应用会自动补齐版本/加载器并建实例。已应用整合包只在上面版本列表显示一次</span></div>
+        <div class="list">${packRowsHtml}</div>` : ''}
       ` : `${pinnedBar}${remoteBody}`}
     </section>
 
@@ -261,6 +295,7 @@ function pageDownload() {
       <section class="glass card">
         <div class="card-head"><div class="card-title">版本信息</div><span style="display:inline-flex;align-items:center;gap:6px"><span class="hint">${esc(v.id)}${v.id === curId ? ' · 当前启动版本' : ' · 正在查看'}</span>${v.id === curId ? '' : `<button class="btn sm primary" id="set-current-viewed" data-version="${esc(v.id)}" title="把这个版本设为启动默认版本">设为当前</button>`}<button class="btn sm ghost" id="dup-instance" data-version="${esc(v.id)}" title="连同实例目录与模组台账复制一份，可改存档单独玩">复制</button><button class="btn sm ghost" id="rename-instance" data-version="${esc(v.id)}" title="改版本名，同步目录、台账和配置引用">重命名</button><button class="btn sm ghost" id="export-instance" data-export-version="${esc(v.id)}" title="把 mods / config / 材质光影 / options.txt 打成整合包 zip，可再被 DLW 导入">导出整合包</button></span></div>
         <div class="kv">
+          ${(v.packTitle || v.packName) ? `<div class="kv-row"><div class="grow"><b>来源整合包</b><span>${esc(v.packTitle || v.packName)}${v.packName && v.packTitle && v.packName !== v.packTitle ? `（${esc(v.packName)}）` : ''}${v.packMc ? ` · MC ${esc(v.packMc)}` : ''}${v.packLoader ? ` · ${esc(v.packLoader)}` : ''}</span></div><span class="chip pack-chip">整合包</span></div>` : ''}
           <div class="kv-row"><div class="grow"><b>加载器</b><span>${loaderName[v.loader] ?? v.loader} · ${v.type === 'release' ? '正式版' : v.type}</span></div><span class="chip ${v.type === 'release' ? 'release' : ''}">${v.type === 'release' ? '正式版' : '自定义'}</span></div>
           ${(() => { const j = resolveJavaForUi(v); return `<div class="kv-row"><div class="grow"><b>Java 需求</b><span>这个版本要 Java ${j.need}；当前 ${esc(j.label)}</span></div><span class="chip ${j.ok ? 'release' : ''}">${j.ok ? '就绪' : '缺失'}</span></div>` })()}
           <div class="kv-row">

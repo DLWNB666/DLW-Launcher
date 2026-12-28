@@ -5,10 +5,34 @@ import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { redact } from './redact.mjs'
 
 export const MAX_LOG_BYTES = 1200 * 1024
+
+function runTarAsync(args, timeoutMs = 60000) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn('tar', args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = '', settled = false, timer = null
+    const finish = (err) => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      if (err) reject(err)
+      else resolve()
+    }
+    timer = setTimeout(() => {
+      try { proc.kill() } catch {}
+      finish(new Error(`tar 超时（${Math.round(timeoutMs / 1000)} 秒）`))
+    }, timeoutMs)
+    proc.stderr?.on('data', (d) => { if (stderr.length < 8192) stderr += d.toString() })
+    proc.on('error', (e) => finish(e))
+    proc.on('close', (code) => {
+      if (code === 0) finish(null)
+      else finish(new Error(String(stderr || ('tar 退出码 ' + code)).trim()))
+    })
+  })
+}
 
 export function readTextTail(file, max = MAX_LOG_BYTES) {
   const stat = fs.statSync(file)
@@ -66,21 +90,6 @@ export function listLogSources(root) {
   return out.map((s) => {
     try { const st = fs.statSync(s.path); return { ...s, size: st.size, mtime: st.mtimeMs } } catch { return { ...s, size: 0, mtime: 0 } }
   })
-}
-
-export function readLogSource(root, key, fallbackLines = []) {
-  let file = ''
-  if (key === 'launcher') file = path.join(root, 'logs', 'launcher.log')
-  else if (key === 'game') file = findGameLatest(root) || path.join(root, 'logs', 'latest.log')
-  else if (String(key).startsWith('crash:')) file = String(key).slice(6)
-  if (!file || !fs.existsSync(file)) {
-    if (key === 'launcher') return { key, path: '', text: fallbackLines.join('\n'), truncated: false, size: 0 }
-    throw new Error('日志文件不存在')
-  }
-  const resolved = path.resolve(file)
-  if (!resolved.startsWith(path.resolve(root))) throw new Error('不允许读取游戏目录以外的文件')
-  const r = readTextTail(resolved)
-  return { key, path: resolved, ...r }
 }
 
 /** 异步版日志读取：供主进程 IPC 使用，避免 1.2MB 日志读取阻塞 Electron 主线程 */
@@ -156,7 +165,7 @@ export async function readLogSourceAsync(root, key, fallbackLines = []) {
     throw new Error('日志文件不存在')
   }
   const resolved = path.resolve(file)
-  if (!resolved.startsWith(path.resolve(root))) throw new Error('不允许读取游戏目录以外的文件')
+  if (!resolved.startsWith(path.resolve(root) + path.sep)) throw new Error('不允许读取游戏目录以外的文件')
   try { await fsp.access(resolved) } catch {
     if (key === 'launcher') return { key, path: '', text: fallbackLines.join('\n'), truncated: false, size: 0 }
     throw new Error('日志文件不存在')
@@ -193,7 +202,7 @@ function sanitizeConfigForBundle(config, hide) {
  * 把日志 / 崩溃报告 / 脱敏配置 / 系统信息打成一个 zip。
  * @returns {{path:string, files:string[], bytes:number}}
  */
-export function collectSupportBundle({ root, logs = [], state = {}, appInfo = {}, opts = {}, outPath }) {
+export async function collectSupportBundle({ root, logs = [], state = {}, appInfo = {}, opts = {}, outPath }) {
   if (!outPath) throw new Error('缺少保存路径')
   const hide = !!opts.hideServerIps
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlw-bundle-'))
@@ -229,8 +238,11 @@ export function collectSupportBundle({ root, logs = [], state = {}, appInfo = {}
       + (hide ? '和服务器 IP' : '（未隐藏服务器 IP）')
       + '。\n包含：launcher.log（启动器日志）、game-latest.log（游戏最新日志）、crash-report.txt（最新崩溃报告，如有）、config.json（脱敏配置）、system.txt（环境信息）。')
     fs.mkdirSync(path.dirname(outPath), { recursive: true })
-    const r = spawnSync('tar', ['-a', '-cf', outPath, '-C', tmp, ...files], { encoding: 'utf8', timeout: 60000 })
-    if (r.status !== 0) throw new Error('打包求助包失败：' + (r.stderr || 'tar 退出码 ' + r.status))
+    try {
+      await runTarAsync(['-a', '-cf', outPath, '-C', tmp, ...files], 60000)
+    } catch (e) {
+      throw new Error('打包求助包失败：' + String(e?.message ?? e))
+    }
     return { path: outPath, files, bytes: fs.statSync(outPath).size }
   } finally {
     try { fs.rmSync(tmp, { recursive: true, force: true }) } catch {}

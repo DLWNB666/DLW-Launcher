@@ -4,6 +4,7 @@ export function createModsPage(h) {
 
   let updatesInflight = null
   let fileListSeq = 0
+  const newTaskToken = () => `ui_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`
 
 function isInstalledCurrent(rec) {
   if (!rec || typeof rec !== 'object' || rec.kind === 'modpack') return false
@@ -58,19 +59,21 @@ function conflictBanner() {
     verLow.length ? `${verLow.length} 处前置版本过低` : '',
     missing.length ? `${missing.length} 处缺少前置` : '',
   ].filter(Boolean).join(' · ')
+  const acts = (file) => `<span class="dup-file-acts"><button class="btn xs ghost" data-asset="${esc(file)}" data-asset-kind="mod">禁用</button><button class="btn xs danger" data-asset-del="${esc(file)}" data-asset-kind="mod">删除</button></span>`
+  const actsWithInstall = (file, key) => `<span class="dup-file-acts"><button class="btn xs primary" data-missing-key="${esc(key)}">去更新前置</button><button class="btn xs ghost" data-asset="${esc(file)}" data-asset-kind="mod">禁用</button><button class="btn xs danger" data-asset-del="${esc(file)}" data-asset-kind="mod">删除</button></span>`
   return `<div class="dup-bar conflict-bar">
     <div class="dup-head"><b>发现 ${list.length} 处依赖冲突</b><span>${esc(sum)}；互斥或缺少前置的模组同时启用时，加载器可能直接崩溃或跳过加载，建议禁用其中一个或补上缺少的前置。</span></div>
     ${breaks.map((c) => `<div class="dup-group">
       <span class="chip conflict">不兼容</span>
-      <div class="dup-files"><div class="cf-pair"><span class="dup-file"><b>${esc(c.a.file)}</b><em>${esc(c.a.name)} ${esc(c.a.version)}</em></span><span class="cf-x">✕</span><span class="dup-file"><b>${esc(c.b.file)}</b><em>${esc(c.b.name)} ${esc(c.b.version)}</em></span></div></div>
+      <div class="dup-files"><div class="cf-pair"><span class="dup-file"><b>${esc(c.a.file)}</b><em>${esc(c.a.name)} ${esc(c.a.version)}</em>${acts(c.a.file)}</span><span class="cf-x">✕</span><span class="dup-file"><b>${esc(c.b.file)}</b><em>${esc(c.b.name)} ${esc(c.b.version)}</em>${acts(c.b.file)}</span></div></div>
     </div>`).join('')}
     ${verLow.map((c) => `<div class="dup-group">
       <span class="chip conflict">前置版本过低</span>
-      <div class="dup-files"><span class="dup-file"><b>${esc(c.a.file)}</b><em>${esc(c.a.name)} 需要 <code>${esc(c.key)} ${esc(c.range)}</code>，当前装的是 ${esc(c.b?.version || '未知版本')}</em></span></div>
+      <div class="dup-files"><span class="dup-file"><b>${esc(c.a.file)}</b><em>${esc(c.a.name)} 需要 <code>${esc(c.key)} ${esc(c.range)}</code>，当前装的是 ${esc(c.b?.version || '未知版本')}</em>${actsWithInstall(c.a.file, c.key)}</span></div>
     </div>`).join('')}
     ${missing.map((c) => `<div class="dup-group">
       <span class="chip conflict">缺少前置</span>
-      <div class="dup-files"><span class="dup-file"><b>${esc(c.a.file)}</b><em>${esc(c.a.name)} 需要 <code>${esc(c.key)}</code>${c.key === 'fabric-api' ? '（Fabric API）' : ''}，当前 mods 里没有启用它的文件</em></span></div>
+      <div class="dup-files"><span class="dup-file"><b>${esc(c.a.file)}</b><em>${esc(c.a.name)} 需要 <code>${esc(c.key)}</code>${c.key === 'fabric-api' ? '（Fabric API）' : ''}，当前 mods 里没有启用它的文件</em><span class="dup-file-acts"><button class="btn xs primary" data-missing-key="${esc(c.key)}">去安装</button></span></span></div>
     </div>`).join('')}
   </div>`
 }
@@ -84,7 +87,7 @@ function duplicateBanner() {
     <div class="dup-head"><b>发现 ${dups.length} 组重复 Mod</b><span>同一个 Mod 存在多个文件（含已禁用），加载器会报 Duplicate mods，建议只保留一个版本</span></div>
     ${dups.map((d) => `<div class="dup-group">
       <span class="chip warn">${d.type === 'id' ? `Mod ID：${esc(d.key)}` : '文件完全相同'}</span>
-      <div class="dup-files">${(d.files ?? []).map((f) => `<span class="dup-file"><b>${esc(f.file)}</b><em>${esc(f.version || f.name)} · ${fmtSize(f.size)} · ${f.enabled ? '启用' : '已禁用'}</em></span>`).join('')}</div>
+      <div class="dup-files">${(d.files ?? []).map((f) => `<span class="dup-file"><b>${esc(f.file)}</b><em>${esc(f.version || f.name)} · ${fmtSize(f.size)} · ${f.enabled ? '启用' : '已禁用'}</em><span class="dup-file-acts"><button class="btn xs ghost" data-asset="${esc(f.file)}" data-asset-kind="mod">${f.enabled ? '禁用' : '启用'}</button><button class="btn xs danger" data-asset-del="${esc(f.file)}" data-asset-kind="mod">删除</button></span></span>`).join('')}</div>
     </div>`).join('')}
   </div>`
 }
@@ -107,7 +110,7 @@ function openSnapshotModal() {
       <div class="modal-mask">
         <div class="modal modal-wide">
           <div class="modal-head"><h3>实例快照</h3><button class="icon-btn modal-x" id="snap-x" type="button" title="关闭" aria-label="关闭">×</button></div>
-          <p>记录 mods/、config/、options.txt、resourcepacks.txt 的清单与哈希；回滚前会自动备份当前状态，只保留最近 5 个快照。</p>
+          <p>记录 mods/、config/、options.txt、resourcepacks.txt 的清单与哈希；回滚前会自动备份当前状态。快照按来源独立保留：手动/维修/回滚前自动各保留最近 ${Number(S.st?.config?.snapshotKeep) || 5} 个，启动前自动保留最近 ${Number(S.st?.config?.autoSnapshotKeep) || 5} 个，单资源更新保留最近 3 个。</p>
           <div class="snap-create">
             <input class="field" id="snap-note" placeholder="备注（可选，例如：装光影前）" maxlength="60">
             <button class="btn sm primary" id="snap-create">立即创建快照</button>
@@ -182,11 +185,12 @@ function recBarHtml() {
   const tipPerf = recGroupTip('performance', loader, mc)
   const tipExp = recGroupTip('experience', loader, mc)
   const tipShader = recGroupTip('shader', loader, mc)
-  const tipAll = '依次安装当前加载器下可用的全部推荐组：性能优化（提升帧率与加载速度）+ 基础体验（配方查询、小地图、方块信息）+ 光影加载器（Iris / Oculus）；已安装、重复或冲突的模组会自动跳过。'
+  const tipShaderpack = recGroupTip('shaderpack', loader, mc)
+  const tipAll = '依次安装当前加载器下可用的全部推荐组：性能优化（提升帧率与加载速度）+ 基础体验（配方查询、小地图、方块信息）+ 光影加载器（Iris / Oculus）+ 推荐光影包；已安装、重复或冲突的模组会自动跳过，同项目依赖只保留一个版本。'
   return `<section class="glass card rec-bar compact">
     <div class="rec-bar-info">
-      <b>推荐模组</b>
-      <span>为 ${esc(mc)} / ${esc(loaderName[loader] ?? loader)} 一键补装优化、配方与小地图；已安装或冲突会自动跳过。</span>
+      <b>推荐模组与光影</b>
+      <span>为 ${esc(mc)} / ${esc(loaderName[loader] ?? loader)} 一键补装优化、配方、小地图与推荐光影；已安装或冲突会自动跳过。</span>
       ${busy ? `<div class="rec-busy"><span class="dot ok"></span><span id="rec-busy-msg">${esc(S.recBusy.msg || (S.recBusy.label + '…'))}</span></div>` : ''}
     </div>
     <div class="rec-bar-acts">
@@ -200,8 +204,9 @@ function recBarHtml() {
       <button class="btn sm" data-rec-quick="performance" title="${esc(tipPerf)}" ${busy ? 'disabled' : ''}>安装性能优化</button>
       <button class="btn sm" data-rec-quick="experience" title="${esc(tipExp)}" ${busy ? 'disabled' : ''}>安装基础体验</button>
       <button class="btn sm ghost" data-rec-quick="shader" title="${esc(tipShader)}" ${busy ? 'disabled' : ''}>安装光影前置（Iris / Oculus）</button>
+      <button class="btn sm ghost" data-rec-quick="shaderpack" title="${esc(tipShaderpack)}" ${busy ? 'disabled' : ''}>安装推荐光影</button>
     </div>
-    <div class="hint" style="margin-top:8px">性能优化：帧率与加载速度；基础体验：配方查询、小地图、方块信息；光影前置：Fabric / Quilt 用 Iris，Forge / NeoForge 用 Oculus。</div>
+    <div class="hint" style="margin-top:8px">性能优化：帧率与加载速度；基础体验：配方查询、小地图、方块信息；光影前置：Fabric / Quilt 用 Iris，Forge / NeoForge 用 Oculus；推荐光影：自动安装光影列表第一个并设为当前光影。</div>
   </section>` : ''}`
 }
 
@@ -223,7 +228,7 @@ function pageMods() {
       : `模组要能加载，版本上得有 Fabric / Quilt / Forge / NeoForge；当前${curV ? `是原版 ${esc(curV.mcVersion || currentMcVersion())}` : '还没有安装版本'}，原版进游戏会忽略 mods 里的 jar。`,
     shader: irisOn ? '已检测到 Iris / Oculus，选中的光影片会在进游戏后自动生效。' : '光影需要 Iris（Fabric）或 Oculus（Forge），原版进游戏不认光影；这里只做文件管理和单选。',
     pack: '开关会直接改 options.txt 里的 resourcePacks，这是原版认的开关；已开着的游戏需要重启才吃到。',
-    modpack: '支持 .zip（含 CurseForge 整合包）、.mrpack（Modrinth）。解压带进度，CF 清单会读取版本/加载器并合并 overrides；「应用」把 mods / config / 材质光影铺到当前实例。',
+    modpack: '支持 .zip（含 CurseForge 整合包）、.mrpack（Modrinth）。解压带进度，CF 清单在启用 CurseForge 在线源后会自动下载；「一键应用并建实例」会自动补齐缺少的 MC 版本和加载器，把 mods / config / 材质光影铺入并设为当前版本。',
     online: '直接从 Modrinth 搜索安装，装到本机后就是上面几类里的一个文件；模组要对应加载器才生效。',
   }
 
@@ -330,11 +335,11 @@ function pageMods() {
 
   const packGrid = (items) => (items.length ? `<div class="pack-grid">${items.map((p) => `
     <div class="pack-card">
-      <div class="pc-top"><b>${esc(p.title)}</b><span class="chip">${p.loader ? esc(p.loader.split(' ')[0]) : '原版'}</span></div>
+      <div class="pc-top"><b title="${esc(p.title)}">${esc(p.title)}</b><span class="chip">${p.loader ? esc(p.loader.split(' ')[0]) : '原版'}</span>${(p.appliedVersions ?? []).length ? `<span class="chip pack-chip" title="独立实例：${esc((p.appliedVersions ?? []).join('、'))}">独立实例</span>` : ''}</div>
       <div class="pc-meta">${p.mc ? `MC ${esc(p.mc)}` : '版本未标注'} · 模组 ${p.mods} · 材质 ${p.packs} · 光影 ${p.shaders}</div>
-      <div class="pc-meta dim">${fmtSize(p.size)}${p.failed ? ` · ${p.failed} 个文件下载失败` : ''}${p.cf ? ` · CF 清单 ${p.cf} 个模组未内嵌` : ''}</div>
+      <div class="pc-meta dim">${fmtSize(p.size)}${p.failed ? ` · ${p.failed} 个文件下载失败` : ''}${p.cf ? ` · CF 清单 ${p.cf} 个文件未下载` : ''}${p.mc ? ` · ${p.loader ? '自动补齐 ' + esc(p.loader) : '原版实例'}` : ''}</div>
       <div class="pc-acts">
-        <button class="btn sm primary" data-pack-apply="${esc(p.name)}">应用到实例</button>
+        <button class="btn sm primary" data-pack-apply="${esc(p.name)}">${(p.appliedVersions ?? []).length ? '重新写入实例' : '一键应用并建实例'}</button>
         <button class="btn sm ghost" data-pack-open="${esc(p.name)}">打开</button>
         <button class="icon-btn danger" data-pack-del="${esc(p.name)}" title="删除整合包"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/></svg></button>
       </div>
@@ -408,7 +413,11 @@ function mrBody() {
   const suggestChips = `<div class="mr-suggests"><span>试试：</span>${suggests.map((k) => `<button type="button" class="chip mr-suggest" data-mr-suggest="${esc(k)}">${esc(k)}</button>`).join('')}</div>`
   return `
   <div class="mr-toolbar">
-    <input class="mr-input" id="mr-q" placeholder="搜索 Modrinth：sodium / iris / complementary / bettermc" value="${esc(mr.q)}">
+    <div class="seg" id="mr-source" title="在线资源来源">
+      <button data-mrsource="modrinth" aria-pressed="${mr.source !== 'curseforge'}">Modrinth</button>
+      <button data-mrsource="curseforge" aria-pressed="${mr.source === 'curseforge'}">CurseForge</button>
+    </div>
+    <input class="mr-input" id="mr-q" placeholder="${mr.source === 'curseforge' ? '搜索 CurseForge（需先在设置里启用 API Key）' : '搜索 Modrinth：sodium / iris / complementary / bettermc'}" value="${esc(mr.q)}">
     <button class="btn sm primary" id="mr-go">搜索</button>
     <div class="seg" id="mr-type">${types.map(([k, l]) => `<button data-mrtype="${k}" aria-pressed="${mr.type === k}">${l}</button>`).join('')}</div>
   </div>
@@ -443,7 +452,7 @@ function mrBody() {
         <span>模组 / 整合包需要 Fabric、Quilt、Forge 或 NeoForge；先装加载器，或在上方手动选一个加载器临时浏览（安装仍会被拦下）。</span>
         <div class="acts"><button class="btn sm primary" data-mr-goto="download" data-mr-tab="remote">去下载页装加载器</button></div>
       </div>`
-    : !mr.searched ? `<div class="empty"><b>输入关键词搜一下</b><span>Modrinth 上有几万个模组、光影包、材质包和整合包；默认只显示当前版本与加载器兼容的资源。</span>${suggestChips}</div>`
+    : !mr.searched ? `<div class="empty"><b>输入关键词搜一下</b><span>${mr.source === 'curseforge' ? 'CurseForge 需要在「设置 → CurseForge 在线源」填写已批准的 API Key 并确认条款后才会发起请求。' : 'Modrinth 上有几万个模组、光影包、材质包和整合包；默认只显示当前版本与加载器兼容的资源。'}</span>${suggestChips}</div>`
     : !mr.results.length ? `<div class="empty">
         <b>${mr.q.trim() ? `没有找到匹配「${esc(mr.q.trim())}」的${esc(typeLabel)}` : `没有兼容 ${esc(filterText || '当前条件')} 的${esc(typeLabel)}`}</b>
         <span>可以切换当前版本或加载器，或打开「显示全部版本」查看不兼容资源（会标出警告，不能误装）。</span>
@@ -468,11 +477,14 @@ function mrBody() {
             <div class="mr-meta"><span>↓ ${fmtNum(h.downloads)}</span>${done ? '<span class="chip current">已安装</span>' : ''}${upd && !blocked ? `<span class="chip update">有新版 ${esc(upd.latestVersion || '')}</span>` : ''}${h.categories.slice(0, 3).map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
             ${blocked ? `<div class="mr-warn">⚠ ${esc(issues.join('；'))}，已禁止直接安装</div>` : ''}
           </div>
-          ${blocked
-            ? `<button class="btn sm ghost" disabled title="${esc(issues.join('；'))}">不兼容</button>`
-            : upd
-              ? `<button class="btn sm primary" data-mr-update="${esc(h.id)}" ${busy || S.updating ? 'disabled' : ''}>${busy ? esc(String(busy)) : '更新'}</button>`
-              : `<button class="btn sm ${done ? 'ghost' : 'primary'}" data-mr-install="${esc(h.id)}" data-mr-title="${esc(h.title)}" ${busy ? 'disabled' : ''}>${busy ? esc(String(busy)) : done ? '重新安装' : '安装'}</button>`}
+          <div class="mr-acts">
+            <button class="btn sm ghost" data-mr-detail="${esc(h.id)}">详情</button>
+            ${blocked
+              ? `<button class="btn sm ghost" disabled title="${esc(issues.join('；'))}">不兼容</button>`
+              : upd
+                ? `<button class="btn sm primary" data-mr-update="${esc(h.id)}" ${busy || S.updating ? 'disabled' : ''}>${busy ? esc(String(busy)) : '更新'}</button>`
+                : `<button class="btn sm ${done ? 'ghost' : 'primary'}" data-mr-install="${esc(h.id)}" data-mr-title="${esc(h.title)}" ${busy ? 'disabled' : ''}>${busy ? esc(String(busy)) : done ? '重新安装' : '安装'}</button>`}
+          </div>
         </div>`
       }).join('')}</div>
       <div class="mr-foot">共 ${mr.total} 个结果 · 已显示 ${shownN} 条 · 排序：${esc(sortLabel)} · 当前筛选：${esc(filterText || '无')}${mr.allVersions ? ' · 已显示全部版本' : ''}</div>
@@ -527,7 +539,17 @@ async function mrSearch(opts = {}) {
   mr.searched = true
   render()
   try {
-    const r = await K.mrSearch({
+    const isCf = mr.source === 'curseforge'
+    const r = isCf ? await K.curseforgeSearch({
+      query: mr.q,
+      type: mr.type,
+      loader: effLoader,
+      gameVersion: mr.allVersions ? '' : ver,
+      allVersions: !!mr.allVersions,
+      sort: mr.sort || 'relevance',
+      offset,
+      limit: 20,
+    }) : await K.mrSearch({
       query: mr.q,
       type: mr.type,
       loader: effLoader,
@@ -584,23 +606,295 @@ function showInstallDetail(r, title) {
   modal({ title: `${title} · 安装明细`, desc: html, confirmText: '知道了', hideCancel: true })
 }
 
+let mrDetailSeq = 0
+
+/** 把 Markdown 简介/更新日志转成可读纯文本；渲染时仍走 esc，绝不直接注入 HTML */
+function mdLite(src) {
+  let t = String(src || '').replace(/\r\n?/g, '\n')
+  t = t.replace(/```[\s\S]*?```/g, (m) => m.replace(/```[^\n]*\n?/g, ''))
+  t = t.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '$1')
+  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
+  t = t.replace(/<[^>]+>/g, '')
+  t = t.replace(/^#{1,6}\s+/gm, '')
+  t = t.replace(/(\*\*|__)(.*?)\1/g, '$2')
+  t = t.replace(/[*_`~]/g, '')
+  t = t.replace(/\n{3,}/g, '\n\n')
+  return t.trim()
+}
+
+function safeImgUrl(u) {
+  const s = String(u || '').trim()
+  return /^https?:\/\//i.test(s) ? s : ''
+}
+
+/** 画廊图片加载失败时显示占位文案，避免破图图标 */
+function bindGalleryFallback(root) {
+  root.querySelectorAll('.mr-gallery-main img, .mr-gallery-thumb img').forEach((img) => {
+    const host = img.closest('.mr-gallery-main, .mr-gallery-thumb')
+    if (!host) return
+    const bad = () => {
+      if (img.classList.contains('is-broken')) return
+      img.classList.add('is-broken')
+      if (!host.querySelector('.mr-img-fallback')) {
+        const span = document.createElement('span')
+        span.className = 'mr-img-fallback'
+        span.textContent = host.classList.contains('mr-gallery-main') ? '截图加载失败' : '失败'
+        host.appendChild(span)
+      }
+    }
+    img.addEventListener('error', bad, { once: true })
+    if (img.complete && !img.naturalWidth) bad()
+  })
+}
+
+function versionTypeLabel(t) {
+  const k = String(t || '').toLowerCase()
+  if (k === 'release') return '正式版'
+  if (k === 'beta') return 'Beta'
+  if (k === 'alpha') return 'Alpha'
+  return k || '未知类型'
+}
+
+/** 应用内在线资源详情：简介/截图/版本列表/更新日志/安装指定版本 */
+function openMrDetail(projectId) {
+  const mr = ensureMr()
+  const hit = (mr.results ?? []).find((x) => String(x.id) === String(projectId))
+  if (!hit) { toast('没有找到这个资源的详情，请重新搜索', 'err'); return }
+  const root = $('#modal-root')
+  if (!root) return
+  const seq = ++mrDetailSeq
+  clearModalEsc()
+  const needLoader = mr.type === 'mod' || mr.type === 'modpack'
+  const effLoader = needLoader ? mrEffectiveLoader(mr) : ''
+  const ctx = {
+    id: String(hit.id),
+    title: hit.title || hit.id,
+    author: hit.author || '',
+    icon: hit.icon || '',
+    description: hit.description || '',
+    downloads: hit.downloads || 0,
+    categories: Array.isArray(hit.categories) ? hit.categories : [],
+    source: mr.source === 'curseforge' ? 'curseforge' : 'modrinth',
+    kind: mr.type || 'mod',
+    needLoader,
+    gameVersion: currentMcVersion(),
+    loader: effLoader,
+    instanceId: S.st?.selectedVersion || '',
+    blockedIssues: hitCompatIssues(hit, mr, effLoader),
+    cfConfigured: S.cfStatus?.configured === true,
+  }
+  const st = {
+    loading: true, detail: null, detailErr: '',
+    versions: [], total: 0, versionsErr: '', moreErr: '',
+    versionsLoadingMore: false, selectedId: '', galleryIdx: 0,
+  }
+  const alive = () => seq === mrDetailSeq && !!root.querySelector('.mr-detail-modal')
+  const close = () => {
+    if (seq !== mrDetailSeq) return
+    clearModalEsc()
+    root.innerHTML = ''
+  }
+
+  function draw() {
+    if (seq !== mrDetailSeq) return
+    const detail = st.detail
+    const iconUrl = safeImgUrl(ctx.icon) || safeImgUrl(detail?.icon)
+    const author = ctx.author || detail?.author || ''
+    const followers = detail?.followers
+    const cats = (detail?.categories?.length ? detail.categories : ctx.categories) || []
+    const blocked = ctx.blockedIssues.length > 0
+    const gallery = (detail?.gallery ?? []).map((g) => ({ ...g, url: safeImgUrl(g.url) })).filter((g) => g.url)
+    if (st.galleryIdx >= gallery.length) st.galleryIdx = 0
+    const sel = st.versions.find((v) => v.id === st.selectedId) || null
+    const versionFilter = [ctx.gameVersion ? `MC ${ctx.gameVersion}` : '未安装版本', needLoader ? (ctx.loader ? `加载器 ${loaderName[ctx.loader] ?? ctx.loader}` : '未选择加载器') : ''].filter(Boolean).join(' / ')
+    const installedRec = S.st?.mrInstalled?.[ctx.id]
+    const summary = ctx.description ? `<p class="mr-detail-summary">${esc(ctx.description)}</p>` : ''
+
+    let bodyHtml = ''
+    if (ctx.source === 'curseforge') {
+      bodyHtml = `<div class="mr-detail-note">${ctx.cfConfigured
+        ? 'CurseForge 在线详情和版本列表暂未接入；请关闭弹窗后在列表直接安装最新兼容版。Modrinth 资源可在这里选择具体版本。'
+        : 'CurseForge 在线源尚未配置 API Key 或未确认条款，无法获取详情和版本列表；请到「设置 → CurseForge 在线源」配置后再试。'}</div>`
+    } else {
+      const bodyText = mdLite(detail?.body || '')
+      if (st.detailErr) {
+        bodyHtml += `<div class="mr-detail-note err">完整简介加载失败：${esc(st.detailErr)}<button class="btn xs ghost" id="mr-detail-retry" type="button">重试</button></div>`
+      } else if (st.loading && !detail) {
+        bodyHtml += '<div class="mr-detail-note">正在加载详情…</div>'
+      } else if (bodyText) {
+        bodyHtml += `<div class="mr-detail-section"><div class="mr-detail-subhead"><b>完整简介</b></div><div class="mr-detail-body">${esc(bodyText)}</div></div>`
+      }
+
+      if (gallery.length) {
+        const cur = gallery[st.galleryIdx] || gallery[0]
+        bodyHtml += `<div class="mr-detail-section"><div class="mr-detail-subhead"><b>截图画廊</b><span class="hint">${st.galleryIdx + 1} / ${gallery.length}</span></div>
+          <div class="mr-gallery-main"><img src="${esc(cur.url)}" alt="${esc(cur.title || ctx.title)}" loading="lazy"></div>
+          ${cur.title || cur.description ? `<div class="mr-gallery-cap">${esc(cur.title || '')}${cur.title && cur.description ? ' · ' : ''}${esc(cur.description || '')}</div>` : ''}
+          <div class="mr-gallery-thumbs">${gallery.map((g, i) => `<button type="button" class="mr-gallery-thumb ${i === st.galleryIdx ? 'on' : ''}" data-mr-gal="${i}" title="${esc(g.title || `截图 ${i + 1}`)}"><img src="${esc(g.url)}" alt="" loading="lazy"></button>`).join('')}</div>
+        </div>`
+      } else if (detail && !st.loading) {
+        bodyHtml += '<div class="mr-detail-note">作者未上传项目截图</div>'
+      }
+
+      let verHtml = ''
+      if (st.versionsErr && !st.versions.length) {
+        verHtml = `<div class="mr-detail-note err">${esc(st.versionsErr)}<button class="btn xs ghost" id="mr-detail-retry" type="button">重试</button></div>`
+      } else if (st.loading && !st.versions.length) {
+        verHtml = '<div class="mr-detail-note">正在加载兼容版本…</div>'
+      } else if (!st.versions.length) {
+        verHtml = '<div class="mr-detail-note">当前版本/加载器暂时没有可列出的兼容版本。</div>'
+      } else {
+        verHtml = `<div class="mr-ver-list">${st.versions.map((v) => {
+          const active = sel && sel.id === v.id
+          const installedSame = !!installedRec && isInstalledCurrent(installedRec) && String(installedRec.versionId || '') === String(v.id) && (installedRec.kind || 'mod') === ctx.kind
+          const gv = Array.isArray(v.gameVersions) ? v.gameVersions : []
+          const mcList = gv.slice(0, 4).join(', ') + (gv.length > 4 ? '…' : '')
+          const ldList = Array.isArray(v.loaders) ? v.loaders.join(' / ') : ''
+          return `<div class="mr-ver-row ${active ? 'on' : ''}" data-mr-ver-pick="${esc(v.id)}">
+            <div class="mr-ver-main">
+              <div class="mr-ver-title"><b>${esc(v.version || v.name || v.id)}</b><span class="chip ${v.versionType === 'release' ? 'release' : ''}">${esc(versionTypeLabel(v.versionType))}</span>${installedSame ? '<span class="chip current">已安装此版本</span>' : ''}</div>
+              <div class="mr-ver-meta">${mcList ? `<span>MC ${esc(mcList)}</span>` : ''}${ldList ? `<span>${esc(ldList)}</span>` : ''}${v.file ? `<span>${esc(v.file)}</span>` : ''}${v.size ? `<span>${fmtSize(v.size)}</span>` : ''}${v.date ? `<span>${esc(fmtDate(v.date))}</span>` : ''}<span>↓ ${fmtNum(v.downloads || 0)}</span></div>
+            </div>
+            <button class="btn sm ${active ? 'primary' : 'ghost'}" type="button" data-mr-install="${esc(ctx.id)}" data-mr-title="${esc(ctx.title)}" data-mr-target-version="${esc(v.id)}" ${blocked || mr.installing[ctx.id] ? 'disabled' : ''} title="${blocked ? esc(ctx.blockedIssues.join('；')) : '安装这个指定版本'}">${installedSame ? '重新安装此版本' : '安装此版本'}</button>
+          </div>`
+        }).join('')}</div>`
+        if (st.moreErr) verHtml += `<div class="mr-detail-note err">${esc(st.moreErr)}</div>`
+        if (st.versions.length < st.total) {
+          verHtml += `<div class="mr-more-wrap"><button class="btn sm" id="mr-detail-more" type="button" ${st.versionsLoadingMore ? 'disabled' : ''}>${st.versionsLoadingMore ? '加载中…' : `加载更多版本（还有 ${Math.max(0, st.total - st.versions.length)} 个）`}</button></div>`
+        } else if (st.total > 30) {
+          verHtml += '<div class="mr-more-wrap mr-more-end">已经到底了，没有更多版本</div>'
+        }
+        if (sel) {
+          const log = mdLite(sel.changelog || '')
+          verHtml += `<div class="mr-detail-section"><div class="mr-detail-subhead"><b>更新日志 · ${esc(sel.version || sel.name || sel.id)}</b><span class="hint">点上方版本可切换</span></div><div class="mr-changelog">${log ? esc(log) : '<span class="hint">这个版本没有填写更新日志</span>'}</div></div>`
+        }
+      }
+      bodyHtml += `<div class="mr-detail-section"><div class="mr-detail-subhead"><b>兼容版本${st.total ? `（共 ${st.total} 个）` : ''}</b><span class="hint">${esc(versionFilter)}</span></div>${verHtml}</div>`
+    }
+
+    root.innerHTML = `<div class="modal-mask">
+      <div class="modal modal-wide mr-detail-modal">
+        <div class="modal-head"><h3>${esc(ctx.title)}</h3><button class="icon-btn modal-x" id="mr-detail-x" type="button" title="关闭" aria-label="关闭">×</button></div>
+        <div class="mr-detail-top">
+          <div class="mr-detail-ico">${iconUrl ? `<img src="${esc(iconUrl)}" alt="" loading="lazy">` : '<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/></svg>'}</div>
+          <div class="mr-detail-info">
+            <div class="mr-detail-by">${esc(author || '未知作者')} · ${ctx.source === 'curseforge' ? 'CurseForge' : 'Modrinth'}</div>
+            <div class="mr-detail-stats"><span>↓ ${fmtNum(ctx.downloads || 0)} 次下载</span>${followers != null ? `<span>${fmtNum(followers)} 人关注</span>` : ''}</div>
+            <div class="mr-detail-cats">${cats.slice(0, 8).map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+            ${blocked ? `<div class="mr-warn">⚠ ${esc(ctx.blockedIssues.join('；'))}，不能在当前实例安装</div>` : ''}
+          </div>
+        </div>
+        ${summary}
+        ${bodyHtml}
+        <div class="acts"><button class="btn primary" id="mr-detail-close2" type="button">关闭</button></div>
+      </div>
+    </div>`
+
+    const x1 = root.querySelector('#mr-detail-x'); if (x1) x1.onclick = close
+    const x2 = root.querySelector('#mr-detail-close2'); if (x2) x2.onclick = close
+    const mask = root.querySelector('.modal-mask'); if (mask) mask.onclick = (e) => { if (e.target === mask) close() }
+    bindModalEsc(close)
+    bindGalleryFallback(root)
+    root.querySelectorAll('[data-mr-gal]').forEach((el) => (el.onclick = () => { st.galleryIdx = Number(el.dataset.mrGal) || 0; draw() }))
+    root.querySelectorAll('[data-mr-ver-pick]').forEach((el) => (el.onclick = (e) => {
+      if (e.target.closest('[data-mr-install]')) return
+      st.selectedId = el.dataset.mrVerPick
+      draw()
+    }))
+    root.querySelectorAll('[data-mr-ver-pick] [data-mr-install]').forEach((btn) => (btn.onclick = async (e) => {
+      e.stopPropagation()
+      if (btn.disabled || mr.installing[ctx.id]) return
+      btn.disabled = true
+      btn.textContent = '处理中…'
+      await mrInstall(btn)
+      if (alive()) draw()
+    }))
+    const more = root.querySelector('#mr-detail-more'); if (more) more.onclick = () => loadMore()
+    const retry = root.querySelector('#mr-detail-retry'); if (retry) retry.onclick = () => loadAll(true)
+  }
+
+  async function loadMore() {
+    if (st.versionsLoadingMore || st.versions.length >= st.total) return
+    st.versionsLoadingMore = true
+    st.moreErr = ''
+    draw()
+    try {
+      const r = await K.mrVersions(ctx.id, { gameVersion: ctx.gameVersion, loader: ctx.loader, kind: ctx.kind, offset: st.versions.length, limit: 30 })
+      if (!alive()) return
+      const seen = new Set(st.versions.map((v) => v.id))
+      const add = Array.isArray(r?.versions) ? r.versions.filter((v) => !seen.has(v.id)) : []
+      st.versions = [...st.versions, ...add]
+      st.total = Number(r?.total) || st.total
+    } catch (e) {
+      if (alive()) st.moreErr = '加载更多版本失败：' + String(e?.message ?? e)
+    } finally {
+      st.versionsLoadingMore = false
+      if (alive()) draw()
+    }
+  }
+
+  async function loadAll(force = false) {
+    if (st.loading && !force) return
+    st.loading = true
+    st.detailErr = ''
+    st.versionsErr = ''
+    st.moreErr = ''
+    if (!force) { st.versions = []; st.total = 0; st.selectedId = '' }
+    draw()
+    if (ctx.source === 'curseforge') {
+      st.loading = false
+      if (alive()) draw()
+      return
+    }
+    const lackLoader = needLoader && !ctx.loader
+    const pJob = K.mrProject(ctx.id)
+    const vJob = lackLoader ? Promise.resolve(null) : K.mrVersions(ctx.id, { gameVersion: ctx.gameVersion, loader: ctx.loader, kind: ctx.kind, offset: 0, limit: 30 })
+    const [pRes, vRes] = await Promise.allSettled([pJob, vJob])
+    if (!alive()) return
+    st.loading = false
+    if (pRes.status === 'fulfilled') st.detail = pRes.value
+    else st.detailErr = String(pRes.reason?.message ?? pRes.reason ?? '加载失败')
+    if (lackLoader) {
+      st.versions = []
+      st.total = 0
+      st.versionsErr = '当前没有可用加载器，无法列出兼容版本'
+    } else if (vRes.status === 'fulfilled') {
+      const r = vRes.value || {}
+      st.versions = Array.isArray(r.versions) ? r.versions : []
+      st.total = Number(r.total) || st.versions.length
+      if (!st.versions.some((v) => v.id === st.selectedId)) st.selectedId = st.versions[0]?.id || ''
+    } else {
+      st.versions = []
+      st.total = 0
+      st.versionsErr = String(vRes.reason?.message ?? vRes.reason ?? '加载失败')
+    }
+    if (alive()) draw()
+  }
+
+  draw()
+  loadAll(true)
+}
+
 async function mrInstall(btn) {
   const mr = S.mr
   if (!mr) return
   const id = btn.dataset.mrInstall
   const title = btn.dataset.mrTitle || id
+  const targetVersionId = btn.dataset.mrTargetVersion || ''
+  // 点击时就锁定实例：排队/预检期间切版本，不能把旧条件选出的资源写进新当前实例。
+  const instanceId = S.st?.selectedVersion || ''
   const ver = currentMcVersion()
   const needLoader = mr.type === 'mod' || mr.type === 'modpack'
   const effLoader = needLoader ? mrEffectiveLoader(mr) : ''
   if (needLoader && !effLoader) { toast('当前版本没有加载器，先安装 Fabric / Quilt / Forge / NeoForge', 'err'); return }
 
-  // 安装前预检：这个模组会带哪些前置、有没有前置根本装不了
-  if (mr.type === 'mod') {
+  // 安装前预检：这个模组会带哪些前置、有没有前置根本装不了（CurseForge 走自身依赖字段）
+  if (mr.type === 'mod' && mr.source !== 'curseforge') {
     mr.installing[id] = '检查前置…'
     render()
     let pv = null
     try {
-      pv = await K.mrPreview({ projectId: id, kind: 'mod', gameVersion: ver, loader: effLoader })
+      pv = await K.mrPreview({ projectId: id, kind: 'mod', gameVersion: ver, loader: effLoader, targetVersionId })
     } catch (e) {
       pv = null
       toast('前置检查失败，将直接尝试安装：' + String(e?.message ?? e), 'err')
@@ -641,37 +935,59 @@ async function mrInstall(btn) {
   }
 
   async function runInstall() {
+  const taskToken = newTaskToken()
   mr.installing[id] = '0%'
   render()
   const label = (txt) => {
-    const b = document.querySelector(`[data-mr-install="${id}"]`)
+    const b = document.querySelector(`.mr-detail-modal [data-mr-install="${id}"]`) || document.querySelector(`[data-mr-install="${id}"]`)
     if (b) b.textContent = txt
   }
-  const off = K.on?.('kernel:progress', (p) => {
-    if (!p) return
+  const off = api.on('kernel:progress', (p) => {
+    if (!p || p.taskToken !== taskToken) return
     if (p.percent != null) label(p.percent + '%')
     else if (p.stage === 'files' && p.total) label(`${p.done}/${p.total}`)
     else if (p.stage === 'extract') label('解压中…')
     else if (p.stage === 'dependency') label('前置…')
   })
   try {
-    const r = await K.mrInstall({
+    const isCf = mr.source === 'curseforge'
+    const r = isCf ? await K.curseforgeInstall({
       projectId: id,
       kind: mr.type,
       gameVersion: ver,
       loader: needLoader ? effLoader : '',
       title,
-    })
+      versionId: instanceId,
+    }, taskToken) : await K.mrInstall({
+      projectId: id,
+      kind: mr.type,
+      gameVersion: ver,
+      loader: needLoader ? effLoader : '',
+      title,
+      versionId: instanceId,
+      targetVersionId,
+    }, taskToken)
     await refreshState()
     const skipN = (r.problems ?? []).length
     const fillN = (r.depsFilled ?? []).length
     const msg = r.kind === 'modpack'
-      ? `整合包「${r.name}」已导入，${r.mods} 个模组${r.failed ? `，${r.failed} 个下载失败` : ''}`
-      : r.depsInstalled || fillN
-        ? `已装好 ${title} 与 ${r.depsInstalled ?? 0} 个前置${fillN ? `，另补 ${fillN} 个` : ''}${skipN ? `，${skipN} 个前置没装上` : ''}`
-        : `已装好 ${r.file}${skipN ? `，${skipN} 个前置没装上` : ''}`
+      ? (r.directPlay !== false
+        ? `整合包「${r.name}」已安装并创建独立实例${r.versionId ? `「${r.versionId}」` : ''}，现在可以直接开始游戏`
+        : `整合包「${r.name}」已导入，但没能直接创建实例：${r.pendingReason || '请到下载页版本管理里重试应用'}`)
+      : isCf
+        ? `已装好 ${r.file || title}${(r.installed ?? []).length > 1 ? `，并补全 ${r.installed.length - 1} 个前置` : ''}${skipN ? `，但有 ${skipN} 个必需前置没装上` : ''}`
+        : r.depsInstalled || fillN
+          ? `已装好 ${title} 与 ${r.depsInstalled ?? 0} 个前置${fillN ? `，另补 ${fillN} 个` : ''}${skipN ? `，${skipN} 个前置没装上` : ''}`
+          : `已装好 ${r.file}${skipN ? `，${skipN} 个前置没装上` : ''}`
     if (r.kind === 'modpack') {
-      toast(msg, 'ok')
+      toast(msg, r.directPlay !== false ? 'ok' : 'err')
+      if (r.directPlay !== false) {
+        await refreshState()
+        clearModalEsc()
+        const mroot = $('#modal-root')
+        if (mroot) mroot.innerHTML = ''
+        nav('home')
+      }
     } else {
       toast(msg, skipN ? 'err' : 'ok', {
         action: '查看明细', duration: skipN ? 10000 : 7000,
@@ -705,14 +1021,20 @@ async function loadUpdates(force = false) {
   if (S.page === 'mods') render()
   updatesInflight = (async () => {
     try {
-      const list = await K.checkUpdates()
-      S.updates = { list: Array.isArray(list) ? list : [], at: Date.now(), vid }
+      const checked = await K.checkUpdates(vid)
+      const list = Array.isArray(checked) ? checked : (checked?.updates ?? [])
+      const errors = Array.isArray(checked?.errors) ? checked.errors : []
+      S.updates = { list, errors, at: Date.now(), vid }
+      S.updatesErr = errors.length ? errors.map((e) => `${e.title || e.projectId}：${e.error}`).join('；') : ''
     } catch (e) {
       S.updatesErr = String(e.message ?? e)
     } finally {
       S.updatesLoading = false
       updatesInflight = null
-      if (S.page === 'mods') render()
+      if (S.page === 'mods') {
+        render()
+        if (S.st?.selectedVersion !== vid) loadUpdates(true)
+      }
     }
   })()
   return updatesInflight
@@ -720,11 +1042,13 @@ async function loadUpdates(force = false) {
 
 async function updateOne(projectId) {
   if (!projectId || S.updating) return
+  const instanceId = S.st?.selectedVersion || ''
+  const taskToken = newTaskToken()
   S.updating = true
   S.updMsg = '正在更新…'
   render()
-  const off = K.on?.('kernel:progress', (p) => {
-    if (p?.stage === 'update') {
+  const off = api.on('kernel:progress', (p) => {
+    if (p?.taskToken === taskToken && p?.stage === 'update') {
       S.updMsg = p.message || S.updMsg
       const el = $('#upd-msg')
       if (el) el.textContent = S.updMsg
@@ -735,7 +1059,7 @@ async function updateOne(projectId) {
     }
   })
   try {
-    const r = await K.updateProject(projectId, { instance: S.st.selectedVersion })
+    const r = await K.updateProject(projectId, { instance: instanceId }, taskToken)
     toast(r.alreadyLatest ? '已经是最新版本' : `已更新 ${r.title || projectId} → ${r.version || '最新版'}`, 'ok')
   } catch (e) {
     toast('更新失败：' + String(e.message ?? e), 'err')
@@ -752,18 +1076,20 @@ async function updateOne(projectId) {
 
 async function updateAll() {
   if (S.updating) return
+  const instanceId = S.st?.selectedVersion || ''
+  const taskToken = newTaskToken()
   S.updating = true
   S.updMsg = '准备更新…'
   render()
-  const off = K.on?.('kernel:progress', (p) => {
-    if (p?.stage === 'update' || p?.stage === 'snapshot') {
+  const off = api.on('kernel:progress', (p) => {
+    if (p?.taskToken === taskToken && (p?.stage === 'update' || p?.stage === 'snapshot')) {
       S.updMsg = p.message || S.updMsg
       const el = $('#upd-msg')
       if (el) el.textContent = S.updMsg
     }
   })
   try {
-    const r = await K.updateAll(S.st.selectedVersion)
+    const r = await K.updateAll(instanceId, undefined, taskToken)
     if (!r.total) toast('已是最新，没有可更新的项目', 'ok')
     else if (r.failed) toast(`更新完成：成功 ${r.updated} 项，失败 ${r.failed} 项${r.snapshot ? ` · 更新前快照 ${r.snapshot}` : ''}`, 'err')
     else toast(`已更新 ${r.updated} 项${r.snapshot ? `（更新前已自动创建快照 ${r.snapshot}）` : ''}`, 'ok')
@@ -790,5 +1116,5 @@ async function updateAll() {
   }
 }
 
-  return { isInstalledCurrent, updatesForCurrent, updatesBanner, loadModScan, conflictBanner, duplicateBanner, openSnapshotModal, recGroupTip, recBarHtml, pageMods, mrBody, autoMrRefresh, mrSearch, mrInstall, loadUpdates, updateOne, updateAll }
+  return { isInstalledCurrent, updatesForCurrent, updatesBanner, loadModScan, conflictBanner, duplicateBanner, openSnapshotModal, openMrDetail, recGroupTip, recBarHtml, pageMods, mrBody, autoMrRefresh, mrSearch, mrInstall, loadUpdates, updateOne, updateAll }
 }

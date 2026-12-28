@@ -1,7 +1,7 @@
 /* 第七批界面文案：常见状态、账户与下载选项 */
 export default {
   en_us: {
-    '待机中': 'Standby',
+    '准备就绪': 'Standby',
     '运行': 'Running',
     '正式版': 'Release',
     '自定义': 'Custom',
@@ -19,7 +19,7 @@ export default {
     '未进入': 'Never visited',
   },
   zh_tw: {
-    '待机中': '待機中',
+    '准备就绪': '待機中',
     '运行': '執行中',
     '正式版': '正式版',
     '自定义': '自訂',
@@ -37,7 +37,7 @@ export default {
     '未进入': '未進入',
   },
   zh_hk: {
-    '待机中': '待機中',
+    '准备就绪': '待機中',
     '运行': '執行中',
     '正式版': '正式版',
     '自定义': '自訂',
@@ -55,7 +55,7 @@ export default {
     '未进入': '未進入',
   },
   ja_jp: {
-    '待机中': '待機中',
+    '准备就绪': '待機中',
     '运行': '実行中',
     '正式版': '正式版',
     '自定义': 'カスタム',
@@ -73,7 +73,7 @@ export default {
     '未进入': '未プレイ',
   },
   ko_kr: {
-    '待机中': '대기 중',
+    '准备就绪': '대기 중',
     '运行': '실행 중',
     '正式版': '정식 버전',
     '自定义': '사용자 지정',
@@ -91,7 +91,7 @@ export default {
     '未进入': '플레이한 적 없음',
   },
   de_de: {
-    '待机中': 'Im Standby',
+    '准备就绪': 'Im Standby',
     '运行': 'Läuft',
     '正式版': 'Release',
     '自定义': 'Benutzerdefiniert',
@@ -109,7 +109,7 @@ export default {
     '未进入': 'Nie gespielt',
   },
   fr_fr: {
-    '待机中': 'En veille',
+    '准备就绪': 'En veille',
     '运行': 'En cours',
     '正式版': 'Version finale',
     '自定义': 'Personnalisé',
@@ -127,7 +127,7 @@ export default {
     '未进入': 'Jamais lancé',
   },
   es_es: {
-    '待机中': 'En espera',
+    '准备就绪': 'En espera',
     '运行': 'En ejecución',
     '正式版': 'Versión estable',
     '自定义': 'Personalizado',
@@ -145,7 +145,7 @@ export default {
     '未进入': 'Nunca visitado',
   },
   ru_ru: {
-    '待机中': 'Ожидание',
+    '准备就绪': 'Ожидание',
     '运行': 'Запущено',
     '正式版': 'Релиз',
     '自定义': 'Пользовательский',
@@ -163,7 +163,7 @@ export default {
     '未进入': 'Ещё не заходил',
   },
   pt_br: {
-    '待机中': 'Em espera',
+    '准备就绪': 'Em espera',
     '运行': 'Em execução',
     '正式版': 'Versão oficial',
     '自定义': 'Personalizado',
@@ -181,7 +181,7 @@ export default {
     '未进入': 'Nunca visitado',
   },
   it_it: {
-    '待机中': 'In attesa',
+    '准备就绪': 'In attesa',
     '运行': 'In esecuzione',
     '正式版': 'Versione stabile',
     '自定义': 'Personalizzato',
@@ -199,7 +199,7 @@ export default {
     '未进入': 'Mai visitato',
   },
   nl_nl: {
-    '待机中': 'Stand-by',
+    '准备就绪': 'Stand-by',
     '运行': 'Actief',
     '正式版': 'Release',
     '自定义': 'Aangepast',
@@ -217,7 +217,7 @@ export default {
     '未进入': 'Nooit geweest',
   },
   pl_pl: {
-    '待机中': 'W trybie gotowości',
+    '准备就绪': 'W trybie gotowości',
     '运行': 'Uruchomiona',
     '正式版': 'Wersja stabilna',
     '自定义': 'Niestandardowe',
@@ -235,7 +235,7 @@ export default {
     '未进入': 'Jeszcze nie odwiedzone',
   },
   tr_tr: {
-    '待机中': 'Beklemede',
+    '准备就绪': 'Beklemede',
     '运行': 'Çalışıyor',
     '正式版': 'Kararlı sürüm',
     '自定义': 'Özel',
@@ -253,7 +253,7 @@ export default {
     '未进入': 'Hiç girilmedi',
   },
   uk_ua: {
-    '待机中': 'Очікування',
+    '准备就绪': 'Очікування',
     '运行': 'Запущено',
     '正式版': 'Реліз',
     '自定义': 'Власний',
@@ -271,7 +271,7 @@ export default {
     '未进入': 'Ще не заходили',
   },
   vi_vn: {
-    '待机中': 'Đang chờ',
+    '准备就绪': 'Đang chờ',
     '运行': 'Đang chạy',
     '正式版': 'Bản chính thức',
     '自定义': 'Tùy chỉnh',
@@ -289,7 +289,7 @@ export default {
     '未进入': 'Chưa vào lần nào',
   },
   th_th: {
-    '待机中': 'สแตนด์บาย',
+    '准备就绪': 'สแตนด์บาย',
     '运行': 'กำลังทำงาน',
     '正式版': 'เวอร์ชันทางการ',
     '自定义': 'กำหนดเอง',
@@ -307,7 +307,7 @@ export default {
     '未进入': 'ยังไม่เคยเข้า',
   },
   ar_sa: {
-    '待机中': 'في الانتظار',
+    '准备就绪': 'في الانتظار',
     '运行': 'قيد التشغيل',
     '正式版': 'الإصدار الرسمي',
     '自定义': 'مخصص',
@@ -325,7 +325,7 @@ export default {
     '未进入': 'لم تتم زيارته',
   },
   he_il: {
-    '待机中': 'בהמתנה',
+    '准备就绪': 'בהמתנה',
     '运行': 'פועל',
     '正式版': 'גרסה רשמית',
     '自定义': 'מותאם אישית',
@@ -343,7 +343,7 @@ export default {
     '未进入': 'טרם ביקרת',
   },
   id_id: {
-    '待机中': 'Siaga',
+    '准备就绪': 'Siaga',
     '运行': 'Berjalan',
     '正式版': 'Rilis resmi',
     '自定义': 'Kustom',
@@ -361,7 +361,7 @@ export default {
     '未进入': 'Belum pernah masuk',
   },
   ms_my: {
-    '待机中': 'Sedia',
+    '准备就绪': 'Sedia',
     '运行': 'Sedang berjalan',
     '正式版': 'Versi rasmi',
     '自定义': 'Tersuai',
@@ -379,7 +379,7 @@ export default {
     '未进入': 'Belum pernah masuk',
   },
   hi_in: {
-    '待机中': 'स्टैंडबाय',
+    '准备就绪': 'स्टैंडबाय',
     '运行': 'चल रहा है',
     '正式版': 'स्थिर संस्करण',
     '自定义': 'कस्टम',
@@ -397,7 +397,7 @@ export default {
     '未进入': 'कभी नहीं गए',
   },
   cs_cz: {
-    '待机中': 'Pohotovost',
+    '准备就绪': 'Pohotovost',
     '运行': 'Běží',
     '正式版': 'Stabilní verze',
     '自定义': 'Vlastní',
@@ -415,7 +415,7 @@ export default {
     '未进入': 'Zatím nenavštíveno',
   },
   sv_se: {
-    '待机中': 'Standby',
+    '准备就绪': 'Standby',
     '运行': 'Körs',
     '正式版': 'Stabil version',
     '自定义': 'Anpassad',
@@ -433,7 +433,7 @@ export default {
     '未进入': 'Aldrig besökt',
   },
   da_dk: {
-    '待机中': 'Standby',
+    '准备就绪': 'Standby',
     '运行': 'Kører',
     '正式版': 'Stabil version',
     '自定义': 'Tilpasset',
@@ -451,7 +451,7 @@ export default {
     '未进入': 'Aldrig besøgt',
   },
   fi_fi: {
-    '待机中': 'Valmiustila',
+    '准备就绪': 'Valmiustila',
     '运行': 'Käynnissä',
     '正式版': 'Vakaa versio',
     '自定义': 'Mukautettu',
@@ -469,7 +469,7 @@ export default {
     '未进入': 'Ei vielä käyty',
   },
   no_no: {
-    '待机中': 'Standby',
+    '准备就绪': 'Standby',
     '运行': 'Kjører',
     '正式版': 'Stabil versjon',
     '自定义': 'Tilpasset',
@@ -487,7 +487,7 @@ export default {
     '未进入': 'Aldri besøkt',
   },
   el_gr: {
-    '待机中': 'Αναμονή',
+    '准备就绪': 'Αναμονή',
     '运行': 'Σε λειτουργία',
     '正式版': 'Σταθερή έκδοση',
     '自定义': 'Προσαρμοσμένο',
@@ -505,7 +505,7 @@ export default {
     '未进入': 'Δεν έχετε μπει ποτέ',
   },
   hu_hu: {
-    '待机中': 'Készenlét',
+    '准备就绪': 'Készenlét',
     '运行': 'Fut',
     '正式版': 'Stabil kiadás',
     '自定义': 'Egyéni',

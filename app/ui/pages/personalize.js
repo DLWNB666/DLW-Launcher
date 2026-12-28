@@ -3,12 +3,12 @@ export function createPersonalizePage(h) {
   const { S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render } = h
 
   const THEMES = [
-    { id: 'clear', name: '通透质感', desc: '4px 轻模糊，玻璃近乎无底色' },
-    { id: 'crystal', name: '水晶玻璃', desc: '10px 轻模糊，透亮并保留折射高光' },
-    { id: 'liquid', name: '液态玻璃', desc: '18px 中模糊 + 160% 饱和，半透水感' },
-    { id: 'haze', name: '雾面玻璃', desc: '28px 重模糊，乳雾遮罩更柔和' },
-    { id: 'frost', name: '冰霜磨砂', desc: '38px 超重模糊 + 冰晶高光，接近磨砂' },
-    { id: 'solid', name: '磨砂纯色', desc: '零模糊不透明，最省性能' },
+    { id: 'clear', name: '通透质感', desc: '0px 零模糊，近乎无底色，六档中最通透' },
+    { id: 'crystal', name: '水晶玻璃', desc: '3px 轻模糊，透亮折射，透明度次之' },
+    { id: 'liquid', name: '液态玻璃', desc: '6px 中模糊 + 158% 饱和，半透水感' },
+    { id: 'haze', name: '雾面玻璃', desc: '9px 重模糊，乳雾遮罩逐级加厚' },
+    { id: 'frost', name: '冰霜磨砂', desc: '12px 重模糊 + 冰晶高光，仍透出背景' },
+    { id: 'solid', name: '磨砂纯色', desc: '零模糊全不透明，六档中最厚实' },
   ]
 
 function hslToHex(h, s, l) {
@@ -58,13 +58,19 @@ function nearestPaletteHueIndex(hex, palette) {
 
 function pagePersonalize() {
   const cfg = S.st.config
+  const layoutMode = cfg.layoutMode === 'simple' ? 'simple' : 'rich'
   const mode = cfg.mode === 'light' ? 'light' : 'dark'
   const brightness = Number.isFinite(Number(cfg.brightness))
     ? Math.max(0, Math.min(100, Math.round(Number(cfg.brightness))))
     : (mode === 'light' ? 100 : 0)
-  const adjust = cfg.themeAdjust === 'wheel' ? 'wheel' : 'brightness'
-  const isWheel = adjust === 'wheel'
-  const accentHex = String(cfg.accent || '#7F3CE2').toUpperCase()
+  const accentHex = String(cfg.accent || '#3CB8E2').toUpperCase()
+  const priority = cfg.themePriority === 'brightness' ? 'brightness' : 'color'
+  const accentFlow = cfg.accentFlow === 'trbl' || cfg.accentFlow === 'full' ? cfg.accentFlow : 'tlbr'
+  const accentFlowHint = accentFlow === 'full'
+    ? '全色系覆盖，不递减'
+    : accentFlow === 'trbl'
+      ? '右上→左下递减，右上角有主色'
+      : '左上→右下递减，左上角有主色'
   const ringIdx = nearestHueIndex(cfg.accent)
   const ringHandleDeg = ringIdx * 15
   const bgColorHex = /^#[0-9a-f]{6}$/i.test(String(cfg.bgColor || '')) ? String(cfg.bgColor).toUpperCase() : BG_COLOR_DEFAULT
@@ -82,9 +88,7 @@ function pagePersonalize() {
       ? `当前：自定义图片${bg.image ? ` · ${bg.image}` : ''}`
       : bgType === 'video'
         ? `当前：自定义视频${bg.video ? ` · ${bg.video}` : ''}${bg.hasPoster ? ' · 静态封面已就绪' : (cfg.bgMotion === false ? ' · 性能模式（降级静态图）' : ' · 静态封面生成中')}`
-        : isWheel
-          ? `当前：内置背景色 ${esc(bgColorHex)} + DLW logo`
-          : `当前：内置${brightness >= 50 ? '白色' : '灰色'}背景 + DLW logo`
+        : `当前：内置背景色 ${esc(bgColorHex)} · 明暗 ${brightness}% · ${priority === 'brightness' ? '明暗优先' : '背景色优先'} + DLW logo`
   return `
   <div class="page">
     <div class="page-head">
@@ -92,26 +96,48 @@ function pagePersonalize() {
       <div class="right"><button class="btn sm ghost" id="reset-look" title="还原为初始外观（只重置外观）">恢复默认外观</button></div>
     </div>
 
+    <section class="glass card hm-layout-setting" id="set-layout-mode">
+      <div class="setting">
+        <div class="info">
+          <b>界面布局</b>
+          <span>简洁版只保留核心启动块，繁华版显示完整主页信息；切换立即生效，不重置主题、账户和教程进度</span>
+        </div>
+        <div class="ctrl">
+          <div class="seg" id="seg-layout-mode" role="group" aria-label="主页布局模式">
+            <button type="button" data-v="simple" aria-pressed="${layoutMode === 'simple'}" title="只保留 3D 皮肤、当前版本、启动按钮和左下叠卡">简洁版</button>
+            <button type="button" data-v="rich" aria-pressed="${layoutMode === 'rich'}" title="完整主页：已安装版本、场景准备、最近联机、资源监控、预设皮肤与账号卡">繁华版</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="glass card">
       <div class="card-head">
         <div class="card-title">主题外观</div>
-        <div class="seg theme-adjust-seg" id="theme-adjust" role="tablist" aria-label="主题外观调节方式">
-          <button type="button" data-adjust="brightness" aria-pressed="${adjust === 'brightness'}">明暗</button>
-          <button type="button" data-adjust="wheel" aria-pressed="${isWheel}">背景色环</button>
-        </div>
       </div>
-      <div class="theme-adjust-row ${isWheel ? 'is-off' : 'is-on'}" id="adjust-brightness" aria-disabled="${isWheel}">
-        <div class="info"><b>明暗调节</b><span>${isWheel ? '未启用 · 切换到「明暗」后可用，当前明暗值已保留' : '当前启用 · 拖动滑块调整整体明暗，背景色环已停用'}</span></div>
+      <div class="theme-adjust-row" id="adjust-brightness">
+        <div class="info">
+          <div class="theme-adjust-head">
+            <b>明暗调节</b>
+            <div class="seg theme-priority-seg" id="theme-priority" role="group" aria-label="底色调节优先级">
+              <button type="button" data-priority="color" aria-pressed="${priority === 'color'}">背景色优先</button>
+              <button type="button" data-priority="brightness" aria-pressed="${priority === 'brightness'}">明暗优先</button>
+            </div>
+          </div>
+          <span>${priority === 'brightness'
+            ? '明暗优先 · 滑块决定底色深浅，12 色环为底色叠加一层同色相淡染'
+            : '背景色优先 · 12 色环决定色相，明暗滑块只调节该色的深浅'}</span>
+        </div>
         <div class="ctrl"><div class="mode-slider">
           <span class="mode-end">暗色</span>
-          <input type="range" id="brightness-range" min="0" max="100" step="1" value="${brightness}" aria-label="明暗模式" style="--pct:${brightness}%" ${isWheel ? 'disabled' : ''}>
+          <input type="range" id="brightness-range" min="0" max="100" step="1" value="${brightness}" aria-label="明暗模式" style="--pct:${brightness}%">
           <span class="mode-end">亮色</span>
           <output id="brightness-value" for="brightness-range">${brightness}%</output>
         </div></div>
       </div>
-      <div class="theme-adjust-row ${isWheel ? 'is-on' : 'is-off'}" id="adjust-bgcolor" aria-disabled="${!isWheel}">
-        <div class="info"><b>背景颜色 · 12 色环</b><span>${isWheel ? '当前启用 · 点击或拖动 12 个色块调整背景颜色（色相清晰可区分，文字与标志自动适配），明暗调节已停用' : '未启用 · 切换到「背景色环」后可用，当前背景颜色已保留'}</span></div>
-        <div class="ctrl"><div class="hue-wheel hue-wheel-12" id="bg-hue-wheel" role="slider" tabindex="${isWheel ? '0' : '-1'}" aria-label="背景颜色 12 色环" aria-valuemin="0" aria-valuemax="11" aria-valuenow="${bgRingIdx}" aria-valuetext="${esc(bgColorHex)}" aria-disabled="${!isWheel}" style="background:${bgRingGradient}">
+      <div class="theme-adjust-row" id="adjust-bgcolor">
+        <div class="info"><b>背景颜色 · 12 色环</b><span>选择背景色相（12 色清晰可区分），再配合上方明暗滑块调节深浅</span></div>
+        <div class="ctrl"><div class="hue-wheel hue-wheel-12" id="bg-hue-wheel" role="slider" tabindex="0" aria-label="背景颜色 12 色环" aria-valuemin="0" aria-valuemax="11" aria-valuenow="${bgRingIdx}" aria-valuetext="${esc(bgColorHex)}" style="background:${bgRingGradient}">
           <div class="hue-wheel-center">
             <i class="hue-wheel-dot" id="bg-hue-dot" style="background:${esc(bgColorHex)}"></i>
             <span id="bg-hue-value">${esc(bgColorHex)}</span>
@@ -127,14 +153,24 @@ function pagePersonalize() {
           </button>`).join('')}
       </div>
       <div class="setting theme-accent-setting">
-        <div class="info"><b>主色调 · 24 色环</b><span>点击或拖动 24 个色块调整强调色（按钮、高亮、选中态），与明暗 / 背景颜色互不影响</span></div>
-        <div class="ctrl"><div class="hue-wheel hue-wheel-24" id="hue-wheel" role="slider" tabindex="0" aria-label="主色调 24 色环" aria-valuemin="0" aria-valuemax="23" aria-valuenow="${ringIdx}" aria-valuetext="${esc(accentHex)}" aria-disabled="false" style="background:${ringGradient}">
-          <div class="hue-wheel-center">
-            <i class="hue-wheel-dot" id="hue-dot" style="background:${esc(accentHex)}"></i>
-            <span id="hue-value">${esc(accentHex)}</span>
+        <div class="info"><b>主色调 · 24 色环</b><span>点击或拖动 24 个色块调整强调色（按钮、高亮、选中态）；渗色方向：${accentFlowHint}</span></div>
+        <div class="ctrl accent-ctrl">
+          <div class="accent-flow-box">
+            <span class="accent-flow-cap">渗色方向</span>
+            <div class="seg accent-flow-seg" id="accent-flow" role="group" aria-label="主色调渗色方向">
+              <button type="button" data-flow="tlbr" aria-pressed="${accentFlow === 'tlbr'}" title="左上角有主色，向右下角逐渐递减">左上→右下</button>
+              <button type="button" data-flow="trbl" aria-pressed="${accentFlow === 'trbl'}" title="右上角有主色，向左下角逐渐递减">右上→左下</button>
+              <button type="button" data-flow="full" aria-pressed="${accentFlow === 'full'}" title="不递减，全色系均匀覆盖">全色系</button>
+            </div>
           </div>
-          <div class="hue-wheel-handle" id="hue-handle" style="transform: rotate(${ringHandleDeg}deg) translateY(-55px)"></div>
-        </div></div>
+          <div class="hue-wheel hue-wheel-24" id="hue-wheel" role="slider" tabindex="0" aria-label="主色调 24 色环" aria-valuemin="0" aria-valuemax="23" aria-valuenow="${ringIdx}" aria-valuetext="${esc(accentHex)}" aria-disabled="false" style="background:${ringGradient}">
+            <div class="hue-wheel-center">
+              <i class="hue-wheel-dot" id="hue-dot" style="background:${esc(accentHex)}"></i>
+              <span id="hue-value">${esc(accentHex)}</span>
+            </div>
+            <div class="hue-wheel-handle" id="hue-handle" style="transform: rotate(${ringHandleDeg}deg) translateY(-55px)"></div>
+          </div>
+        </div>
       </div>
     </section>
 

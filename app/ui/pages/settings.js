@@ -48,12 +48,14 @@ function pageSettings() {
   const gcPreset = ['default', 'g1gc', 'zgc'].includes(String(cfg.gcPresetByVersion?.[jvmVid] || 'default')) ? String(cfg.gcPresetByVersion?.[jvmVid] || 'default') : 'default'
   const hiddenNav = new Set(Array.isArray(cfg.hiddenNav) ? cfg.hiddenNav : [])
   const gameRoots = st.roots?.roots ?? []
+  const rootQueueBusy = (S.tasks || []).some((t) => t.status === 'running' || t.status === 'queued' || t.status === 'paused')
+  const rootChangeBlocked = !!st.running || rootQueueBusy
   const curPrio = ['normal', 'belowNormal', 'aboveNormal', 'high'].includes(cfg.gamePriority) ? cfg.gamePriority : 'normal'
   const jvmRaw = cfg.jvmArgsByVersion?.[jvmVid]
   const jvmCustom = Array.isArray(jvmRaw) ? jvmRaw.join(' ') : String(jvmRaw || '')
   const zgcOk = Number(jvmMem) > 8192
   const up = S.appUpdateInfo || null
-  const curAppVer = up?.currentVersion || '0.2.0'
+  const curAppVer = up?.currentVersion || '0.1.0'
   const upPackaged = up ? !!up.packaged : false
   const upInstalled = up ? !!up.installed : false
   const uck = S.appUpdateCheck || null
@@ -64,22 +66,46 @@ function pageSettings() {
   const uMsg = S.appUpdateMsg || ''
   const uPendingMatch = !!(uPending && uck?.hasUpdate && String(uPending.version) === String(uck.latestVersion))
   const uCanApply = !!(uPending && (!uck || uPendingMatch))
-  let uStatus = '尚未检查。会拉取清单比较版本；下载后校验 SHA256，通过才替换，且不会覆盖 .minecraft 用户数据。'
+  let uStatus = '启动器启动时会自动检查更新；也可以在这里手动检查。下载后校验 SHA256，通过才替换，且不会覆盖 .minecraft 用户数据。'
   if (uBusy === 'download' && uMsg) uStatus = uMsg
   else if (uBusy === 'check') uStatus = '正在获取更新清单…'
   else if (uBusy === 'apply') uStatus = uMsg || '正在启动替换脚本并退出…'
   else if (!uErr && uck) uStatus = uck.hasUpdate ? `发现新版本 v${uck.latestVersion}（当前 v${curAppVer}）${uck.notes ? ' · ' + uck.notes : ''}` : `已是最新版本 v${curAppVer}（清单 v${uck.latestVersion}）`
   else if (!uErr && uPending && !uck) uStatus = `已下载 v${uPending.version} 更新包并校验通过，可直接重启并更新`
 
+  // 语言下拉分组：常用（固定 10）/ 已翻译 / 更多，每个 locale 只出现一次，共 145
+  const COMMON_LANGS = ['zh_cn', 'zh_tw', 'zh_hk', 'en_us', 'ja_jp', 'ko_kr', 'de_de', 'fr_fr', 'es_es', 'ru_ru']
+  const commonSet = new Set(COMMON_LANGS)
+  const curLang = cfg.lang || 'zh_cn'
+  const untransTag = (code) => isTranslated(code) ? '' : (curLang === 'zh_cn' ? '（未翻译）' : (curLang === 'zh_tw' || curLang === 'zh_hk' ? '（未翻譯）' : ' (untranslated)'))
+  const langOpt = (code) => `<option value="${code}" ${curLang === code ? 'selected' : ''}>${esc(langLabel(code, curLang))} · ${code}${untransTag(code)}</option>`
+  const langGroupHtml = `<optgroup label="常用">${COMMON_LANGS.map(langOpt).join('')}</optgroup>
+      <optgroup label="已翻译">${MC_LANGUAGES.filter((c) => isTranslated(c) && !commonSet.has(c)).map(langOpt).join('')}</optgroup>
+      <optgroup label="更多">${MC_LANGUAGES.filter((c) => !isTranslated(c)).map(langOpt).join('')}</optgroup>`
+
   return `
   <div class="page settings-page">
     <div class="page-head"><h1>设置</h1><span class="sub">改动即时保存</span></div>
     <div class="set-nav glass" id="set-nav" role="navigation" aria-label="设置分组">
-      <button type="button" class="set-nav-item on" data-set-jump="set-lang">界面与语言</button>
+      <button type="button" class="set-nav-item on" data-set-jump="set-shortcut">快捷方式</button>
+      <button type="button" class="set-nav-item" data-set-jump="set-lang">界面与语言</button>
+      <button type="button" class="set-nav-item" data-set-jump="set-guide">新手引导</button>
       <button type="button" class="set-nav-item" data-set-jump="set-java">Java 与性能</button>
+      <button type="button" class="set-nav-item" data-set-jump="set-network">下载与网络</button>
       <button type="button" class="set-nav-item" data-set-jump="set-game">游戏行为</button>
       <button type="button" class="set-nav-item" data-set-jump="set-update">关于与更新</button>
     </div>
+
+    <section class="glass card" id="set-shortcut">
+      <div class="card-head">
+        <div class="card-title">快捷方式</div>
+        <span class="hint">在桌面生成启动器快捷方式</span>
+      </div>
+      <div class="setting">
+        <div class="info"><b>桌面快捷方式</b><span>在桌面生成 DLW 快捷方式，之后双击即可打开启动器（已存在会直接更新）</span></div>
+        <div class="ctrl"><button class="btn sm primary" id="create-shortcut" type="button">一键创建</button></div>
+      </div>
+    </section>
 
     <section class="glass card" id="set-lang">
       <div class="card-head">
@@ -87,16 +113,30 @@ function pageSettings() {
         <span class="hint">跟随 Minecraft Java 版语言列表（${MC_LANGUAGES.length} 种，其中 ${TRANSLATED_LANGS.size} 种已完成翻译）</span>
       </div>
       <div class="setting">
-        <div class="info"><b>显示语言</b><span>切换后立即生效并保存；标「未翻译」的语言会先显示英文界面</span></div>
+        <div class="info"><b>显示语言</b><span>切换后立即生效并保存；下次启动游戏会自动同步为同一种 Minecraft 语言。标「未翻译」的语言会先显示英文界面</span></div>
         <div class="ctrl">
           <select class="field" id="lang-select" data-no-i18n style="min-width:220px">
-            ${MC_LANGUAGES.map((code) => `<option value="${code}" ${(cfg.lang || 'zh_cn') === code ? 'selected' : ''}>${esc(langLabel(code, cfg.lang || 'zh_cn'))} · ${code}${isTranslated(code) ? '' : ((cfg.lang || 'zh_cn') === 'zh_cn' ? '（未翻译）' : ((cfg.lang || 'zh_cn') === 'zh_tw' || (cfg.lang || 'zh_cn') === 'zh_hk' ? '（未翻譯）' : ' (untranslated)'))}</option>`).join('')}
+            ${langGroupHtml}
           </select>
         </div>
       </div>
       <div class="setting">
         <div class="info"><b>低配模式</b><span>关闭背景视频播放（降级为静态图）、玻璃模糊与界面动画，并降低后台轮询频率（状态 3s→9s、资源监控 2.5s→8s）；窗口最小化到后台时自动暂停轮询</span></div>
         <div class="ctrl"><button class="switch" id="sw-lowspec" role="switch" aria-checked="${cfg.lowSpec === true}"></button></div>
+      </div>
+    </section>
+
+    <section class="glass card" id="set-guide">
+      <div class="card-head"><div class="card-title">新手引导</div><span class="hint">新手模式与教程入口</span></div>
+      <div class="setting">
+        <div class="info"><b>新手模式</b><span>开启后侧栏「新手教程」入口始终显示；关闭后仍可随时进入教程页查看。</span></div>
+        <div class="ctrl"><button class="switch" id="sw-beginner-settings" data-beginner-toggle role="switch" aria-checked="${cfg.beginnerMode !== false}" aria-label="新手模式"></button></div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>新手教程</b><span>教程页包含当前进度、完成度清单、版本与模组/光影/存档等帮助，以及常见问题。</span></div>
+        <div class="ctrl">
+          <button class="btn sm ghost" id="open-guide" type="button">查看新手教程</button>
+        </div>
       </div>
     </section>
 
@@ -121,10 +161,6 @@ function pageSettings() {
       <div class="card-head">
         <div class="card-title">Java 设置</div>
         <span class="hint">按需检测本机 Java · 缺失可一键下载绑定</span>
-      </div>
-      <div class="setting">
-        <div class="info"><b>自动选择 Java</b><span>按版本自动匹配：${esc(java.requirement.join(' / '))}</span></div>
-        <div class="ctrl"><span class="chip current">已强制开启</span></div>
       </div>
       <div class="setting java-now">
         <div class="info">
@@ -184,6 +220,43 @@ function pageSettings() {
         <div class="info"><b>下载线程数</b><span id="dl-threads-label">${Math.min(32, Math.max(4, Number(cfg.downloadThreads) || 16))} 线程</span><span class="hint">同时下载的并发连接数；改动即时生效，正在排队的下载任务会自动按新上限放行</span></div>
         <div class="ctrl"><input class="range" type="range" id="dl-threads" min="4" max="32" step="1" value="${Math.min(32, Math.max(4, Number(cfg.downloadThreads) || 16))}"></div>
       </div>
+      <div class="setting">
+        <div class="info"><b>下载中心并发任务</b><span id="task-concurrency-label">${Math.min(4, Math.max(1, Number(cfg.taskConcurrency) || 2))} 个任务</span><span class="hint">同时执行几个下载任务（1–4，默认 2）；正在运行的任务也可在下载中心直接暂停/继续</span></div>
+        <div class="ctrl"><input class="range" type="range" id="task-concurrency" min="1" max="4" step="1" value="${Math.min(4, Math.max(1, Number(cfg.taskConcurrency) || 2))}"></div>
+      </div>
+    </section>
+
+    <section class="glass card" id="set-network">
+      <div class="card-head"><div class="card-title">下载网络</div><span class="hint">代理与下载源</span></div>
+      <div class="setting">
+        <div class="info"><b>HTTP(S) 代理</b><span id="network-proxy-hint">${cfg.networkProxy ? `当前已启用：${esc(cfg.networkProxy)}` : '留空 = 直连；支持 http:// 或 https:// 代理，如 http://127.0.0.1:7890'}</span></div>
+        <div class="ctrl">
+          <input class="field" id="network-proxy" style="min-width:260px" placeholder="http://127.0.0.1:7890" value="${esc(cfg.networkProxy || '')}" spellcheck="false" autocomplete="off">
+          <button class="btn sm ghost" id="network-proxy-save">保存代理</button>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>下载源偏好</b><span>自动：多源测速择优；镜像优先：优先走 BMCLAPI 国内镜像；仅官方：只用官方源（适合海外网络）</span></div>
+        <div class="ctrl"><div class="seg" id="seg-dl-source">
+          ${[['auto', '自动'], ['mirror', '镜像优先'], ['official', '仅官方']].map(([id, label]) => `<button type="button" data-dl-source="${id}" aria-pressed="${(cfg.downloadSource || 'auto') === id}">${label}</button>`).join('')}
+        </div></div>
+      </div>
+    </section>
+
+    <section class="glass card" id="set-curseforge">
+      <div class="card-head"><div class="card-title">CurseForge 在线源</div><span class="hint">有已批准的 API Key 并确认条款后自动启用；Key 加密保存</span></div>
+      <div class="setting">
+        <div class="info"><b>API Key</b><span>填写后即可搜索 CurseForge 并在导入 CurseForge 整合包时自动下载清单文件；已保存的 Key 不会回显，留空表示保持不变</span></div>
+        <div class="ctrl"><input class="field" id="cf-api-key" type="password" style="min-width:300px" placeholder="CurseForge API Key" spellcheck="false" autocomplete="new-password"></div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>API 条款与限流确认</b><span>我确认遵守 CurseForge API 条款、署名要求与限流规则；未勾选时不会发起任何 CurseForge 网络请求</span></div>
+        <div class="ctrl"><input type="checkbox" id="cf-terms" ${S.cfStatus?.termsAccepted ? 'checked' : ''}></div>
+      </div>
+      <div class="setting">
+        <div class="info"><b>启用状态</b><span id="cf-status">${S.cfStatus ? (S.cfStatus.configured ? '已启用：可以搜索并下载 CurseForge 资源' : `未启用：${esc(S.cfStatus.reason || '等待配置')}`) : '保存后显示当前状态'}</span></div>
+        <div class="ctrl"><button class="btn sm primary" id="cf-save">保存 CurseForge 设置</button></div>
+      </div>
     </section>
 
     <section class="glass card" id="set-game">
@@ -239,8 +312,8 @@ function pageSettings() {
         <div class="ctrl"><button class="switch" id="sw-tray" role="switch" aria-checked="${cfg.tray !== false}"></button></div>
       </div>
       <div class="setting">
-        <div class="info"><b>最小化到托盘</b><span>点最小化时隐藏到托盘继续驻留；点右上角 × 仍然是退出启动器（正在运行的游戏不受影响）</span></div>
-        <div class="ctrl"><button class="switch" id="sw-mintray" role="switch" aria-checked="${!!cfg.minimizeToTray}"></button></div>
+        <div class="info"><b>最小化到托盘</b><span>${cfg.tray === false ? '系统托盘图标已关闭，此功能不可用' : '点最小化时隐藏到托盘继续驻留；点右上角 × 仍然是退出启动器（正在运行的游戏不受影响）'}</span></div>
+        <div class="ctrl"><button class="switch" id="sw-mintray" role="switch" aria-checked="${!!cfg.minimizeToTray}" ${cfg.tray === false ? 'disabled title="系统托盘图标已关闭"' : ''}></button></div>
       </div>
       <div class="setting">
         <div class="info"><b>开机自启</b><span>登录 Windows 后自动启动 DLW 启动器（写入当前用户的启动项，可随时在这里关掉）</span></div>
@@ -271,8 +344,8 @@ function pageSettings() {
             <div class="meta"><span class="mono" style="word-break:break-all">${esc(r.path)}</span></div>
           </div>
           <div class="acts">
-            ${r.active ? '' : `<button class="btn sm ghost" data-root-switch="${esc(r.id)}" ${st.running || S.busy || !r.exists ? 'disabled' : ''} title="${!r.exists ? '目录不存在，无法切换' : '切换到这个根目录'}">切换</button>`}
-            ${r.isDefault ? '' : `<button class="btn sm danger" data-root-remove="${esc(r.id)}" ${r.active && st.running ? 'disabled' : ''}>移除</button>`}
+            ${r.active ? '' : `<button class="btn sm ghost" data-root-switch="${esc(r.id)}" ${rootChangeBlocked || !r.exists ? 'disabled' : ''} title="${!r.exists ? '目录不存在，无法切换' : rootChangeBlocked ? '游戏运行或还有后台任务时不能切换根目录' : '切换到这个根目录'}">切换</button>`}
+            ${r.isDefault ? '' : `<button class="btn sm danger" data-root-remove="${esc(r.id)}" ${rootChangeBlocked ? 'disabled' : ''} title="${rootChangeBlocked ? '游戏运行或还有后台任务时不能移除根目录' : '只从列表移除，不删除磁盘文件'}">移除</button>`}
           </div>
         </div>`).join('')}
       </div>
@@ -328,16 +401,6 @@ function pageSettings() {
       <div class="card-head">
         <div class="card-title">关于与更新</div>
         <span class="hint">当前版本 <span class="mono">v${esc(curAppVer)}</span>${upInstalled ? ' · 安装版（支持自动替换）' : upPackaged ? ' · 免安装版（支持自动替换）' : ' · 开发模式（可检查/下载，替换需安装版 exe）'}</span>
-      </div>
-      <div class="setting">
-        <div class="info"><b>更新清单地址</b><span>latest.json 的网址（须 https；本机测试允许 http://127.0.0.1 或 localhost）；也支持环境变量 DLW_UPDATE_URL</span></div>
-        <div class="ctrl">
-          <div class="field-stack">
-            <input class="field" id="update-url" style="min-width:300px" placeholder="https://…/latest.json" value="${esc(up?.updateUrl ?? cfg.updateUrl ?? '')}" data-no-i18n aria-describedby="update-url-err" />
-            <div class="field-err" id="update-url-err" role="alert"></div>
-          </div>
-          <button class="btn sm ghost" id="update-url-save" ${uBusy ? 'disabled' : ''}>保存地址</button>
-        </div>
       </div>
       <div class="setting">
         <div class="info">

@@ -23,6 +23,7 @@ export function createScreenshotsPage(h) {
       g.loaded = true
     } catch (e) {
       g.items = []
+      g.sel = new Set()
       g.err = String(e?.message ?? e)
       g.loaded = true
     } finally {

@@ -2,6 +2,8 @@
 export function createMultiplayerPage(h) {
   const { S, api, K, $, $$, esc, fmtMB, fmtSize, fmtDate, fmtDateTime, fmtNum, loaderName, FIX_ACTIONS, ISSUE_LEVEL_LABEL, issuesHtml, MC_LANGUAGES, langLabel, setUiLang, translateDom, MOD_LOADERS, isModLoader, GUIDE_VERSION, bgFileUrl, NAV, SKIN_PARTS, SKIN_PX, toast, modal, flashFixTarget, openModsOnlineSearch, openIrisInstall, showIssueModal, openLoaderInstallForCurrent, guideLoader, markGuideSeen, openTutorial, applyTheme, bgStillFallback, applyBackground, captureBgPoster, refreshState, currentAccount, avatarHtml, currentVersion, currentMcVersion, resolveJavaForUi, recGroupsForLoader, defaultRecSel, recSelectedKeys, recSelectedTitles, ensureMr, curLoaderKey, mrEffectiveLoader, hitCompatIssues, nav, jumpFromEl, renderNav, renderStatusbar, elapsedText, renderDock, skinFigure, startSkinLoop, skinModalHtml, importAssets, importPack, classifyDroppedFiles, handleDroppedFiles, setupDropImport, applyPack, matchesLoader, pickLoader, recResultSummaryHtml, showRecResult, recQuickInstall, installWithLoader, offerSwitchVersion, install, confirmDelete, launch, doLaunch, stopGame, loadRemote, loadCommands, cmdFilter, closePalette, paintPalette, execUiResult, runPaletteIdx, openPalette, togglePalette, paintInstallHud, render } = h
 
+let pingSeq = 0
+
 async function loadServerPings(force = false) {
   const servers = S.st?.servers ?? []
   const mc = currentMcVersion()
@@ -13,14 +15,17 @@ async function loadServerPings(force = false) {
   }
   if (!force && S.pings && S.pings.key === key && S.pings.at && Date.now() - S.pings.at < 15000) return
   if (S.pings?.loading && S.pings?.key === key) return
+  const mySeq = ++pingSeq
   S.pings = { key, at: S.pings?.at ?? 0, loading: true, map: S.pings?.key === key ? (S.pings.map ?? {}) : {}, err: '' }
   if (S.page === 'multiplayer') render()
   try {
     const r = await K.serverPings(mc, { timeout: 6000 })
+    if (mySeq !== pingSeq) return
     const map = {}
     for (const item of r.servers ?? []) map[item.id] = item
     S.pings = { key, at: Date.now(), loading: false, map, err: '' }
   } catch (e) {
+    if (mySeq !== pingSeq) return
     S.pings = { key, at: Date.now(), loading: false, map: {}, err: String(e.message ?? e) }
   }
   if (S.page === 'multiplayer') render()
@@ -79,9 +84,9 @@ function pageMultiplayer() {
     </div>
 
     <section class="glass card">
-        <div class="card-head"><div class="card-title">服务器列表</div><span class="hint">当前 ${v ? esc(v.id) : '未安装版本'} · ${esc(currentAccount()?.name ?? '未登录')} · 服务器需版本一致，正版验证服需 Microsoft 正版登录</span></div>
+        <div class="card-head"><div class="card-title">服务器列表</div><span class="hint">当前 ${v ? esc(v.id) : '未安装版本'} · ${esc(currentAccount()?.name ?? '未登录')} · 正版服需正版登录；离线服不要求正版账户，但仍需协议版本兼容</span></div>
         ${servers.length ? `<div class="list scroll">${servers.map((s) => serverPingRow(s)).join('')}</div>`
-        : `<div class="empty"><div class="big"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div><b>还没有服务器</b><span>添加地址后点「进入」，启动游戏会自动连过去。服务器需版本一致，正版验证服还需 Microsoft 正版登录。</span><button class="btn sm primary" id="add-server2">添加服务器</button></div>`}
+        : `<div class="empty"><div class="big"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div><b>还没有服务器</b><span>添加地址后点「进入」，启动游戏会自动连过去。正版服需正版登录；离线服不要求正版账户，但仍需协议版本兼容（跨版本插件除外）。</span><button class="btn sm primary" id="add-server2">添加服务器</button></div>`}
         ${S.pings?.err ? `<div class="hint" style="padding:6px 2px 0">状态检测失败：${esc(S.pings.err)}</div>` : ''}
         ${servers.length && !v ? `<div class="hint" style="padding:6px 2px 0">还没有安装版本，「进入」暂时不可用；先到「下载 → 在线下载」安装一个游戏版本。</div>` : ''}
       </section>

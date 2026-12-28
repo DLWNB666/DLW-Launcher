@@ -10,21 +10,79 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { once } from 'node:events'
-import { Readable } from 'node:stream'
-import { Agent, fetch as undiciFetch } from 'undici'
-import { ROOT } from './paths.mjs'
+import { Agent, ProxyAgent, fetch as undiciFetch } from 'undici'
+import { ROOT, APP_VERSION } from './paths.mjs'
 
-const UA = 'DLW-Launcher/0.2.0'
+const UA = `DLW-Launcher/${APP_VERSION}`
+function makeHttpAgent(proxy = '') {
+  const base = {
+    connections: 128,
+    pipelining: 0,
+    keepAliveTimeout: 60000,
+    keepAliveMaxTimeout: 300000,
+    connect: { timeout: 8000, autoSelectFamily: true, autoSelectFamilyAttemptTimeout: 300 },
+  }
+  if (!proxy) return new Agent(base)
+  // undici ProxyAgent 支持 HTTP/HTTPS 代理；目标为 https 时自动走 CONNECT
+  return new ProxyAgent({ uri: proxy, ...base })
+}
 // 统一用独立连接池：允许高并发长连接复用，开启 IPv4/IPv6 快速回退，避免默认池/慢双栈拖尾
-const HTTP_AGENT = new Agent({
-  connections: 128,
-  pipelining: 0,
-  keepAliveTimeout: 60000,
-  keepAliveMaxTimeout: 300000,
-  connect: { timeout: 8000, autoSelectFamily: true, autoSelectFamilyAttemptTimeout: 300 },
-})
-function netFetch(url, init = {}) {
-  return undiciFetch(url, { ...init, dispatcher: HTTP_AGENT })
+let HTTP_AGENT = makeHttpAgent('')
+let currentProxy = ''
+let sourceMode = 'auto' // auto：多源测速；mirror：BMCLAPI 镜像优先；official：只用官方源
+
+function isBmclUrl(url) {
+  try { return /^bmclapi\d*\.bangbang93\.com$/i.test(new URL(String(url)).hostname) } catch { return false }
+}
+
+/** 所有候选 URL 的网络策略统一入口：official 严格去掉 BMCLAPI，mirror 把镜像排最前，auto 保持原顺序。 */
+export function applySourcePolicy(input) {
+  const urls = [...new Set((Array.isArray(input) ? input : [input]).filter(Boolean))]
+  if (sourceMode === 'official') return urls.filter((u) => !isBmclUrl(u))
+  if (sourceMode === 'mirror') return [...urls.filter(isBmclUrl), ...urls.filter((u) => !isBmclUrl(u))]
+  return urls
+}
+
+export async function netFetch(url, init = {}) {
+  const { skipHostBudget = false, ...fetchInit } = init
+  if (sourceMode === 'official' && isBmclUrl(url)) {
+    const e = new Error('当前为“仅官方”下载源模式，已拒绝访问 BMCLAPI')
+    e.dlwKind = 'source_policy'
+    throw e
+  }
+  if (!skipHostBudget) {
+    // 兼容直接调用：所有请求也经过限流桶；带网络超时的调用方应先 prepare 预算再启动计时器。
+    const ok = await waitHostBudget(url, 30000, init?.signal)
+    if (!ok) {
+      const e = new Error('源限流额度暂不可用，请稍后再试')
+      e.status = 429
+      e.dlwKind = 'rate_429'
+      throw e
+    }
+  }
+  return undiciFetch(url, { ...fetchInit, dispatcher: HTTP_AGENT })
+}
+
+/** 下载设置：HTTP(S) 代理与下载源偏好（改动后重建连接池，后续请求立即生效） */
+export function configureDownloader({ proxy, downloadSource } = {}) {
+  if (proxy !== undefined) {
+    const p = String(proxy ?? '').trim()
+    if (p) {
+      let u
+      try { u = new URL(p) } catch { throw new Error('代理地址格式无效：示例 http://127.0.0.1:7890') }
+      if (!/^https?:$/.test(u.protocol)) throw new Error('目前只支持 HTTP / HTTPS 代理（如 http://127.0.0.1:7890）')
+    }
+    if (p !== currentProxy) {
+      const old = HTTP_AGENT
+      try { HTTP_AGENT = makeHttpAgent(p) } catch (e) { HTTP_AGENT = old; throw new Error('创建代理连接池失败：' + (e?.message ?? e)) }
+      currentProxy = p
+      try { Promise.resolve(old?.close?.()).catch(() => {}) } catch {}
+    }
+  }
+  if (downloadSource !== undefined) {
+    sourceMode = ['auto', 'mirror', 'official'].includes(downloadSource) ? downloadSource : 'auto'
+  }
+  return { proxy: currentProxy, downloadSource: sourceMode }
 }
 /** 退出/销毁时主动关闭独立连接池，释放所有 Keep-Alive socket，避免句柄拖住进程退出 */
 export async function closeDownloader({ destroy = false } = {}) {
@@ -212,7 +270,7 @@ const SEG_HDD_MIN = 4 * 1048576
 const SEG_MAX = 4 * 1048576
 /** 分段大小自适应：SSD 小文件 1MB 起，HDD 统一 4MB 大段减少随机寻道（约 64–128 段封顶） */
 function segSizeFor(size) {
-  const base = diskThreadCap > 0 ? SEG_HDD_MIN : SEG_MIN
+  const base = diskThreadCap > 0 ? SEG_HDD_MIN : (size >= 96 * 1048576 ? SEG_MAX : size >= 16 * 1048576 ? 2 * 1048576 : SEG_MIN)
   const perSeg = Math.ceil(size / (diskThreadCap > 0 ? 64 : 128))
   return Math.min(SEG_MAX, Math.max(base, perSeg))
 }
@@ -289,6 +347,11 @@ export function setThreadLimit(n) {
   applyThreadLimits()
 }
 
+/** 当前全局线程上限；供导入整合包等短时提速场景在结束后恢复 */
+export function getThreadLimit() {
+  return configuredThreadLimit
+}
+
 /** 按游戏目录磁盘类型限制并发：HDD 给较低上限，SSD/未知传 0 表示不额外限制 */
 export function setDiskThreadCap(n) {
   diskThreadCap = Math.max(0, Number(n) | 0)
@@ -304,10 +367,14 @@ export function diskThreadLimit(n) {
 /** 按文件大小/磁盘类型给出大文件分段线程数；小文件保持 1，避免为小文件增加请求开销 */
 export function segmentThreadsFor(size) {
   const s = Math.max(0, Number(size) || 0)
-  if (diskThreadCap > 0) return s >= 8 * 1048576 ? Math.min(4, diskThreadCap) : 1
-  if (s >= 16 * 1048576) return 6
-  if (s >= 4 * 1048576) return 4
-  return 1
+  const cap = Math.max(1, configuredThreadLimit)
+  if (diskThreadCap > 0) return s >= 8 * 1048576 ? Math.min(4, diskThreadCap, cap) : 1
+  let want = 1
+  if (s >= 32 * 1048576) want = 16
+  else if (s >= 16 * 1048576) want = 10
+  else if (s >= 8 * 1048576) want = 6
+  else if (s >= 4 * 1048576) want = 4
+  return Math.min(want, cap)
 }
 
 function abortError(signal) {
@@ -349,8 +416,11 @@ const MOJANG_MIRROR_HOSTS = new Set([
 
 /** 给已知的官方源补一个 BMCLAPI 镜像候选（Maven 依赖 → /maven/；Mojang 元数据/客户端 → 同路径；资源文件 → /assets/） */
 export function mirrorUrls(input) {
-  const urls = (Array.isArray(input) ? input : [input]).filter(Boolean)
-  const out = [...new Set(urls)]
+  const urls = [...new Set((Array.isArray(input) ? input : [input]).filter(Boolean))]
+  if (sourceMode === 'official') {
+    return applySourcePolicy(urls)
+  }
+  const mirrors = []
   for (const u of urls) {
     try {
       const x = new URL(u)
@@ -363,10 +433,11 @@ export function mirrorUrls(input) {
       } else if (x.hostname === 'resources.download.minecraft.net') {
         m = `${BMCLAPI_ORIGIN}/assets${x.pathname}`
       }
-      if (m && !out.includes(m)) out.push(m)
+      if (m && !urls.includes(m) && !mirrors.includes(m)) mirrors.push(m)
     } catch {}
   }
-  return out
+  if (sourceMode === 'mirror') return applySourcePolicy([...mirrors, ...urls])
+  return [...urls, ...mirrors]
 }
 
 const sourceCache = new Map()
@@ -380,11 +451,30 @@ function sourceHostKey(urls) {
   return [...new Set(urls.map(hostOf))].sort().join('|')
 }
 
+const HOST_HEALTH_WINDOW_MS = 60000
+
+/** 只保留最近 60 秒内的成败时间戳，用于判断源是“偶发抖动”还是“大面积不可用” */
+function trimHostWindow(h, now) {
+  if (Array.isArray(h.failTimes)) h.failTimes = h.failTimes.filter((t) => now - t < HOST_HEALTH_WINDOW_MS).slice(-240)
+  if (Array.isArray(h.okTimes)) h.okTimes = h.okTimes.filter((t) => now - t < HOST_HEALTH_WINDOW_MS).slice(-480)
+}
+
+function hostWindowStats(host, now = Date.now()) {
+  const h = hostHealth.get(host) || {}
+  const failTimes = Array.isArray(h.failTimes) ? h.failTimes.filter((t) => now - t < HOST_HEALTH_WINDOW_MS) : []
+  const okTimes = Array.isArray(h.okTimes) ? h.okTimes.filter((t) => now - t < HOST_HEALTH_WINDOW_MS) : []
+  const total = failTimes.length + okTimes.length
+  return { fails: failTimes.length, oks: okTimes.length, total, ratio: total >= 6 ? failTimes.length / total : 0 }
+}
+
 function markHostFailure(url) {
   const host = hostOf(url)
   if (!host) return
+  const now = Date.now()
   const h = hostHealth.get(host) ?? {}
-  h.failAt = Date.now()
+  trimHostWindow(h, now)
+  h.failTimes = [...(h.failTimes || []), now].slice(-240)
+  h.failAt = now
   h.consecutiveFails = (Number(h.consecutiveFails) || 0) + 1
   hostHealth.set(host, h)
 }
@@ -392,10 +482,13 @@ function markHostFailure(url) {
 function markHostSuccess(url) {
   const host = hostOf(url)
   if (!host) return
+  const now = Date.now()
   const h = hostHealth.get(host) ?? {}
-  h.failAt = 0
+  trimHostWindow(h, now)
+  // 成功不抹掉窗口内的失败记录：偶发抖动时源仍保持主源；大面积超时/429 时按失败率自动让位给备用源
+  h.okTimes = [...(h.okTimes || []), now].slice(-480)
   h.consecutiveFails = 0
-  h.okAt = Date.now()
+  h.okAt = now
   hostHealth.set(host, h)
 }
 
@@ -420,16 +513,43 @@ function isHostSlow(host) {
   return !!(h?.slowAt && Date.now() - h.slowAt < 2 * 60 * 1000)
 }
 
-/** 连续失败 2 次或近期实测持续低速，视为坏源（10 分钟惩罚；官方源失败会走兜底重试） */
+/**
+ * 近期失败率 >= 30%（至少 6 次样本）或连续失败 2 次，视为坏源并自动让位给备用源；
+ * 偶尔一两次超时不会被永久拉黑，也不会因为中间夹着成功就忽略大面积超时（热点/弱网常见）。
+ * 窗口 60 秒自然过期，过期后主源会重新获得尝试机会。
+ */
 function isHostPenalized(host) {
   const h = hostHealth.get(host)
-  const failed = !!((Number(h?.consecutiveFails) || 0) >= 2 && h.failAt && h.failAt > (h.okAt || 0) && Date.now() - h.failAt < 5 * 60 * 1000)
-  return failed || isHostSlow(host)
+  if (!h) return false
+  const now = Date.now()
+  const st = hostWindowStats(host, now)
+  const consecBad = st.total < 6
+    && (Number(h.consecutiveFails) || 0) >= 2
+    && h.failAt && h.failAt > (h.okAt || 0) && now - h.failAt < HOST_HEALTH_WINDOW_MS
+  return st.ratio >= 0.3 || consecBad || isHostSlow(host)
+}
+
+
+/** 只有其他候选源近期实测吞吐明显更高时才启用低速熔断，避免整条网络都慢时误切源 */
+function slowAbortThresholdFor(url, candidates) {
+  const cur = hostOf(url)
+  let bestOther = 0
+  for (const u of candidates) {
+    const h = hostOf(u)
+    if (h === cur) continue
+    const hh = hostHealth.get(h)
+    if (!hh || isHostPenalized(h)) continue
+    const bps = Number(hh.bps) || 0
+    if (bps > bestOther) bestOther = bps
+  }
+  if (!(bestOther > 0)) return 0
+  return Math.max(16, bestOther * 0.35)
 }
 
 /** 已知限流源令牌桶（按主机共用；BMCLAPI 短期配额 10 次 / 60 秒，不并发猛冲） */
 const HOST_RATE_RULES = {
-  'bmclapi2.bangbang93.com': { capacity: 10, windowMs: 60000 },
+  // BMCLAPI 文档 1000 次 / 5 分钟 → ~200 次 / 60 秒；保守取 120 次 / 60 秒（命中无限制，重新验证时放量）。
+  'bmclapi2.bangbang93.com': { capacity: 120, windowMs: 60000 },
 }
 const hostBuckets = new Map()
 
@@ -470,7 +590,7 @@ function acquireHostBudget(url, countSkip = true) {
 }
 
 /** 备用限流源额度耗尽时短暂等待令牌恢复，避免主源一次抖动就直接下载失败 */
-async function waitHostBudget(url, maxWaitMs = 12000, signal) {
+export async function waitHostBudget(url, maxWaitMs = 12000, signal) {
   const deadline = Date.now() + maxWaitMs
   for (;;) {
     if (acquireHostBudget(url, false)) return true
@@ -486,14 +606,41 @@ async function waitHostBudget(url, maxWaitMs = 12000, signal) {
 /** 按缓存的主机顺序加上近期失败惩罚排序；近期失败的主机自动沉底，下一次直接先试别的源 */
 function orderByHostHealth(urls, order = []) {
   const rank = new Map(order.map((h, i) => [h, i]))
-  return urls
-    .map((url, idx) => ({ url, idx, host: hostOf(url) }))
+  const rankOf = (host) => (rank.has(host) ? rank.get(host) : 1e6)
+  const rows = urls.map((url, idx) => {
+    const host = hostOf(url)
+    return {
+      url, idx, host,
+      penalized: isHostPenalized(host),
+      budgetBlocked: !!HOST_RATE_RULES[host] && !hostBudgetAvailable(url),
+    }
+  })
+  const firstUnlimited = rows.findIndex((r) => !HOST_RATE_RULES[r.host])
+  const primaryUnlimited = firstUnlimited >= 0 ? rows[firstUnlimited] : null
+  // 限流备用源（如 BMCLAPI）不再无条件锁在官方源后面：
+  // - 源测速已把镜像排在前面（官方探测超时/失败），或官方主源已连续超时/大面积失败时，允许镜像先顶上；
+  // - 只有官方主源健康且测速也优先官方时，才把限流镜像锁后，避免官方轻微抖动就把并发全压进令牌桶。
+  const backupPreferredByProbe = !!primaryUnlimited
+    && rows.some((r) => HOST_RATE_RULES[r.host] && rankOf(r.host) < rankOf(primaryUnlimited.host))
+  const lockBackup = !!primaryUnlimited && !isHostPenalized(primaryUnlimited.host) && !backupPreferredByProbe
+  return rows
     .sort((a, b) => {
-      const pa = isHostPenalized(a.host) ? 1 : 0
-      const pb = isHostPenalized(b.host) ? 1 : 0
+      // 限流源额度耗尽时让回不限流源先走，避免一排任务卡在 waitHostBudget 上等令牌
+      if (a.budgetBlocked !== b.budgetBlocked) return a.budgetBlocked ? 1 : -1
+      const la = lockBackup && a.idx > firstUnlimited && !!HOST_RATE_RULES[a.host] ? 1 : 0
+      const lb = lockBackup && b.idx > firstUnlimited && !!HOST_RATE_RULES[b.host] ? 1 : 0
+      if (la !== lb) return la - lb
+      const pa = a.penalized ? 1 : 0
+      const pb = b.penalized ? 1 : 0
       if (pa !== pb) return pa - pb
-      const ra = rank.has(a.host) ? rank.get(a.host) : 1e6
-      const rb = rank.has(b.host) ? rank.get(b.host) : 1e6
+      // 两源都被降级时，优先近期失败率更低的那一个，而不是死守原始顺序
+      if (pa === 1) {
+        const fa = hostWindowStats(a.host).ratio
+        const fb = hostWindowStats(b.host).ratio
+        if (fa !== fb) return fa - fb
+      }
+      const ra = rankOf(a.host)
+      const rb = rankOf(b.host)
       if (ra !== rb) return ra - rb
       return a.idx - b.idx
     })
@@ -532,15 +679,13 @@ export async function resolveSource(input, { timeout = 4000, signal } = {}) {
       const t0 = Date.now()
       try {
         if (signal?.aborted) throw abortError(signal)
-        if (!acquireHostBudget(url)) {
-          markHostFailure(url)
-          return { url, host, bps: -1 }
-        }
+        if (!(await waitHostBudget(url, timeout, signal))) return { url, host, bps: -1 }
         const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout)
         const res = await netFetch(url, {
           headers: { 'user-agent': UA, 'accept-encoding': 'identity', range: `bytes=0-${PROBE_BYTES - 1}` },
           signal: sig,
           method: 'GET',
+          skipHostBudget: true,
         })
         if (signal?.aborted) {
           try { await res.body?.cancel() } catch {}
@@ -574,7 +719,10 @@ export async function resolveSource(input, { timeout = 4000, signal } = {}) {
         if (!got) { markHostFailure(url); return null }
         const ms = Math.max(1, Date.now() - t0)
         const bps = got / ms
-        hostHealth.set(host, { bps, okAt: Date.now(), failAt: 0 })
+        markHostSuccess(url)
+        const hNow = hostHealth.get(host) ?? {}
+        hNow.bps = bps
+        hostHealth.set(host, hNow)
         return { url, host, bps }
       } catch (e) {
         if (signal?.aborted) throw abortError(signal)
@@ -627,7 +775,11 @@ function fileHash(file, algo) {
   })
 }
 
-async function verifyFile(file, { sha1, sha512 } = {}) {
+async function verifyFile(file, { sha1, sha512, sha256 } = {}) {
+  if (sha256) {
+    const got = await fileHash(file, 'sha256')
+    if (got.toLowerCase() !== String(sha256).toLowerCase()) throw new HashMismatchError('sha256', sha256, got)
+  }
   if (sha1) {
     const got = await fileHash(file, 'sha1')
     if (got.toLowerCase() !== String(sha1).toLowerCase()) throw new HashMismatchError('sha1', sha1, got)
@@ -654,10 +806,12 @@ async function sleep(ms, signal) {
 /** 取文件总大小：HEAD 请求，不做正文往返（分段/单连接请求本身都会带回 range 信息）；不支持时返回 0 */
 export async function probeSize(url, headers = {}) {
   try {
+    if (!(await waitHostBudget(url, 30000))) return 0
     const res = await netFetch(url, {
       method: 'HEAD',
       headers: { 'user-agent': UA, ...headers },
       signal: AbortSignal.timeout(8000),
+      skipHostBudget: true,
     })
     const len = Number(res.headers.get('content-length') ?? 0)
     try { await res.body?.cancel() } catch {}
@@ -671,11 +825,27 @@ export async function probeSize(url, headers = {}) {
 
 /* ============================ 单连接（可续传） ============================ */
 
+function parseContentRange(header) {
+  const m = /^\s*bytes\s+(\d+)-(\d+)\/(\d+|\*)\s*$/i.exec(String(header || ''))
+  if (!m) return null
+  const start = Number(m[1]), end = Number(m[2]), total = m[3] === '*' ? 0 : Number(m[3])
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null
+  if (total > 0 && end >= total) return null
+  return { start, end, total }
+}
+
+function parseUnsatisfiedTotal(header) {
+  const m = /^\s*bytes\s+\*\/(\d+)\s*$/i.exec(String(header || ''))
+  return m ? Number(m[1]) : 0
+}
+
 async function downloadSingle(url, target, opts = {}) {
   const { onProgress, signal, idle = 20000, connectTimeout = 6000, firstByteTimeout, headers = {} } = opts
   const part = target + '.part'
   const stage = String(opts.stage || 'download')
   fs.mkdirSync(path.dirname(target), { recursive: true })
+  // .part.json 只属于分段下载；单线程下载看到它时必须丢掉旧分片，不能把预分配文件当续传数据
+  if (fs.existsSync(statePathOf(part))) unlinkQuiet(part, statePathOf(part), statePathOf(part) + '.tmp')
 
   let existing = 0
   try { existing = fs.statSync(part).size } catch {}
@@ -703,6 +873,12 @@ async function downloadSingle(url, target, opts = {}) {
     timer = setTimeout(() => abortNow(timeoutErr(kind, message)), Math.max(1, ms))
   }
   const combined = signal ? AbortSignal.any([signal, ctrl.signal]) : ctrl.signal
+  // 限流等待不占用连接超时：先拿令牌，再启动建立连接的计时器。
+  if (!(await waitHostBudget(url, 30000, signal))) {
+    const err = timeoutErr('rate_429', '源限流额度暂不可用，请稍后再试')
+    err.status = 429
+    throw err
+  }
   // 建连阶段用更短的超时，避免镜像挂起时长时间卡住
   timer = setTimeout(() => abortNow(timeoutErr('connect_timeout', '连接超时（镜像无响应）')), connectTimeout)
 
@@ -718,6 +894,7 @@ async function downloadSingle(url, target, opts = {}) {
           ...(existing > 0 ? { range: `bytes=${existing}-` } : {}),
         },
         signal: combined,
+        skipHostBudget: true,
       }),
       idlePromise,
     ])
@@ -735,15 +912,28 @@ async function downloadSingle(url, target, opts = {}) {
   if (res.status === 416 && existing > 0) {
     clearTimeout(timer)
     try { await res.body?.cancel() } catch {}
-    // 服务器认为范围越界：.part 可能已完整，直接校验
-    try {
-      await verifyFile(part, opts)
-      fs.renameSync(part, target)
-      return fs.statSync(target).size
-    } catch (e) {
-      unlinkQuiet(part)
-      throw e
+    const total = parseUnsatisfiedTotal(res.headers.get('content-range'))
+    const hasHash = !!(opts.sha1 || opts.sha512 || opts.sha256)
+    let complete = false
+    if (hasHash) {
+      try {
+        await verifyFile(part, opts)
+        complete = !(Number(opts.size) > 0) || existing === Number(opts.size)
+      } catch {}
+    } else if (total > 0 && existing === total && (!(Number(opts.size) > 0) || existing === Number(opts.size))) {
+      complete = true
     }
+    if (complete) {
+      try {
+        fs.renameSync(part, target)
+        unlinkQuiet(statePathOf(part), statePathOf(part) + '.tmp')
+        return fs.statSync(target).size
+      } catch {}
+    }
+    // 416 但无哈希/已知总大小可证明完整：不能把未知 .part 当成成品，清掉从头下。
+    unlinkQuiet(part)
+    if (!opts.__dlwRestarted) return await downloadSingle(url, target, { ...opts, __dlwRestarted: true })
+    throw new Error('服务器返回 416，且无法确认已有分片完整，已重新从头下载仍失败')
   }
   if (!res.ok) {
     clearTimeout(timer)
@@ -756,13 +946,28 @@ async function downloadSingle(url, target, opts = {}) {
     throw err
   }
 
+  const contentLen = Number(res.headers.get('content-length') ?? 0)
   let append = false
   let base = 0
+  let rangeTotal = 0
+  if (res.status === 206) {
+    const cr = parseContentRange(res.headers.get('content-range'))
+    const expectStart = existing > 0 ? existing : 0
+    const valid = cr && cr.start === expectStart && (!contentLen || contentLen === cr.end - cr.start + 1)
+    if (!valid) {
+      try { await res.body?.cancel() } catch {}
+      if (existing > 0 && !opts.__dlwRestarted) {
+        unlinkQuiet(part)
+        return await downloadSingle(url, target, { ...opts, __dlwRestarted: true })
+      }
+      throw new Error('服务器返回了无法校验的分段响应（Content-Range 缺失或范围不匹配）')
+    }
+    rangeTotal = cr.total || 0
+  }
   if (existing > 0 && res.status === 206) { append = true; base = existing }
   else if (existing > 0) { append = false; base = 0 }   // 服务器不支持续传，从头来
 
-  const contentLen = Number(res.headers.get('content-length') ?? 0)
-  let total = contentLen ? base + contentLen : 0
+  let total = rangeTotal || (contentLen ? base + contentLen : 0)
   if (!total) {
     const cr = res.headers.get('content-range') ?? ''
     const m = /\/(\d+)\s*$/.exec(cr)
@@ -802,9 +1007,15 @@ async function downloadSingle(url, target, opts = {}) {
   clearTimeout(timer)
 
   if (!received) { unlinkQuiet(part); throw new Error('下载内容为空') }
+  if (Number(opts.size) > 0 && received !== Number(opts.size)) {
+    unlinkQuiet(part)
+    throw new Error(`文件大小与清单不一致（期望 ${opts.size}，实际 ${received}）`)
+  }
 
   await verifyFile(part, opts)
+  if (opts.signal?.aborted) throw abortError(opts.signal)
   fs.renameSync(part, target)
+  unlinkQuiet(statePathOf(part), statePathOf(part) + '.tmp')
   return received
 }
 
@@ -827,8 +1038,11 @@ function writeState(part, state) {
 
 async function downloadSegmented(url, target, opts, size) {
   const { onProgress, signal, threads = DEFAULT_THREADS } = opts
+  const segUrls = Array.isArray(opts.segmentUrls) && opts.segmentUrls.length ? opts.segmentUrls : [url]
+  const multiHost = segUrls.length > 1
   // 分段超时是“空闲超时”：连接或读取期间只要持续有数据就重置，不再给整段设总时限
   const segIdle = Math.max(4000, Math.min(30000, Number(opts.segmentTimeout) || 12000))
+  const slowBps = Number(opts.slowAbortBps) > 0 ? Number(opts.slowAbortBps) : 0
   const part = target + '.part'
   const segSize = segSizeFor(size)
   const segCount = Math.ceil(size / segSize)
@@ -845,12 +1059,14 @@ async function downloadSegmented(url, target, opts, size) {
   const done = new Set(state.done.filter((i) => Number.isInteger(i) && i >= 0 && i < segCount))
   const todo = []
   for (let i = 0; i < segCount; i++) if (!done.has(i)) todo.push(i)
-  const already = done.size * segSize
+  let already = 0
+  for (const i of done) already += Math.max(0, Math.min(segSize, size - i * segSize))
   let received = Math.min(already, size)
 
   if (!todo.length) {
     try {
       await verifyFile(part, opts)
+      if (opts.signal?.aborted) throw abortError(opts.signal)
       fs.renameSync(part, target)
       unlinkQuiet(statePathOf(part))
       return fs.statSync(target).size
@@ -881,8 +1097,11 @@ async function downloadSegmented(url, target, opts, size) {
     const expect = end - start + 1
     const stage = String(opts.stage || 'download')
     let lastErr
+    let segUrl = segUrls[idx % segUrls.length]
     for (let attempt = 1; attempt <= 2; attempt++) {
       if (signal?.aborted) throw abortError(signal)
+      // 多官方 CDN：同一文件的相邻分段错开分配给不同 CDN；某段失败则下一次尝试换另一家 CDN
+      segUrl = segUrls[(idx + attempt - 1) % segUrls.length]
       let releaseG = null
       let releaseH = null
       let timer = null
@@ -891,7 +1110,15 @@ async function downloadSegmented(url, target, opts, size) {
       let ctrl = null
       try {
         releaseG = await globalLimiter.acquire(signal)
-        releaseH = await hostLimiter(url).acquire(signal)
+        releaseH = await hostLimiter(segUrl).acquire(signal)
+        // 令牌等待在建立连接计时器之前完成，避免把限流排队误报成连接超时。
+        if (!(await waitHostBudget(segUrl, 30000, signal))) {
+          const e = new Error('源限流额度暂不可用，请稍后再试')
+          e.status = 429
+          e.dlwKind = 'rate_429'
+          e.retryAfter = 5000
+          throw e
+        }
         ctrl = new AbortController()
         let rejectIdle = null
         const idlePromise = new Promise((_, reject) => { rejectIdle = reject })
@@ -915,7 +1142,7 @@ async function downloadSegmented(url, target, opts, size) {
         const segConnect = Math.max(1000, Math.min(segIdle, Number(opts.connectTimeout) > 0 ? Number(opts.connectTimeout) : 8000))
         timer = setTimeout(() => abortNow(timeoutErr('connect_timeout', '连接超时（分段请求无响应）')), segConnect)
         const res = await Promise.race([
-          netFetch(url, {
+          netFetch(segUrl, {
             redirect: 'follow',
             headers: {
               'user-agent': UA,
@@ -924,6 +1151,7 @@ async function downloadSegmented(url, target, opts, size) {
               range: `bytes=${start}-${end}`,
             },
             signal: combined,
+            skipHostBudget: true,
           }),
           idlePromise,
         ])
@@ -944,11 +1172,19 @@ async function downloadSegmented(url, target, opts, size) {
           if (res.status === 429) err.dlwKind = 'rate_429'
           throw err
         }
+        const crSeg = parseContentRange(res.headers.get('content-range'))
+        const lenSeg = Number(res.headers.get('content-length') ?? 0)
+        if (!crSeg || crSeg.start !== start || crSeg.end !== end || (crSeg.total && crSeg.total !== size) || (lenSeg && lenSeg !== expect)) {
+          try { await res.body?.cancel() } catch {}
+          throw new Error(`分段响应范围不匹配（期望 ${start}-${end}/${size}，收到 ${res.headers.get('content-range') || '无 Content-Range'}）`)
+        }
         phase = 'first_byte'
         kick(segIdle, 'first_byte_timeout', '首字节超时（分段未返回数据）')
         reader = res.body.getReader()
         let got = 0
         let lastReport = 0
+        const speedStartedAt = Date.now()
+        let lastSpeedCheck = 0
         try {
           while (true) {
             const { done: eof, value } = await Promise.race([reader.read(), idlePromise])
@@ -962,6 +1198,21 @@ async function downloadSegmented(url, target, opts, size) {
             }
             writeAll(value, start + got)
             got += value.byteLength
+
+            if (slowBps > 0) {
+              const nowSpeed = Date.now()
+              const elapsedSpeed = nowSpeed - speedStartedAt
+              if (elapsedSpeed >= 8000 && got > 0 && nowSpeed - lastSpeedCheck >= 1000 && (got >= 64 * 1024 || elapsedSpeed >= 12000)) {
+                lastSpeedCheck = nowSpeed
+                const actualBps = got / elapsedSpeed
+                if (actualBps < slowBps) {
+                  const slowErr = new Error(`当前源速度过慢（约 ${Math.max(1, Math.round(actualBps))} KB/s），自动切换更快源`)
+                  slowErr.code = 'SLOW_SOURCE'
+                  slowErr.bps = actualBps
+                  throw slowErr
+                }
+              }
+            }
 
             const nowReport = Date.now()
             if (onProgress && nowReport - lastReport >= 200) {
@@ -977,6 +1228,7 @@ async function downloadSegmented(url, target, opts, size) {
         done.add(idx)
         if (Date.now() - lastSave > 800) saveState()
         onProgress?.({ received, total: size })
+        markHostSuccess(segUrl)
         return
       } catch (e) {
         clearTimeout(timer)
@@ -984,12 +1236,14 @@ async function downloadSegmented(url, target, opts, size) {
         try { await reader?.cancel() } catch {}
         if (signal?.aborted) throw abortError(signal)
         if (!err?.dlwKind && ctrl?.signal?.reason?.dlwKind) err = ctrl.signal.reason
-        if (err?.code !== 'RANGE_UNSUPPORTED' && err?.dlwKind !== 'rate_429') {
+        if (err?.code !== 'RANGE_UNSUPPORTED' && err?.code !== 'SLOW_SOURCE' && err?.dlwKind !== 'rate_429') {
           err = classifyNetError(err, { phase, timeout: segIdle, stage })
         }
         lastErr = err
-        if (err.dlwKind) recordClassFailure(err, url, stage)
-        if (err?.code === 'RANGE_UNSUPPORTED') break
+        markHostFailure(segUrl)
+        if (err.dlwKind) recordClassFailure(err, segUrl, stage)
+        if ((err?.code === 'RANGE_UNSUPPORTED' || err?.code === 'SLOW_SOURCE') && !multiHost) break
+        if ((err?.status === 429 || err?.dlwKind === 'rate_429') && isBmclUrl(segUrl) && !multiHost) break
         if (attempt < 2) {
           if (err?.status === 429) await sleep(Math.min(Number(err.retryAfter) || 5000, 8000), signal).catch(() => {})
           else await sleep(300, signal).catch(() => {})
@@ -1018,7 +1272,8 @@ async function downloadSegmented(url, target, opts, size) {
     await Promise.all(Array.from({ length: Math.min(threads, todo.length) }, worker))
   } finally {
     try { fs.closeSync(fd) } catch {}
-    if (!failure) saveState()
+    // 无论成功还是网络失败都落盘已完成分段，避免下次续传丢失本轮进度
+    saveState()
   }
   if (failure) {
     // 保留 .part + 分段状态，下次直接按进度续传，不从头再来
@@ -1031,6 +1286,7 @@ async function downloadSegmented(url, target, opts, size) {
     unlinkQuiet(part, statePathOf(part))
     throw e
   }
+  if (opts.signal?.aborted) throw abortError(opts.signal)
   fs.renameSync(part, target)
   unlinkQuiet(statePathOf(part))
   return size
@@ -1047,8 +1303,18 @@ async function downloadFromSource(url, target, opts) {
   const part = target + '.part'
   const cleanupSegState = () => unlinkQuiet(part, statePathOf(part), statePathOf(part) + '.tmp')
   const oldState = readState(part)
+  let oldStateUsable = false
+  if (oldState && Number(oldState.size) > 0) {
+    const expectSize = Number(opts.size) > 0 ? Number(opts.size) : 0
+    const sizeOk = !expectSize || Number(oldState.size) === expectSize
+    let partOk = false
+    try { partOk = fs.statSync(part).size === Number(oldState.size) } catch {}
+    oldStateUsable = sizeOk && partOk
+  }
+  // 状态文件与 .part 不匹配/大小已变：清掉旧分段，避免把错误分片当续传基础
+  if (oldState && !oldStateUsable) cleanupSegState()
   // 之前的分段下载中断过：直接按原分段状态续
-  if (oldState && oldState.size && threads > 1) {
+  if (oldStateUsable && threads > 1) {
     try {
       return await downloadSegmented(url, target, { ...opts, threads }, oldState.size)
     } catch (e) {
@@ -1061,6 +1327,8 @@ async function downloadFromSource(url, target, opts) {
       throw e
     }
   }
+  // 分段分片不能交给单线程续传：单线程会按 .part 大小当 Range 偏移，清掉后重新下
+  if (oldStateUsable && threads <= 1) cleanupSegState()
   // 单线程小文件不需要 HEAD 探测大小，直接 GET，省掉每个资源文件一次请求往返
   if (threads <= 1) return await downloadSingle(url, target, opts)
   const size = Number(opts.size) > 0 ? Number(opts.size) : await probeSize(url, headersFor(url))
@@ -1088,14 +1356,14 @@ async function downloadFromSource(url, target, opts) {
  * @param {{onProgress?:Function, sha1?:string, sha512?:string, threads?:number, signal?:AbortSignal, idle?:number, onSourceChange?:Function}} opts
  */
 async function downloadFileInner(input, target, opts = {}) {
-  const { sha1, sha512, signal, onSourceChange } = opts
+  const { sha1, sha512, sha256, signal, onSourceChange } = opts
   const stage = String(opts.stage || 'download')
   if (signal?.aborted) throw abortError(signal)
 
   // 目标已存在且哈希正确：直接复用
-  if (fs.existsSync(target) && (sha1 || sha512)) {
+  if (fs.existsSync(target) && (sha1 || sha512 || sha256)) {
     try {
-      await verifyFile(target, { sha1, sha512 })
+      await verifyFile(target, { sha1, sha512, sha256 })
       return fs.statSync(target).size
     } catch {}
   }
@@ -1105,15 +1373,10 @@ async function downloadFileInner(input, target, opts = {}) {
   if (candidates.length <= 1) {
     sources = candidates
   } else if (opts.preferPrimary) {
-    // 官方主源优先保证吞吐；但官方主源连续失败被标坏后，后续文件直接先走健康备用源，
-    // 避免每个文件都先在坏源上重复等连接/首字节超时。备用源仍受 BMCLAPI 令牌桶约束。
-    const primaryHost = hostOf(candidates[0])
-    const primary = candidates.filter((u) => hostOf(u) === primaryHost)
-    const rest = candidates.filter((u) => hostOf(u) !== primaryHost)
-    const orderedRest = orderByHostHealth(rest)
-    // 只有显式开启 preferHealthyPrimary（加载器 Maven 依赖预下载）才在坏主源时切到前列；
-    // 普通资源下载仍保留主源优先，避免限流备用源耗尽时把健康主源排后导致直接失败。
-    sources = (opts.preferHealthyPrimary && isHostPenalized(primaryHost)) ? [...orderedRest, ...primary] : [...primary, ...orderedRest]
+    // 主源健康时保持主源优先；主源近期大面积超时/429 时自动把健康备用源排前面，
+    // 避免每个文件都在坏主源上重复等完两轮超时；备用源仍受 BMCLAPI 令牌桶约束。
+    // 偶发一两次超时不会被判坏，主源仍会承担绝大部分请求。
+    sources = orderByHostHealth(candidates)
   } else if (opts.skipResolve) {
     sources = orderByHostHealth(candidates)
   } else {
@@ -1123,6 +1386,8 @@ async function downloadFileInner(input, target, opts = {}) {
   let lastErr = null
   const triedSources = []
   const sourceErrors = new Map()
+  const failedHosts = []
+  let slowAborts = 0
 
   for (let si = 0; si < sources.length; si++) {
     const url = sources[si]
@@ -1130,30 +1395,24 @@ async function downloadFileInner(input, target, opts = {}) {
     triedSources.push(url)
     if (si > 0) dlStats.sourceSwitches++
     let sourceThrottles = 0
+    const slowThreshold = opts.slowSwitch === false ? 0 : slowAbortThresholdFor(url, candidates)
+    const sourceOpts = slowThreshold > 0 ? { ...opts, slowAbortBps: slowThreshold } : opts
     for (let round = 1; round <= 2;) {
       if (signal?.aborted) {
         unlinkQuiet(target + '.part', statePathOf(target + '.part'), statePathOf(target + '.part') + '.tmp')
         throw abortError(signal)
       }
       try {
-        if (!acquireHostBudget(url, false)) {
-          const ok = si > 0 ? await waitHostBudget(url, 1200, signal) : false
-          if (!ok) {
-            dlStats.rateSkipped++
-            lastErr = new Error('源限流额度已用完，已跳过')
-            break
-          }
-        }
         dlStats.attempts++
-        const bytes = await downloadFromSource(url, target, opts)
+        const bytes = await downloadFromSource(url, target, sourceOpts)
         dlStats.ok++
         markHostSuccess(url)
-        if (si > 0) {
+        if (si > 0 && failedHosts.length) {
           pushSourceEvent({
             level: 'info', kind: 'fallback_ok', stage, file: path.basename(String(target || '')),
             host: hostOf(url), url,
-            from: triedSources.slice(0, si).map(hostOf),
-            reason: `前 ${si} 个源失败后改用 ${hostOf(url)} 成功`,
+            from: [...failedHosts],
+            reason: `前 ${failedHosts.length} 个源失败后改用 ${hostOf(url)} 成功`,
           })
         }
         return bytes
@@ -1168,6 +1427,19 @@ async function downloadFileInner(input, target, opts = {}) {
         if (!(err instanceof HashMismatchError)) err = classifyNetError(err, { phase: 'download', stage })
         if (err?.dlwKind) recordClassFailure(err, url, stage)
         lastErr = err
+        // 当前源实测远慢于其他候选源：保留分段进度，立即换源，不在这里空等
+        if (err?.code === 'SLOW_SOURCE') {
+          dlStats.slowAborts++
+          slowAborts++
+          markHostSlow(url, err.bps)
+          break
+        }
+        // 429 且来源是 bmcl、且后面还有不同主机候选源：立即回退，不再 sleep 重试同一 bmcl（避免 4–8s × 重试放大）
+        const _isBmcl429 = err?.status === 429 || err?.status === 503 || /HTTP (429|503)/.test(String(err?.message))
+        if (_isBmcl429 && isBmclUrl(url) && sources.slice(si + 1).some((u) => hostOf(u) !== hostOf(url))) {
+          markHostFailure(url)
+          break
+        }
         // 429/503 限流：短暂退避后重试同一源，次数用完立刻换源（避免长时间卡在一个镜像上）
         if ((err?.status === 429 || err?.status === 503 || /HTTP (429|503)/.test(String(err?.message))) && sourceThrottles < 1) {
           sourceThrottles++
@@ -1190,10 +1462,12 @@ async function downloadFileInner(input, target, opts = {}) {
           continue
         }
         // 首选源偶尔卡住/断连时先给它一次快速重试，不立刻切到更慢的备用源；
-        // 连续两次失败才标记健康并换源，避免单个慢请求把正常源换走。
-        if (si === 0 && round === 1 && !(err?.status >= 400 && err?.status < 500)) {
-          // 这一次失败也计入主机连续失败；重试成功会清零，重试仍失败则两次即把坏主源沉底
-          markHostFailure(url)
+        // 但该主机已连续超时/近期失败率过高时不再原地等第二轮超时，立即换源。
+        // BMCL 连接超时/断连时不原地二次等待，立即交给官方源（官方 Maven 稳定，避免 6s+6s 卡顿）
+        markHostFailure(url)
+        const _hostBadNow = isHostPenalized(hostOf(url))
+        const _bmclHasAlt = isBmclUrl(url) && sources.slice(si + 1).some((u) => hostOf(u) !== hostOf(url))
+        if (si === 0 && round === 1 && !_hostBadNow && !_bmclHasAlt && !(err?.status >= 400 && err?.status < 500)) {
           round++
           dlStats.retries++
           try { await sleep(150, signal) } catch (se) {
@@ -1204,19 +1478,24 @@ async function downloadFileInner(input, target, opts = {}) {
           }
           continue
         }
-        markHostFailure(url)
         break   // 网络错误：换下一个源
       }
     }
     sourceErrors.set(url, lastErr?.message ?? String(lastErr ?? '未知错误'))
+    failedHosts.push(hostOf(url))
     pushSourceEvent({
-      level: 'warn', kind: lastErr?.dlwKind || (lastErr?.status ? `http_${lastErr.status}` : 'error'),
+      level: 'warn',
+      kind: lastErr?.code === 'SLOW_SOURCE' ? 'slow_source' : (lastErr?.dlwKind || (lastErr?.status ? `http_${lastErr.status}` : 'error')),
       stage, file: path.basename(String(target || '')), host: hostOf(url), url,
       reason: sourceErrors.get(url), sourceIndex: si,
     })
   }
-  // 所有源都失败：清理半成品，避免 .part / 分段状态残留被下次误用
-  unlinkQuiet(target + '.part', statePathOf(target + '.part'), statePathOf(target + '.part') + '.tmp')
+  // 所有被提前熔断的源都只是比探测缓存慢，可能探测结果已过时：关闭低速熔断再完整试一轮，避免误杀
+  if (slowAborts > 0 && opts.slowSwitch !== false) {
+    return await downloadFileInner(input, target, { ...opts, slowSwitch: false })
+  }
+  // 所有源都失败：默认清理半成品；调用方显式要求保留时留下 .part 与分段状态供下次续传
+  if (!opts.keepPartialOnFail) unlinkQuiet(target + '.part', statePathOf(target + '.part'), statePathOf(target + '.part') + '.tmp')
   const errList = triedSources.map((u) => {
     let host = u
     try { host = new URL(u).host } catch {}
@@ -1265,6 +1544,30 @@ export async function downloadFile(input, target, opts = {}) {
   }
 }
 
+/**
+ * 同一文件多官方 CDN 分段并行：
+ * 把文件的分段轮转分配给多个官方地址（例如 ForgeCDN 与 Modrinth CDN），
+ * 单段失败时下一次尝试换另一家 CDN，进度/校验/取消清理与普通分段下载一致。
+ * 若分段失败或文件不支持 Range，则保留 .part 状态并用 downloadFile 兜底。
+ */
+export async function downloadMultiSource(urls, target, opts = {}) {
+  const clean = [...new Set((Array.isArray(urls) ? urls : [urls]).filter(Boolean))]
+  if (!clean.length) throw new Error('没有可用的下载地址')
+  if (clean.length === 1) return await downloadFile(clean, target, opts)
+  const size = Number(opts.size) || 0
+  const minSize = Math.max(0, Number(opts.multiMinSize ?? 2 * 1024 * 1024))
+  const threads = Math.max(2, Number(opts.threads) || DEFAULT_THREADS)
+  if (size >= minSize && opts.segmented !== false) {
+    try {
+      return await downloadSegmented(clean[0], target, { ...opts, segmentUrls: clean }, size)
+    } catch (e) {
+      if (opts.signal?.aborted) throw abortError(opts.signal)
+      // 多源分段失败：不丢弃已下好的分段，交给单源逻辑续传兜底（多目标地址仍按健康度排序）
+    }
+  }
+  return await downloadFile(clean, target, opts)
+}
+
 /* ============================ JSON 请求 ============================ */
 
 function hostOf(url) {
@@ -1290,7 +1593,8 @@ function describeNetErr(e, timeout) {
 }
 
 export async function fetchJson(input, opts = {}) {
-  const urls = [...new Set((Array.isArray(input) ? input : [input]).filter(Boolean))]
+  const urls = applySourcePolicy(input)
+  if (!urls.length) throw new Error('当前下载源策略下没有可用的元数据地址')
   const {
     timeout = 20000, headers = {}, signal,
     stage = 'metadata', cache = false, cacheKey, cacheTtlMs = META_CACHE_DEFAULT_TTL,
@@ -1338,6 +1642,13 @@ export async function fetchJson(input, opts = {}) {
       const combined = outerSignal ? AbortSignal.any([outerSignal, ctrl.signal]) : ctrl.signal
       try {
         if (outerSignal?.aborted) throw abortError(outerSignal)
+        if (!(await waitHostBudget(url, 30000, outerSignal))) {
+          const e = new Error('源限流额度暂不可用，请稍后再试')
+          e.status = 429
+          e.dlwKind = 'rate_429'
+          e.retryAfter = 5000
+          throw e
+        }
         if (Number(connectTimeout) > 0) arm(Math.min(timeout, Number(connectTimeout)), 'connect_timeout', '连接超时（元数据源无响应）')
         else arm(timeout, 'first_byte_timeout', '首字节超时（元数据源未返回响应头）')
         const reqHeaders = {
@@ -1350,7 +1661,7 @@ export async function fetchJson(input, opts = {}) {
         }
         if (cached?.rec?.etag) reqHeaders['if-none-match'] = cached.rec.etag
         const res = await Promise.race([
-          netFetch(url, { ...rest, headers: reqHeaders, signal: combined }),
+          netFetch(url, { ...rest, headers: reqHeaders, signal: combined, skipHostBudget: true }),
           timerPromise,
         ])
         clearTimeout(timer)
@@ -1502,25 +1813,4 @@ export async function fetchJson(input, opts = {}) {
     throw e
   }
   return applyCache(winner)
-}
-/* ============================ 兼容旧接口 ============================ */
-
-/** 旧接口：单连接下载（不探测大小） */
-export async function downloadTo(url, target, onProgress, opts = {}) {
-  return downloadSingle(url, target, { ...opts, onProgress })
-}
-
-/** 旧接口：优先分段并行，失败退回单连接 */
-export async function downloadParallel(url, target, onProgress, threads = DEFAULT_THREADS) {
-  try {
-    return await downloadFromSource(url, target, { onProgress, threads })
-  } catch (e) {
-    if (e instanceof HashMismatchError) throw e
-    return downloadSingle(url, target, { onProgress })
-  }
-}
-
-/** 旧接口：带重试 + 校验 + 多源 */
-export async function downloadWithRetry(url, target, onProgress, opts = {}) {
-  return downloadFile(url, target, { ...opts, onProgress })
 }

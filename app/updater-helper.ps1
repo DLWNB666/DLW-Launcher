@@ -33,8 +33,10 @@ function Write-Result {
 }
 
 function Invoke-Robocopy {
-  param([string]$From, [string]$To, [string[]]$ExtraArgs)
-  $argsList = @($From, $To, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:1') + $ExtraArgs
+  param([string]$From, [string]$To, [string[]]$ExtraArgs, [switch]$Mirror)
+  $mode = '/E'
+  if ($Mirror) { $mode = '/MIR' }
+  $argsList = @($From, $To, $mode, '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:1') + $ExtraArgs
   $p = Start-Process -FilePath 'robocopy.exe' -ArgumentList $argsList -Wait -PassThru -WindowStyle Hidden
   return $p.ExitCode
 }
@@ -90,18 +92,20 @@ try {
 
   # backup current program files, excluding user data inside .minecraft
   $excludeUser = Join-Path $InstallDir '.minecraft'
-  $rcBackup = Invoke-Robocopy -From $InstallDir -To $script:backup -ExtraArgs @('/XD', $excludeUser)
+  $excludeArgs = @('/XD', '.minecraft', $excludeUser)
+  $rcBackup = Invoke-Robocopy -From $InstallDir -To $script:backup -ExtraArgs $excludeArgs
   if ($rcBackup -ge 8) { throw "backup failed (robocopy exit $rcBackup); installed files untouched" }
 
-  # copy new program files over the install directory (never touches .minecraft)
+  # copy new program files with mirror so obsolete files from the old version are removed too (never touches .minecraft)
   $copyStarted = $true
-  $rcCopy = Invoke-Robocopy -From $src -To $InstallDir -ExtraArgs @('/XD', '.minecraft')
+  $rcCopy = Invoke-Robocopy -From $src -To $InstallDir -ExtraArgs $excludeArgs -Mirror
   if ($rcCopy -ge 8) {
-    $rcRollback = Invoke-Robocopy -From $script:backup -To $InstallDir -ExtraArgs @('/XD', $excludeUser)
+    $rcRollback = Invoke-Robocopy -From $script:backup -To $InstallDir -ExtraArgs $excludeArgs -Mirror
     throw "copy failed (robocopy exit $rcCopy); rolled back to previous version (rollback exit $rcRollback)"
   }
 
   Write-Result -Ok $true -Message 'update applied'
+  try { Remove-Item -LiteralPath $ZipPath -Force -ErrorAction SilentlyContinue } catch {}
   Start-Process -FilePath (Join-Path $InstallDir $ExeName) -WorkingDirectory $InstallDir
 } catch {
   $msg = Get-ErrMessage $_

@@ -1,4 +1,4 @@
-/* Minecraft Java 版官方语言列表（按 1.20.1 资源索引里的 minecraft/lang/*.json，共 144 个 locale） */
+/* Minecraft Java 版官方语言列表（按 1.20.1 资源索引里的 minecraft/lang/*.json，共 145 个 locale） */
 export const MC_LANGUAGES = [
   'af_za', 'ar_sa', 'ast_es', 'az_az', 'ba_ru', 'bar', 'be_by', 'be_latn', 'bg_bg', 'br_fr',
   'brb', 'bs_ba', 'ca_es', 'cbk_zam', 'cs_cz', 'cv_cu', 'cy_gb', 'da_dk', 'de_at', 'de_ch',

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#eceef2">
 
 <title>DLW Launcher · 非官方 Minecraft Java 版第三方启动器（Windows x64 V0.1.0）</title>
-<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包拖入即玩、本机内容一键导入、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。DLW Launcher 是非官方项目，与 Mojang 或 Microsoft 无隶属、合作或背书关系；GitHub 公开 UI、操作映射与认证/安全模块源码，其余核心源码暂未开源。">
+<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。DLW Launcher 是非官方项目，与 Mojang 或 Microsoft 无隶属、合作或背书关系；GitHub 公开 UI、操作映射与认证/安全模块源码，其余核心源码暂未开源。">
 <meta name="keywords" content="Minecraft 启动器,Minecraft Java版,DLW Launcher,Windows,Electron,Modrinth,微软正版登录,Fabric,Forge,V0.1.0">
 <meta name="author" content="DLWNB666">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -23,7 +23,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="DLW Launcher">
 <meta property="og:title" content="DLW Launcher · 非官方 Minecraft Java 版第三方启动器（V0.1.0）">
-<meta property="og:description" content="Modrinth 在线资源库、整合包拖入即玩、本机内容一键导入、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
+<meta property="og:description" content="Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
 <meta property="og:image" content="https://dlwnb666.github.io/DLW-Launcher/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -31,7 +31,7 @@
 <meta property="og:url" content="https://dlwnb666.github.io/DLW-Launcher/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DLW Launcher · 非官方 Minecraft Java 版第三方启动器（V0.1.0）">
-<meta name="twitter:description" content="Modrinth 在线资源库、整合包拖入即玩、本机内容一键导入、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
+<meta name="twitter:description" content="Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
 <meta name="twitter:image" content="https://dlwnb666.github.io/DLW-Launcher/og-image.jpg">
 
 <!--
@@ -535,7 +535,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
     <span class="eyebrow">Windows 专用 · V0.1.0</span>
     <h1>DLW Launcher</h1>
-    <p class="tag">面向 <em>Minecraft Java 版</em> 正版玩家的免费、非商业 Windows 第三方启动器 —— <em>Modrinth</em> 资源库、整合包拖入即玩、本机内容一键导入、自动 Java、微软正版登录、服务器直连，一个启动器全包。</p>
+    <p class="tag">面向 <em>Minecraft Java 版</em> 正版玩家的免费、非商业 Windows 第三方启动器 —— <em>Modrinth</em> 资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、服务器直连，一个启动器全包。</p>
 
     <div class="beta-alert" role="note">
       <b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b>
@@ -733,11 +733,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="card feature">
         <i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 11v5"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg></i>
-        <b>本机内容一键导入</b><span>可添加 PCL / HMCL / 官方启动器目录，只读扫描存档世界与 mods 中的 jar，一键复制到当前实例；已有同名模组自动跳过，不修改原目录。</span>
+        <b>扫描电脑中的我的世界</b><span>在「目录与日志」勾选任意磁盘（含 C 盘，最多 8 个盘可同时选），只读深度查找 level.dat 世界与 mods 中的 jar；扫描有进度条并可随时取消，世界默认每个副本保留 1 个、可再勾选第 2 个，复制导入失败自动回滚且不改动原目录。</span>
       </div>
       <div class="card feature">
         <i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8Z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M7 3v2"/><path d="M11 3v2"/></svg></i>
-        <b>自动 Java</b><span>首次启动自动检测本机 Java，缺失时可按需下载并绑定，1.20.5 以上自动匹配 Java 21，也支持手动指定本地 Java 路径。</span>
+        <b>自动 Java</b><span>首次启动自动检测本机 Java，缺失时按需下载并绑定，1.20.5 以上自动匹配 Java 21、26.4 等新版本自动匹配 Java 25；下载与解压进度直接显示在启动按钮，失败保留已完成分片，下次继续下载。</span>
       </div>
       <div class="card feature">
         <i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></i>
@@ -745,7 +745,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="card feature">
         <i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21 7v10l-9 4.5L3 17V7l9-4.5Z"/><path d="m3 7 9 4.5L21 7"/><path d="M12 11.5V21"/></svg></i>
-        <b>启动体验优化</b><span>开始游戏后原按钮位置显示加载进度条；启动时自动切换到英文输入法，避免中文输入法吞按键；支持自动内存分配、JVM 高级选项和启动前快照。</span>
+        <b>启动体验优化</b><span>开始游戏后原按钮位置显示加载进度条与实时阶段文字，首次下载 Java 也能看到百分比；启动时自动切换到英文输入法，避免中文输入法吞按键；支持自动内存分配、JVM 高级选项和启动前快照。</span>
       </div>
       <div class="card feature">
         <i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16"/><path d="M9 10v10"/></svg></i>
@@ -796,7 +796,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq2" role="button" tabindex="0" aria-expanded="false" aria-controls="fa2">提示缺少 Java？</div>
-        <div class="faq-a" id="fa2" role="region" aria-labelledby="fq2">启动器自带 Java 检测，也可以手动指定本地 Java 路径。1.20.5 以上需要 Java 21。</div>
+        <div class="faq-a" id="fa2" role="region" aria-labelledby="fq2">启动器自带 Java 检测，也可以手动指定本地 Java 路径。1.20.5 以上需要 Java 21，26.4 等新版本需要 Java 25；首次启动若缺少运行时会自动下载，启动按钮会实时显示下载与解压进度。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq3" role="button" tabindex="0" aria-expanded="false" aria-controls="fa3">杀毒软件报毒？</div>
@@ -820,11 +820,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq8" role="button" tabindex="0" aria-expanded="false" aria-controls="fa8">旧存档怎么迁移？</div>
-        <div class="faq-a" id="fa8" role="region" aria-labelledby="fq8">存档页有「一键检测并导入」，会扫描官方启动器、HMCL、PCL、MultiMC、Modrinth App 等常见目录的实例，并把版本一致的存档导入进来。</div>
+        <div class="faq-a" id="fa8" role="region" aria-labelledby="fq8">打开「目录与日志 → 扫描电脑中的我的世界」，勾选要扫描的磁盘（可多选，包含 C 盘；盘符再多也只需勾选要搜的盘），启动器会只读深度查找所有 level.dat 世界与 mods 中的 jar。扫描有进度条和取消按钮；扫描结果中世界默认每个副本保留 1 个、可再勾选第 2 个，确认后复制到当前实例，失败会自动回滚且不改动原目录。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq9" role="button" tabindex="0" aria-expanded="false" aria-controls="fa9">V0.1.0 版本有哪些主要变化？</div>
-        <div class="faq-a" id="fa9" role="region" aria-labelledby="fq9">V0.1.0 版本重点修复稳定性问题：强化 NeoForge 依赖预下载与 jar/模组扫描的超时兜底，改善弱网安装与扫描稳定性；修复整合包未完成创建实例时的状态提示、侧栏模组数统计与资源卡片标题挤压问题；底部下载中心新增整任务总进度条；基础体验推荐模组新增 Xaero's World Map（按 M 打开全屏地图）；重做启动输入法守护，Ctrl+Space 切回中文输入法后自动恢复英文并关闭游戏窗口输入法，避免移动键被吞导致角色不前进；快照回滚路径校验与备份失败中止、实例与整合包路径安全校验、自动更新镜像覆盖与失败回滚、更新前拦截运行中的游戏和任务、Java 版本匹配统一、在线整合包导入后直接回主页、轻量状态轮询、游戏运行时禁用手动备份、正版令牌并发续期、下载缓存隔离与进度修复、本机一键导入异步化与模组兼容校验、简洁版主页整合包标题、导出整合包加载器版本识别，以及打包源码指纹自动刷新。</div>
+        <div class="faq-a" id="fa9" role="region" aria-labelledby="fq9">V0.1.0 版本重点修复稳定性问题：本机扫描导入重做为「扫描电脑中的我的世界」，可多选磁盘深度扫描 level.dat 世界与 mods，扫描与导入均有进度条和取消，世界按副本默认保留 1 个并可再选 1 个；首次启动缺少 Java 25/21 时启动进度条不再停在 5%，会在启动按钮实时显示 Java 下载/解压进度，且下载失败保留 .part 与已完成分片供续传；英文界面侧栏「截图」补全翻译；清理未使用的旧日志读取、旧下载兼容接口与未引用素材。此前修复一并保留：强化 NeoForge 依赖预下载与 jar/模组扫描超时兜底；修复整合包未完成创建实例状态提示、侧栏模组数统计与资源卡片标题挤压；底部下载中心整任务总进度条；基础体验推荐模组新增 Xaero's World Map（按 M 打开全屏地图）；重做启动输入法守护，Ctrl+Space 切回中文输入法后自动恢复英文并关闭游戏窗口输入法，避免移动键被吞导致角色不前进；快照回滚路径校验与备份失败中止、实例与整合包路径安全校验、自动更新镜像覆盖与失败回滚、更新前拦截运行中的游戏和任务、Java 版本匹配统一、在线整合包导入后直接回主页、轻量状态轮询、游戏运行时禁用手动备份、正版令牌并发续期、下载缓存隔离与进度修复、简洁版主页整合包标题、导出整合包加载器版本识别，以及打包源码指纹自动刷新。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq10" role="button" tabindex="0" aria-expanded="false" aria-controls="fa10">中国大陆地区怎么购买正版 Minecraft？</div>
@@ -1200,15 +1200,15 @@ var PREVIEW_DATA = {
   version: "0.1.0",
   displayVersion: "V0.1.0",
   available: true,
-  date: "2026-12-27",
+  date: "2026-12-28",
   fileName: "DLW-0.1.0-win-x64.zip",
-  size: 163519401,
-  sha256: "688ba2f174fcf9056c5c65a9b483a4325d1a926f23218cfa8f8e3ba83fdd15cc",
+  size: 163520536,
+  sha256: "ae716ed28b0236bcc6181259a377909080b29338b1e7f2cfacf298aec6faa518",
   url: "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
   sitePackage: {
     fileName: "DLW-0.1.0-win-x64.7z",
-    size: 103685933,
-    sha256: "2a663388458fd7461876f9192d9a1c1eabdbaa3bd7f544b129ce92854df34302",
+    size: 103688664,
+    sha256: "4819ee44f1e62d1c578937b7fa6ff6725242f1bd90ad2710e8532fb741478ac5",
     path: "./DLW-0.1.0-win-x64.7z",
     format: "7z"
   },
