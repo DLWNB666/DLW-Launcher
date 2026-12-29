@@ -1,6 +1,6 @@
 /**
  * 账号 token 等敏感信息的加密存储。
- * 优先 Electron safeStorage（Windows 走 DPAPI）；不可用时回退 AES-256-GCM 本地密钥。
+ * 优先 Electron safeStorage（Windows 走 DPAPI）；不可用时回退 AES-256-GCM 机器派生密钥（不落盘明文密钥）。
  * 禁止把 token 明文写进 dlw-config.json 或日志。
  */
 import fs from 'node:fs'
@@ -46,15 +46,25 @@ function writeStore(store) {
 }
 
 function localKey() {
-  try {
-    const buf = Buffer.from(fs.readFileSync(KEY_FILE, 'utf8').trim(), 'base64')
-    if (buf.length === 32) return buf
-  } catch {}
-  // 回退密钥：由机器信息派生，不落明文 token
+  // 回退密钥只由机器信息派生、每次现算，不再把明文密钥写进 dlw-secrets.key：
+  // 旧实现把密钥 base64 明文放在密文 dlw-secrets.json 旁边，拷贝整个数据目录
+  // 就能直接解出账号 token。派生材料本身仍可预测，这只是纵深防御；
+  // 真正的保护靠 safeStorage/DPAPI（见文件头），回退路径不要当强加密用。
   const material = `${os.hostname()}|${os.userInfo().username}|${ROOT}`
-  const key = crypto.scryptSync(material, 'dlw-launcher-secrets-v1', 32)
-  try { fs.writeFileSync(KEY_FILE, key.toString('base64'), { encoding: 'utf8', mode: 0o600 }) } catch {}
-  return key
+  const derived = crypto.scryptSync(material, 'dlw-launcher-secrets-v1', 32)
+  try {
+    const existing = Buffer.from(fs.readFileSync(KEY_FILE, 'utf8').trim(), 'base64')
+    if (existing.length === 32) {
+      if (crypto.timingSafeEqual(existing, derived)) {
+        // 旧版本落盘的正是这把派生密钥：删掉明文文件，现有密文解密不受影响
+        try { fs.rmSync(KEY_FILE, { force: true }) } catch {}
+      } else {
+        // 旧密钥与派生值不同（来源未知）：保留并继续用它，避免已存 token 解不开
+        return existing
+      }
+    }
+  } catch {}
+  return derived
 }
 
 /* ---------- 回退方案 1：Windows DPAPI（系统凭据保护，仅当前用户可解密） ---------- */
@@ -98,7 +108,7 @@ function dpapiDecrypt(payload) {
   return out ? Buffer.from(out, 'base64').toString('utf8') : null
 }
 
-/* 回退方案 2（DPAPI 也不可用时，如非 Windows）：AES-256-GCM + 机器派生密钥 */
+/* 回退方案 2（DPAPI 也不可用时，如非 Windows）：AES-256-GCM + 机器派生密钥（不落盘） */
 function decryptLocal(payload) {
   const [, ivB64, tagB64, dataB64] = payload.split(':')
   const decipher = crypto.createDecipheriv('aes-256-gcm', localKey(), Buffer.from(ivB64, 'base64'))
