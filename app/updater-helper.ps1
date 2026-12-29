@@ -64,10 +64,25 @@ try {
     if (-not $proc) { break }
     Start-Sleep -Milliseconds 400
   }
+  # Timed out waiting is not permission to overwrite a running launcher:
+  # re-check after the deadline (and after the settle sleep) and abort cleanly.
+  $proc = Get-Process -Id $ParentPid -ErrorAction SilentlyContinue
+  if ($proc) { throw "launcher still running after $WaitSeconds seconds (pid $ParentPid); update aborted, installed files untouched" }
   Start-Sleep -Milliseconds 900
+  $proc = Get-Process -Id $ParentPid -ErrorAction SilentlyContinue
+  if ($proc) { throw "launcher still running after $WaitSeconds seconds (pid $ParentPid); update aborted, installed files untouched" }
 
   if (-not (Test-Path -LiteralPath $ZipPath)) { throw "update zip not found: $ZipPath" }
   if (-not (Test-Path -LiteralPath (Join-Path $InstallDir $ExeName))) { throw "installed exe not found in $InstallDir" }
+
+  # Guardrails before any /MIR copy: the mirror deletes files that are not in
+  # the update package, so refuse obviously unsafe install dirs (drive root,
+  # temp root) instead of mirroring over them.
+  $installFull = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+  $installParent = [IO.Path]::GetDirectoryName($installFull)
+  if (-not $installParent -or $installFull.Length -le 3) { throw "unsafe install dir: $InstallDir" }
+  $tempFull = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
+  if ($installFull -eq $tempFull) { throw "unsafe install dir (temp root): $InstallDir" }
 
   $tmpRoot = [IO.Path]::GetTempPath()
   $script:stage = Join-Path $tmpRoot ('dlw-update-stage-' + [Guid]::NewGuid().ToString('N'))
@@ -89,6 +104,8 @@ try {
   if (-not (Test-Path -LiteralPath (Join-Path $src $ExeName))) {
     throw 'update package structure invalid: missing DLW-win-x64/DLW.exe'
   }
+  $srcFull = [IO.Path]::GetFullPath($src).TrimEnd('\')
+  if ($srcFull -eq $installFull) { throw 'update source equals install dir; aborting' }
 
   # backup current program files, excluding user data inside .minecraft
   $excludeUser = Join-Path $InstallDir '.minecraft'
