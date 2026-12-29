@@ -974,6 +974,11 @@ async function downloadSingle(url, target, opts = {}) {
     if (m) total = Number(m[1])
   }
 
+  // 已知总长（响应头 total 与清单 opts.size 取更严的一个）：单连接也要像分段下载一样严格校验长度，
+  // 否则服务器截断/超发时半截或超长文件会被当成成品改名，后续当完整文件用。
+  const expectedSize = Number(opts.size) > 0 ? Number(opts.size) : 0
+  const lengthLimit = expectedSize && total ? Math.min(expectedSize, total) : (expectedSize || total)
+
   const ws = fs.createWriteStream(part, { flags: append ? 'a' : 'w' })
   let received = base
   let gotChunk = false
@@ -989,6 +994,9 @@ async function downloadSingle(url, target, opts = {}) {
         kick(idle, 'idle_timeout', '空闲超时（下载长时间没有数据）')
       } else {
         kick(idle, 'idle_timeout', '空闲超时（下载长时间没有数据）')
+      }
+      if (lengthLimit > 0 && received + chunk.length > lengthLimit) {
+        throw new Error(`下载长度超出预期（已收到 ${received + chunk.length}，预期 ${lengthLimit}），已保留分片供续传`)
       }
       received += chunk.length
 
@@ -1007,9 +1015,12 @@ async function downloadSingle(url, target, opts = {}) {
   clearTimeout(timer)
 
   if (!received) { unlinkQuiet(part); throw new Error('下载内容为空') }
-  if (Number(opts.size) > 0 && received !== Number(opts.size)) {
-    unlinkQuiet(part)
-    throw new Error(`文件大小与清单不一致（期望 ${opts.size}，实际 ${received}）`)
+  // 截断（收到少于已知总长）不能当成品：报错并保留 .part，下次按 Range 续传补齐
+  if (total > 0 && received !== total) {
+    throw new Error(`下载长度不符（收到 ${received}，预期 ${total}），已保留分片供续传`)
+  }
+  if (expectedSize > 0 && received !== expectedSize) {
+    throw new Error(`文件大小与清单不一致（期望 ${expectedSize}，实际 ${received}），已保留分片供续传`)
   }
 
   await verifyFile(part, opts)
