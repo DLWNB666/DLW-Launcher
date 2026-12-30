@@ -50,7 +50,15 @@ function pageHome() {
   ]
   const skinSource = st.skin.source === 'premium'
     ? `正版皮肤${st.skin.premiumName ? ' · ' + esc(st.skin.premiumName) : ''}`
-    : ((st.skin.source === 'custom' || st.skin.imported) ? '自定义皮肤' : '默认皮肤')
+    : st.skin.source === 'yggdrasil'
+      ? `认证服务器皮肤${st.skin.serverName ? ' · ' + esc(st.skin.serverName) : ''}`
+      : st.skin.source === 'preview'
+        ? '本地预览（仅启动器）'
+        : ((st.skin.source === 'custom' || st.skin.imported) ? '自定义皮肤' : '默认皮肤')
+  const accKind = acc?.type === 'microsoft' ? '微软账户' : acc?.type === 'yggdrasil' ? '外置账户' : '离线账户'
+  const accSub = acc?.type === 'yggdrasil'
+    ? esc(acc.serverName || acc.apiRoot || String(acc.uuid || '').slice(0, 8))
+    : `${esc(String(acc?.uuid || '').slice(0, 8))}…`
   const presetList = Array.isArray(st.presetSkins) ? st.presetSkins : []
   // 首页只展示最近用过的和最近添加的皮肤：使用中优先，其次按最近使用 / 添加时间倒序
   const recentScore = (p) => {
@@ -234,7 +242,7 @@ function pageHome() {
         </div>`
 
   const skinBtnHtml = `<button class="btn sm hm-skin-btn" id="skin-change" ${acc ? '' : 'disabled'}>${acc?.type === 'microsoft' ? '更换外观' : '更换皮肤'}</button>`
-  const skinWhoHtml = `<div class="hm-skin-who"><span>${acc?.type === 'microsoft' ? '微软账户' : '离线账户'} · ${skinSource}</span></div>`
+  const skinWhoHtml = `<div class="hm-skin-who"><span><span>${accKind}</span> · <span>${skinSource}</span></span></div>`
 
   const gameLoading = !!(st.running && st.running.ready === false)
   const launching = S.busy === 'launch' || gameLoading
@@ -260,6 +268,7 @@ function pageHome() {
           <div class="card-title">${withLaunch ? '账号管理和游戏启动' : '账号管理'} <span class="small">${st.accounts.length} 个</span></div>
           <div class="hm-acc-actions">
             <button class="btn sm ghost hm-link" id="add-offline">+ 离线</button>
+            <button class="btn sm ghost hm-link" id="add-ygg">+ 外置登录</button>
             <button class="btn sm primary hm-link" id="add-ms">+ 正版登录</button>
           </div>
         </div>
@@ -270,7 +279,7 @@ function pageHome() {
             ${avatarHtml(acc, 'face')}
             <div class="who">
               <b>${esc(acc.name)}</b>
-              <span>${acc.type === 'microsoft' ? '微软账户' : '离线账户'} · ${esc(String(acc.uuid || '').slice(0, 8))}…</span>
+              <span>${accKind} · ${accSub}</span>
             </div>
             <div class="acts">
               <span class="chip current">点击切换账号</span>
@@ -279,7 +288,7 @@ function pageHome() {
         </div>
         <div class="acc-deck-bar">
           <span class="hint">${st.accounts.length > 1 ? `已叠放 ${st.accounts.length} 个账户 · 点击切换` : '当前只有 1 个账户 · 点击可添加或管理'}</span>
-        </div>` : '<div class="empty hm-empty"><span>还没有账户，添加离线账户或登录正版。</span></div>'}
+        </div>` : '<div class="empty hm-empty"><span>还没有账户，添加离线账户、外置登录或登录正版。</span></div>'}
         <div class="hint sk-note">切换账户后下次启动生效；所有账户默认显示皮肤头部头像，微软正版账户可在账户弹窗里更换自定义头像。</div>
         ${withLaunch ? `<div class="launch-block hm-launch-block">
           ${launchBtnHtml}
@@ -300,8 +309,8 @@ function pageHome() {
             </div>
             ${acc ? `<button type="button" class="hm-simple-acc" id="home-simple-acc" title="点击切换账号">
               ${avatarHtml(acc, 'face')}
-              <span class="hm-simple-acc-txt"><b>${esc(acc.name)}</b><em>${acc.type === 'microsoft' ? '微软账户' : '离线账户'} · 点击切换账号</em></span>
-            </button>` : `<div class="hm-simple-acc-empty"><span>还没有账户，添加离线账户或登录正版。</span><button class="btn sm primary" id="home-simple-add-ms" type="button">+ 正版登录</button><button class="btn sm ghost" id="home-simple-add-offline" type="button">+ 离线</button></div>`}
+              <span class="hm-simple-acc-txt"><b>${esc(acc.name)}</b><em>${accKind} · 点击切换账号</em></span>
+            </button>` : `<div class="hm-simple-acc-empty"><span>还没有账户，添加离线账户、外置登录或登录正版。</span><button class="btn sm primary" id="home-simple-add-ms" type="button">+ 正版登录</button><button class="btn sm ghost" id="home-simple-add-ygg" type="button">+ 外置登录</button><button class="btn sm ghost" id="home-simple-add-offline" type="button">+ 离线</button></div>`}
           </div>
         </section>
         <div class="hm-simple-bottom">${stackHtml}</div>

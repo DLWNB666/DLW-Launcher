@@ -16,9 +16,9 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 >
 > 当前版本为 **DLW Launcher V0.1.0**。本应用已通过 **Minecraft: Java Edition Game Service API 允许列表（allowlist）审核**，Microsoft 正版登录使用本应用自有的 Azure Application (client) ID 与官方 OAuth 2.0 设备码流程，不内置客户端密钥，不索取 Microsoft 密码。
 >
-> **使用 DLW 前需先购买正版 Minecraft: Java Edition。** 支持 Microsoft 正版账户登录，不提供绕过正版验证或伪装正版进入在线服务器的功能。
+> **使用 DLW 前需先购买正版 Minecraft: Java Edition。** 支持 Microsoft 正版账户登录，以及用于支持 Yggdrasil 认证的第三方服务器的外置登录（外置登录不能进入微软正版验证服），不提供绕过正版验证或伪装正版进入在线服务器的功能。
 >
-> **Release status:** DLW Launcher **V0.1.0**. The application has passed the Minecraft: Java Edition Game Service API allowlist review. A genuine, purchased copy of Minecraft: Java Edition is required to use DLW, with Microsoft account sign-in. DLW does not bypass authentication or ownership checks, or allow profiles to impersonate genuine accounts on online-mode servers.
+> **Release status:** DLW Launcher **V0.1.0**. The application has passed the Minecraft: Java Edition Game Service API allowlist review. A genuine, purchased copy of Minecraft: Java Edition is required to use DLW, with Microsoft account sign-in. DLW also supports Yggdrasil / authlib-injector external login for third-party servers using that authentication; it cannot be used to join Microsoft-authenticated online-mode servers. DLW does not bypass authentication or ownership checks, or allow profiles to impersonate genuine accounts on online-mode servers.
 
 ## 主要功能
 
@@ -28,6 +28,7 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 - **扫描电脑中的我的世界**：在「存档」页顶部点「扫描电脑中的世界」可直达扫描卡片，也可在「目录与日志」页首使用（勾选要扫描的磁盘，支持 C 盘及多盘同时勾选），只读深度查找 `level.dat` 世界、`mods` 中的 jar、`shaderpacks` 光影包与 `resourcepacks` 材质包；扫描和复制导入均有进度条与取消按钮，世界按副本默认保留 1 个并可再选第 2 个，光影包和材质包复制到当前实例并跳过已有同名文件，导入失败自动回滚且不改动原目录。
 - **自动 Java**：检测本机 Java，缺失时按需下载并绑定；支持按 MC 版本匹配 Java 8 / 17 / 21 / 25，也可手动指定本地 Java；首次启动及 Java 下载/解压进度会实时显示在启动按钮，下载失败保留已完成分片供续传。
 - **正版账户**：Microsoft OAuth 2.0 设备码登录，Xbox Live / XSTS / Minecraft Services 校验与本地令牌加密存储，不保存账号密码。
+- **外置登录（Yggdrasil）**：内置 LittleSkin 预设与自定义认证服务器，支持单角色自动登录、多角色选择；登录后自动缓存认证服务器皮肤用于启动器头像与 3D 预览（披风暂不启用）；启动前静默刷新令牌，失败阻止启动并提示检查网络或重新登录；authlib-injector 首次外置启动按需下载并校验 SHA-256，不随安装包分发。外置登录仅用于支持该认证方式的第三方服务器，不能进入微软正版验证服。
 - **启动体验**：开始游戏后显示加载进度条与实时阶段文字（含首次下载 Java 的百分比）；启动时自动切换英文输入法，游戏内被 Ctrl+Space 切回中文输入法时自动恢复英文并关闭该窗口输入法；支持自动内存分配、JVM 高级选项和启动前快照。
 - **多游戏目录与实例管理**：支持多个游戏根目录切换、版本隔离、实例复制 / 重命名 / 删除、导出整合包、收藏、置顶与标签。
 - **存档与快照**：退出游戏后自动备份有改动的存档，按世界保留最近多份备份，支持时间线还原与启动前快照。
@@ -56,7 +57,7 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 
 - `app/ui/`：渲染层页面、样式、多语言字典、3D 皮肤预览与界面逻辑。
 - `app/registry/`：操作映射注册表（命令、主页场景入口、工具页卡片）。
-- `app/release-flavor.mjs`、`app/msauth.mjs`：客户端公开配置、Microsoft OAuth 设备码流程与 Xbox Live / XSTS / Minecraft 服务交换。
+- `app/release-flavor.mjs`、`app/msauth.mjs`、`app/yggdrasil.mjs`：客户端公开配置、Microsoft OAuth 设备码流程、Xbox Live / XSTS / Minecraft 服务交换，以及 Yggdrasil 外置登录协议与安全校验。
 - `app/preload.cjs`：暴露给渲染层的 Electron `contextBridge` API。
 - `app/secrets.mjs`、`app/redact.mjs`、`app/bundle.mjs`、`app/paths.mjs`：本地令牌加密、日志 / 求助包脱敏与路径处理。
 - `app/downloader.mjs`：统一下载器，支持 `.part` 续传、多源重试与 SHA-1 / SHA-512 校验。
@@ -70,16 +71,16 @@ DLW Launcher 是一个免费、非商业的 Windows 第三方 Minecraft: Java Ed
 
 - 版本：`0.1.0`
 - 免安装版：`DLW-0.1.0-win-x64.zip`
-- 文件大小：155.9 MB（163,528,954 字节）
-- SHA-256：`63a0aea9b3a7e97291dc75ed5a3766ef6214e6e21bb57f989a11339ab3aabdae`
-- 本次修订：安全与边界加固——资源文件名、版本 ID、快照 ID 与存档备份名改为单段白名单校验，阻止相对路径越界重命名/删除并避免快照 ID 为 `.` 时误删整个快照目录；崩溃日志只允许读取/清空 `crash-reports` 下的 `.txt` 并校验真实路径，求助包强制走系统保存对话框；下载仅允许 HTTPS（本机回环测试例外）且重定向后再次校验、严格解析 `Content-Length`；整合包与更新包解压前拒绝路径穿越、绝对路径、盘符、NTFS 数据流和符号链接条目，应用更新前校验更新包位于更新目录且非符号链接；密钥回退不再写入明文 key，旧密文自动迁移并清理旧 key；主窗口启用 `contextIsolation` 与 `sandbox`，禁用 `nodeIntegration` / `webviewTag`，拦截外部导航与新窗口并拒绝页面权限请求，远程预设地址仅允许 HTTPS。此前 V0.1.0 修订保留：本机扫描导入重做为「扫描电脑中的我的世界」，在「存档」页顶部提供「扫描电脑中的世界」直达入口，也可从「目录与日志」页首进入；可多选磁盘深度扫描 `level.dat` 世界、`mods` 模组、`shaderpacks` 光影包与 `resourcepacks` 材质包，扫描/导入均有进度条和取消，世界按副本默认保留 1 个并可再选 1 个，光影/材质包跳过同名文件，复制导入失败回滚且不修改原目录；首次启动缺少 Java 17/21/25 时启动进度条不再停在 5%，改为在启动按钮实时显示 Java 下载/解压进度，且下载失败保留 `.part` 与已完成分片供续传；修复英文界面侧栏「截图」未翻译；清理未使用的旧日志读取、旧下载兼容接口、重复辅助函数与未引用素材，重新打包并刷新源码指纹。此前修复一并保留：NeoForge 依赖预下载与 jar/模组扫描超时兜底、底部下载中心整任务总进度条、Xaero's World Map（按 M 打开全屏地图）、启动输入法守护重做、整合包与稳定性修复、1.20.1 Fabric Sodium 重复模组修复及推荐光影包 Complementary Shaders - Reimagined。
+- 文件大小：156.0 MB（163,548,256 字节）
+- SHA-256：`aefbb659fee9f2e00d69a11c9cb1597fc423aa1be418b1b908a954782d79109e`
+- 本次修订：外置登录（Yggdrasil / authlib-injector）、微软正版登录登录码复制修复与截图复制修复。外置登录内置 LittleSkin 预设与自定义服务器，自动缓存认证服务器皮肤用于启动器头像/3D 预览（披风暂不启用），单角色自动登录、多角色弹窗选择，启动前静默刷新令牌、失败阻止启动并提示重新登录；authlib-injector 1.2.8（build 56）首次外置启动按需下载并校验 SHA-256，不随安装包分发；外置登录仅用于支持该认证方式的第三方服务器，不能进入微软正版验证服。登录码复制改由主进程 Electron clipboard 写入并回读校验，成功才提示已复制、失败提示手动复制；同时适配 Electron 45 剪贴板异步 API，修复截图画廊复制图片失败。此前 V0.1.0 修订保留：安全与边界加固——资源文件名、版本 ID、快照 ID 与存档备份名改为单段白名单校验，阻止相对路径越界重命名/删除并避免快照 ID 为 `.` 时误删整个快照目录；崩溃日志只允许读取/清空 `crash-reports` 下的 `.txt` 并校验真实路径，求助包强制走系统保存对话框；下载仅允许 HTTPS（本机回环测试例外）且重定向后再次校验、严格解析 `Content-Length`；整合包与更新包解压前拒绝路径穿越、绝对路径、盘符、NTFS 数据流和符号链接条目，应用更新前校验更新包位于更新目录且非符号链接；密钥回退不再写入明文 key，旧密文自动迁移并清理旧 key；主窗口启用 `contextIsolation` 与 `sandbox`，禁用 `nodeIntegration` / `webviewTag`，拦截外部导航与新窗口并拒绝页面权限请求，远程预设地址仅允许 HTTPS。此前修订保留：本机扫描导入重做为「扫描电脑中的我的世界」，在「存档」页顶部提供「扫描电脑中的世界」直达入口，也可从「目录与日志」页首进入；可多选磁盘深度扫描 `level.dat` 世界、`mods` 模组、`shaderpacks` 光影包与 `resourcepacks` 材质包，扫描/导入均有进度条和取消，世界按副本默认保留 1 个并可再选 1 个，光影/材质包跳过同名文件，复制导入失败回滚且不修改原目录；首次启动缺少 Java 17/21/25 时启动进度条不再停在 5%，改为在启动按钮实时显示 Java 下载/解压进度，且下载失败保留 `.part` 与已完成分片供续传；修复英文界面侧栏「截图」未翻译；清理未使用的旧日志读取、旧下载兼容接口、重复辅助函数与未引用素材，重新打包并刷新源码指纹。此前修复一并保留：NeoForge 依赖预下载与 jar/模组扫描超时兜底、底部下载中心整任务总进度条、Xaero's World Map（按 M 打开全屏地图）、启动输入法守护重做、整合包与稳定性修复、1.20.1 Fabric Sodium 重复模组修复及推荐光影包 Complementary Shaders - Reimagined。
 - 系统要求：Windows 10 / 11 / Server 2016 及以上 x64；免安装版运行后会在 `DLW.exe` 同级生成 `.minecraft` 数据目录。
 - 官网直链下载（推荐）：<https://dlwnb666.github.io/DLW-Launcher/DLW-0.1.0-win-x64.7z>
 - GitHub 备用下载：<https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip>
 - GitHub Release：<https://github.com/DLWNB666/DLW-Launcher/releases/tag/v0.1.0>
 - 官网：<https://dlwnb666.github.io/DLW-Launcher/>
 
-> 免安装压缩包（155.9 MB）通过 GitHub Releases 发布，不直接提交到 Git 仓库（GitHub 普通文件上限 100 MB）。
+> 免安装压缩包（156.0 MB）通过 GitHub Releases 发布，不直接提交到 Git 仓库（GitHub 普通文件上限 100 MB）。
 >
 > **再次提醒：** 下载后请完整解压到除 C 盘以外的位置（例如 `D:\DLW`），双击解压目录里的 `DLW.exe` 运行；创建快捷方式在启动器「设置 → 快捷方式」（设置页第一个入口）；首次打开出现 Windows 安全警告是因为没有购买代码签名证书，属于正常情况，确认来源并核对 SHA-256 后选择「更多信息 → 仍要运行」即可。
 

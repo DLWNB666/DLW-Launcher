@@ -1399,6 +1399,13 @@ function currentAccount() {
   const st = S.st
   return st.accounts.find((a) => a.id === st.selectedAccountId) ?? st.accounts[0]
 }
+function accountKindLabel(a) {
+  return a?.type === 'microsoft' ? '微软账户' : a?.type === 'yggdrasil' ? '外置账户' : '离线账户'
+}
+function accountSubLabel(a) {
+  if (a?.type === 'yggdrasil') return String(a.serverName || a.apiRoot || String(a.uuid || '').slice(0, 8))
+  return `${String(a?.uuid || '').slice(0, 8)}…`
+}
 /** 账户头像：所有账户默认皮肤头部渲染图；微软正版账户可切换为自定义头像，离线账户只有皮肤头像 */
 const skinFaceCache = new Map()
 function paintSkinFaces(src, dataUrl) {
@@ -1556,6 +1563,8 @@ let accDrawerTimer = 0
 // 账户抽屉里的「添加离线账户 / 正版登录」直接走 bind 里的真实入口，避免简洁版主页没有 #add-offline / #add-ms 时点了没反应
 let accAddOfflineHandler = null
 let accAddMsHandler = null
+let accAddYggHandler = null
+let accReloginYggHandler = null
 
 function closeAccountDrawer(immediate = false) {
   if (accDrawerKeyHandler) { document.removeEventListener('keydown', accDrawerKeyHandler); accDrawerKeyHandler = null }
@@ -1592,7 +1601,7 @@ function openAccountDrawer(instant = false) {
               ${avatarHtml(a, 'face')}
               <div class="who">
                 <b>${esc(a.name)}</b>
-                <span>${a.type === 'microsoft' ? '微软账户' : '离线账户'} · ${esc(String(a.uuid || '').slice(0, 8))}…</span>
+                <span>${accountKindLabel(a)} · ${esc(accountSubLabel(a))}</span>
                 ${a.type === 'microsoft' ? `<div class="avatar-ctl">
                   <div class="seg avatar-seg" title="头像显示方式">
                     <button type="button" data-drawer-avatar="skin" data-acc-id="${esc(a.id)}" aria-pressed="${a.avatar?.mode !== 'custom'}">皮肤头像</button>
@@ -1600,6 +1609,7 @@ function openAccountDrawer(instant = false) {
                   </div>
                   <button type="button" class="avatar-pick-link" data-drawer-avatar-pick="${esc(a.id)}">${a.avatar?.hasCustom ? '更换图片' : '选择图片'}</button>
                 </div>` : ''}
+                ${a.type === 'yggdrasil' ? `<div class="avatar-ctl"><button type="button" class="avatar-pick-link" data-drawer-ygg-relogin="${esc(a.id)}">重新登录</button></div>` : ''}
               </div>
               <div class="acts">
                 ${active ? '<span class="chip current">当前</span>' : `<button class="btn sm primary acc-drawer-go" type="button" data-drawer-switch="${esc(a.id)}">点击切换</button>`}
@@ -1610,6 +1620,7 @@ function openAccountDrawer(instant = false) {
         </div>
         <div class="acc-drawer-foot">
           <button class="btn sm ghost" id="acc-drawer-add-offline" type="button">添加离线账户</button>
+          <button class="btn sm ghost" id="acc-drawer-add-ygg" type="button">外置登录</button>
           <button class="btn sm primary" id="acc-drawer-add-ms" type="button">正版登录</button>
         </div>
       </div>
@@ -1627,11 +1638,24 @@ function openAccountDrawer(instant = false) {
     if (accAddOfflineHandler) accAddOfflineHandler()
     else document.querySelector('#add-offline, #home-simple-add-offline')?.click()
   }
+  root.querySelector('#acc-drawer-add-ygg').onclick = () => {
+    closeAccountDrawer(true)
+    if (accAddYggHandler) accAddYggHandler()
+    else document.querySelector('#add-ygg, #home-simple-add-ygg')?.click()
+  }
   root.querySelector('#acc-drawer-add-ms').onclick = () => {
     closeAccountDrawer(true)
     if (accAddMsHandler) accAddMsHandler()
     else document.querySelector('#add-ms, #home-simple-add-ms')?.click()
   }
+  root.querySelectorAll('[data-drawer-ygg-relogin]').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation()
+      const id = btn.dataset.drawerYggRelogin
+      closeAccountDrawer(true)
+      if (accReloginYggHandler) accReloginYggHandler(id)
+    }
+  })
   root.querySelectorAll('[data-drawer-pick]').forEach((row) => {
     const pick = async () => {
       const id = row.dataset.drawerPick
@@ -2557,15 +2581,53 @@ function skinModalHtml() {
   const acc = currentAccount()
   const skin = st.skin
   const isMs = acc?.type === 'microsoft'
+  const isYgg = acc?.type === 'yggdrasil'
   const statusText = skin.source === 'premium'
     ? `正版皮肤${skin.premiumName ? ' · ' + esc(skin.premiumName) : ''}`
-    : ((skin.source === 'custom' || skin.imported)
-      ? `自定义皮肤${skin.imported && skin.premiumName ? ' · ' + esc(skin.premiumName) : ''}`
-      : '默认皮肤')
+    : skin.source === 'yggdrasil'
+      ? `认证服务器皮肤${skin.serverName ? ' · ' + esc(skin.serverName) : ''}`
+      : skin.source === 'preview'
+        ? '本地预览（仅启动器）'
+        : ((skin.source === 'custom' || skin.imported)
+          ? `自定义皮肤${skin.imported && skin.premiumName ? ' · ' + esc(skin.premiumName) : ''}`
+          : '默认皮肤')
   const lookupName = isMs ? (skin.imported ? (acc?.premiumSkin?.name || '') : '') : (skin.premiumName || acc?.premiumSkin?.name || '')
   // 正版账户的 premiumName 平时就是自己名字，只有预览了别人时才和名字不同
   const foreignPreview = isMs && !!skin.premiumName && skin.premiumName !== (acc?.name || '')
-  const canReset = isMs ? (skin.imported || foreignPreview) : (skin.source === 'premium' || skin.source === 'custom')
+  const canReset = isMs
+    ? (skin.imported || foreignPreview)
+    : isYgg
+      ? skin.source === 'preview'
+      : (skin.source === 'premium' || skin.source === 'custom')
+
+  /* 外置账户：游戏内皮肤以认证服务器为准；本地 PNG 只做启动器预览，不上传 */
+  if (isYgg) {
+    return `<div class="modal-mask skin-mask">
+    <div class="modal skin-modal">
+      <div class="pending-head">
+        <div class="grow">
+          <h3>更换皮肤</h3>
+          <p><span>${esc(acc?.name ?? '未登录')}</span> · <span>外置账户</span>${skin.serverName ? ` · <span>${esc(skin.serverName)}</span>` : ''} · <span>当前：</span><span>${statusText}</span></p>
+        </div>
+        <button class="icon-btn" id="skin-cancel" title="关闭">×</button>
+      </div>
+      <div class="skin-dlg-section">
+        <div class="skin-dlg-title"><b>认证服务器皮肤</b><span class="hint">游戏内皮肤以认证服务器为准，请在认证服务器网站更换</span></div>
+        <div class="skin-dlg-actions">
+          <button class="btn sm ghost" id="skin-reset" ${canReset ? '' : 'disabled'}>恢复认证服务器皮肤</button>
+        </div>
+      </div>
+      <div class="skin-dlg-section">
+        <div class="skin-dlg-title"><b>仅启动器预览</b><span class="hint">64×64 或 64×32，小于 2MB，不会上传到认证服务器</span></div>
+        <div class="skin-dlg-actions">
+          <button class="btn sm primary" id="skin-import" ${acc ? '' : 'disabled'}>导入本地 PNG</button>
+        </div>
+      </div>
+      <div class="hint sk-dlg-note">本地 PNG 只影响启动器头像和 3D 预览，不会上传；游戏内皮肤以认证服务器为准。外置登录账户不能进入微软正版验证服。</div>
+      <div class="skin-dlg-foot"><button class="btn sm" id="skin-done">完成</button></div>
+    </div>
+  </div>`
+  }
 
   /* 离线账户：完全保持原来的三块，不出现任何披风相关入口 */
   if (!isMs) {
@@ -4205,6 +4267,8 @@ function bind() {
   if (simpleAddOffline) simpleAddOffline.onclick = () => addOfflineFn()
   const simpleAddMs = $('#home-simple-add-ms')
   if (simpleAddMs) simpleAddMs.onclick = () => addMsFn()
+  const simpleAddYgg = $('#home-simple-add-ygg')
+  if (simpleAddYgg) simpleAddYgg.onclick = () => addYggFn()
   const psClose = $('#ps-close')
   if (psClose) psClose.onclick = closePresetModal
   const psMask = $('.preset-mask')
@@ -4285,9 +4349,10 @@ function bind() {
     if (!currentAccount()) { toast('请先添加账户', 'err'); return }
     try {
       const r = await K.skinImport()
-      if (!r) return
-      await refreshState(); render()
-      toast('皮肤已导入，引擎里立即生效预览', 'ok')
+      if (r) {
+        await refreshState(); render()
+        toast(currentAccount()?.type === 'yggdrasil' ? '本地预览已更新（不会上传到认证服务器）' : '皮肤已导入，引擎里立即生效预览', 'ok')
+      }
     } catch (e) { toast(String(e.message ?? e), 'err') }
   }
   const sr = $('#skin-reset')
@@ -4301,7 +4366,7 @@ function bind() {
       // 正版：清掉本地缓存后再从账号拉一次官方皮肤，保证预览立刻回到官方外观
       if (accNow.type === 'microsoft') { try { await K.appearanceRefresh() } catch {} }
       await refreshState(); render()
-      toast(accNow.type === 'microsoft' ? '已恢复官方皮肤' : '已恢复默认皮肤', 'ok')
+      toast(accNow.type === 'microsoft' ? '已恢复官方皮肤' : accNow.type === 'yggdrasil' ? '已恢复认证服务器皮肤' : '已恢复默认皮肤', 'ok')
     } catch (e) { toast(String(e.message ?? e), 'err') }
   }
   /* 正版专属：把 PNG 真正上传到微软账号（游戏内生效） */
@@ -5104,8 +5169,13 @@ function bind() {
     root.querySelector('#ms-x').onclick = hide
     bindModalEsc(hide)
     root.querySelector('.modal-mask').addEventListener('click', (e) => { if (e.target.classList.contains('modal-mask')) hide() })
-    root.querySelector('#ms-copy').onclick = () => {
-      try { navigator.clipboard.writeText(currentCode); toast('已复制登录码', 'ok') } catch {}
+    root.querySelector('#ms-copy').onclick = async () => {
+      try {
+        await K.clipboardWriteText(currentCode)
+        toast('已复制登录码', 'ok')
+      } catch (e) {
+        toast('复制失败，请手动选中登录码复制', 'err')
+      }
     }
     root.querySelector('#ms-open').onclick = async () => {
       try { await K.openExternal(currentUri) }
@@ -5179,6 +5249,247 @@ function bind() {
       // 500ms 查一次：后端一拿到令牌就能马上报成功，不用再等 2 秒的轮询空档
     }, 500)
   }
+  const applyYggLoginSuccess = async (loggedId, relogin) => {
+    await refreshState()
+    try { applyTheme(S.st.config) } catch {}
+    renderNav(); renderStatusbar(); renderDock(); render()
+    toast(relogin ? '外置账户已重新登录' : '外置登录成功', 'ok')
+    if (!loggedId) return
+    const beforeAt = (S.st?.accounts || []).find((a) => a.id === loggedId)?.avatarAt || 0
+    let tries = 0
+    const timer = setInterval(async () => {
+      tries++
+      try {
+        const next = await K.state()
+        const a = (next.accounts || []).find((x) => x.id === loggedId)
+        if (!a) { clearInterval(timer); return }
+        if ((a.avatarAt || 0) !== beforeAt) {
+          clearInterval(timer)
+          S.st = next
+          try { applyTheme(S.st.config) } catch {}
+          renderNav(); renderStatusbar(); renderDock(); render()
+        } else if (tries >= 12) { clearInterval(timer) }
+      } catch { clearInterval(timer) }
+    }, 800)
+  }
+
+  const openYggLogin = (reloginId = '') => {
+    const modalRoot = $('#modal-root')
+    if (!modalRoot || !K?.yggdrasilLogin) return
+    const reloginAcc = reloginId ? (S.st?.accounts || []).find((a) => a.id === reloginId && a.type === 'yggdrasil') : null
+    const initialServer = reloginAcc?.apiRoot || 'https://littleskin.cn'
+    const initialPreset = /^(?:https?:\/\/)?(?:www\.)?littleskin\.cn(?:\/api\/yggdrasil)?\/?$/i.test(initialServer.trim()) || initialServer.trim() === 'https://littleskin.cn'
+    let currentLoginId = ''
+    let busy = false
+    let resolvedMeta = null
+    let resolvedFor = ''
+
+    if (msBgTimer) { clearInterval(msBgTimer); msBgTimer = null }
+    modalRoot.innerHTML = `
+      <div class="modal-mask">
+        <div class="modal ygg-modal" role="dialog" aria-modal="true">
+          <div class="modal-head">
+            <h3>${reloginAcc ? '重新登录外置账户' : '外置登录'}</h3>
+            <button class="icon-btn modal-x" id="ygg-x" type="button" title="关闭" aria-label="关闭">×</button>
+          </div>
+          <p>外置登录（Yggdrasil / authlib-injector）仅适用于支持该认证方式的第三方服务器，不能进入微软正版验证服。密码只发送给认证服务器一次，不会保存。</p>
+          <div id="ygg-form">
+            <div class="ygg-server-row">
+              <div class="seg ygg-preset-seg" id="ygg-preset-seg">
+                <button type="button" data-ygg-preset="littleskin"${initialPreset ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>LittleSkin</button>
+                <button type="button" data-ygg-preset="custom"${initialPreset ? ' aria-pressed="false"' : ' class="on" aria-pressed="true"'}>自定义服务器</button>
+              </div>
+              <button type="button" class="btn sm ghost" id="ygg-resolve-btn">解析服务器</button>
+            </div>
+            <div class="row-input"><input class="field" id="ygg-server" type="text" placeholder="认证服务器地址" value="${esc(initialServer)}" spellcheck="false" autocomplete="off"></div>
+            <div class="hint ygg-server-hint" id="ygg-server-hint">${reloginAcc ? '重新登录会更新当前账户的令牌，不会新建重复账户。' : '默认使用 LittleSkin；自定义服务器请填写支持 authlib-injector 的服务器地址。'}</div>
+            <div class="row-input"><input class="field" id="ygg-user" type="text" maxlength="256" placeholder="邮箱或用户名" spellcheck="false" autocomplete="username"></div>
+            <div class="row-input"><input class="field" id="ygg-pass" type="password" maxlength="1024" placeholder="密码" autocomplete="current-password"></div>
+            <div class="err" id="ygg-err"></div>
+            <div class="acts">
+              <button class="btn ghost" id="ygg-cancel" type="button">取消</button>
+              <button class="btn primary" id="ygg-submit" type="button">登录</button>
+            </div>
+          </div>
+          <div id="ygg-choose" class="ygg-choose" style="display:none"></div>
+        </div>
+      </div>`
+
+    const formEl = modalRoot.querySelector('#ygg-form')
+    const chooseEl = modalRoot.querySelector('#ygg-choose')
+    const serverEl = modalRoot.querySelector('#ygg-server')
+    const userEl = modalRoot.querySelector('#ygg-user')
+    const passEl = modalRoot.querySelector('#ygg-pass')
+    const hintEl = modalRoot.querySelector('#ygg-server-hint')
+    const errEl = modalRoot.querySelector('#ygg-err')
+    const resolveBtn = modalRoot.querySelector('#ygg-resolve-btn')
+    const submitBtn = modalRoot.querySelector('#ygg-submit')
+    const cancelBtn = modalRoot.querySelector('#ygg-cancel')
+    const presetSeg = modalRoot.querySelector('#ygg-preset-seg')
+    const presetButtons = Array.from(presetSeg.querySelectorAll('[data-ygg-preset]'))
+    setupCapsules(presetSeg)
+
+    const yggErrText = (e) => String(e?.message ?? e).replace(/^[A-Z][A-Z0-9_]+:\s*/, '')
+    const setErr = (msg) => { if (errEl) errEl.textContent = msg || '' }
+    const cleanup = () => {
+      if (currentLoginId) { try { K.yggdrasilCancel(currentLoginId) } catch {} currentLoginId = '' }
+      if (passEl) passEl.value = ''
+      clearModalEsc()
+      modalRoot.innerHTML = ''
+    }
+    const close = () => cleanup()
+
+    const setPresetActive = (mode) => {
+      presetButtons.forEach((b) => {
+        const on = b.dataset.yggPreset === mode
+        b.classList.toggle('on', on)
+        b.setAttribute('aria-pressed', on ? 'true' : 'false')
+      })
+      setupCapsules(presetSeg)
+    }
+
+    const resolveCurrentServer = async (quiet) => {
+      const server = serverEl.value.trim()
+      if (!server) { setErr(quiet ? '' : '请输入认证服务器地址'); return null }
+      if (resolvedMeta && resolvedFor === server) return resolvedMeta
+      if (!quiet) {
+        if (resolveBtn) resolveBtn.disabled = true
+        if (hintEl) hintEl.textContent = '正在解析服务器…'
+      }
+      try {
+        const meta = await K.yggdrasilResolve(server)
+        resolvedMeta = meta
+        resolvedFor = server
+        if (hintEl) hintEl.textContent = `已解析：${meta.serverName || meta.apiRoot} · ${meta.apiRoot}`
+        return meta
+      } catch (e) {
+        resolvedMeta = null
+        resolvedFor = ''
+        if (hintEl) hintEl.textContent = '尚未解析服务器'
+        setErr(yggErrText(e))
+        return null
+      } finally {
+        if (!quiet) {
+          if (resolveBtn) resolveBtn.disabled = false
+          if (!busy && cancelBtn) cancelBtn.disabled = false
+        }
+      }
+    }
+
+    const showChoose = (res) => {
+      currentLoginId = res.loginId
+      formEl.style.display = 'none'
+      chooseEl.style.display = ''
+      chooseEl.innerHTML = `
+        <h3>选择角色</h3>
+        <p>${esc(res.serverName || '认证服务器')} 返回了 ${res.profiles.length} 个角色，请选择要登录的角色：</p>
+        <div class="ygg-choose-list">
+          ${res.profiles.map((p) => `<button type="button" class="btn ghost ygg-profile-btn" data-ygg-profile="${esc(p.id)}">
+            <b>${esc(p.name)}</b><span>${esc(String(p.id || '').slice(0, 8))}…</span>
+          </button>`).join('')}
+        </div>
+        <div class="err" id="ygg-choose-err"></div>
+        <div class="acts"><button class="btn ghost" id="ygg-choose-back" type="button">返回</button></div>`
+      const err = chooseEl.querySelector('#ygg-choose-err')
+      const buttons = Array.from(chooseEl.querySelectorAll('[data-ygg-profile]'))
+      let picking = false
+      buttons.forEach((b) => {
+        b.onclick = async () => {
+          if (picking) return
+          picking = true
+          buttons.forEach((x) => { x.disabled = true })
+          err.textContent = ''
+          try {
+            const picked = await K.yggdrasilChoose({ loginId: currentLoginId, profileId: b.dataset.yggProfile })
+            const accId = picked?.account?.id || ''
+            currentLoginId = ''
+            cleanup()
+            await applyYggLoginSuccess(accId, !!reloginAcc)
+          } catch (e) {
+            err.textContent = yggErrText(e)
+            picking = false
+            buttons.forEach((x) => { x.disabled = false })
+          }
+        }
+      })
+      chooseEl.querySelector('#ygg-choose-back').onclick = () => {
+        try { if (currentLoginId) K.yggdrasilCancel(currentLoginId) } catch {}
+        currentLoginId = ''
+        cleanup()
+        openYggLogin(reloginId)
+      }
+    }
+
+    presetButtons.forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.yggPreset === 'littleskin') {
+          serverEl.value = 'https://littleskin.cn'
+          resolvedMeta = null; resolvedFor = ''
+          if (hintEl) hintEl.textContent = '已选择 LittleSkin，点「解析服务器」或直接登录。'
+          setPresetActive('littleskin')
+        } else {
+          setPresetActive('custom')
+          if (hintEl && !resolvedMeta) hintEl.textContent = '填写支持 authlib-injector 的服务器地址，再点「解析服务器」。'
+          serverEl.focus()
+        }
+        setErr('')
+      }
+    })
+    serverEl.oninput = () => {
+      resolvedMeta = null
+      resolvedFor = ''
+      const val = serverEl.value.trim().toLowerCase()
+      const isPreset = val === '' || val === 'https://littleskin.cn' || val === 'https://littleskin.cn/' || val === 'littleskin.cn'
+      if (!resolvedMeta) setPresetActive(isPreset ? 'littleskin' : 'custom')
+    }
+    resolveBtn.onclick = () => resolveCurrentServer(false)
+    const setBusy = (on) => {
+      busy = on
+      if (submitBtn) { submitBtn.disabled = on; submitBtn.textContent = on ? '登录中…' : '登录' }
+      if (cancelBtn) cancelBtn.disabled = on
+      if (resolveBtn) resolveBtn.disabled = on
+    }
+
+    submitBtn.onclick = async () => {
+      if (busy) return
+      setErr('')
+      const server = serverEl.value.trim()
+      const username = userEl.value.trim()
+      const password = passEl.value
+      if (!server) { setErr('请输入认证服务器地址'); return }
+      if (!username) { setErr('请输入邮箱或用户名'); return }
+      if (!password) { setErr('请输入密码'); return }
+      setBusy(true)
+      try {
+        const meta = await resolveCurrentServer(true)
+        if (!meta) return
+        const res = await K.yggdrasilLogin({ server: meta.apiRoot, username, password, accountId: reloginAcc?.id || '' })
+        passEl.value = ''
+        if (res?.status === 'choose') { setBusy(false); showChoose(res); return }
+        if (res?.status === 'ok' && res.account?.id) {
+          const accId = res.account.id
+          cleanup()
+          await applyYggLoginSuccess(accId, !!reloginAcc)
+          return
+        }
+        setErr('登录失败，请重试')
+      } catch (e) {
+        passEl.value = ''
+        setErr(yggErrText(e))
+      } finally {
+        if (busy) setBusy(false)
+      }
+    }
+    cancelBtn.onclick = close
+    modalRoot.querySelector('#ygg-x').onclick = close
+    bindModalEsc(close)
+    modalRoot.querySelector('.modal-mask').addEventListener('click', (e) => {
+      if (e.target.classList.contains('modal-mask')) close()
+    })
+    setTimeout(() => { try { if (reloginAcc) userEl.focus(); else serverEl.focus() } catch {} }, 30)
+  }
+  const addYggFn = () => openYggLogin('')
+
   const addOffline = $('#add-offline')
   if (addOffline) addOffline.onclick = addOfflineFn
   const addOffline3 = $('#add-offline3')
@@ -5187,8 +5498,14 @@ function bind() {
   if (addMs) addMs.onclick = addMsFn
   const addMs3 = $('#add-ms3')
   if (addMs3) addMs3.onclick = addMsFn
+  const addYgg = $('#add-ygg')
+  if (addYgg) addYgg.onclick = addYggFn
+  const addYgg3 = $('#add-ygg3')
+  if (addYgg3) addYgg3.onclick = addYggFn
   accAddOfflineHandler = addOfflineFn
   accAddMsHandler = addMsFn
+  accAddYggHandler = addYggFn
+  accReloginYggHandler = (id) => openYggLogin(id)
 
   const javaToggle = $('#java-list-toggle')
   if (javaToggle) javaToggle.onclick = () => {

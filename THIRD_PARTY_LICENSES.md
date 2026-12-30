@@ -44,6 +44,12 @@
 | yauzl | 2.10.0 | MIT | https://github.com/thejoshwolfe/yauzl.git |
 | yazl | 2.5.1 | MIT | https://github.com/thejoshwolfe/yazl.git |
 
+## 运行期按需下载的第三方组件
+
+| 组件 | 版本 | 许可证 | 仓库 | 说明 |
+| --- | --- | --- | --- | --- |
+| authlib-injector | 1.2.8（build 56） | AGPL-3.0-or-later（附 authlib-injector exception） | https://github.com/yushijinhun/authlib-injector | 外置登录（Yggdrasil）启动时首次按需下载，官方源失败回退 BMCLAPI，校验大小 349681 与 SHA-256 `9c7f4343e6c82034958ffb48c14a2cb0c85928be7283103ce17da00c6d5a7b10`，缓存到数据目录 `runtime/authlib-injector/authlib-injector-1.2.8.jar`，不打包进安装包。 |
+
 ## 说明
 
 - 共 35 个生产依赖组件（含传递依赖与 Electron 运行时）。

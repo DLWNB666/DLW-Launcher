@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#eceef2">
 
 <title>DLW Launcher · 非官方 Minecraft Java 版第三方启动器（Windows x64 V0.1.0）</title>
-<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。DLW Launcher 是非官方项目，与 Mojang 或 Microsoft 无隶属、合作或背书关系；GitHub 公开 UI、操作映射与认证/安全模块源码，其余核心源码暂未开源。">
+<meta name="description" content="DLW Launcher 是面向 Windows 的免费、非商业 Minecraft Java 版第三方启动器，基于 Electron 与 @xmcl 构建：Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、第三方 Yggdrasil 外置登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；外置登录仅用于支持该认证方式的第三方服务器，不能进入微软正版验证服。DLW Launcher 是非官方项目，与 Mojang 或 Microsoft 无隶属、合作或背书关系；GitHub 公开 UI、操作映射与认证/安全模块源码，其余核心源码暂未开源。">
 <meta name="keywords" content="Minecraft 启动器,Minecraft Java版,DLW Launcher,Windows,Electron,Modrinth,微软正版登录,Fabric,Forge,V0.1.0">
 <meta name="author" content="DLWNB666">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -23,7 +23,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="DLW Launcher">
 <meta property="og:title" content="DLW Launcher · 非官方 Minecraft Java 版第三方启动器（V0.1.0）">
-<meta property="og:description" content="Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
+<meta property="og:description" content="Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、第三方 Yggdrasil 外置登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；外置登录仅用于支持该认证方式的第三方服务器。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
 <meta property="og:image" content="https://dlwnb666.github.io/DLW-Launcher/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -31,7 +31,7 @@
 <meta property="og:url" content="https://dlwnb666.github.io/DLW-Launcher/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DLW Launcher · 非官方 Minecraft Java 版第三方启动器（V0.1.0）">
-<meta name="twitter:description" content="Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
+<meta name="twitter:description" content="Modrinth 在线资源库、整合包拖入即玩、扫描电脑中的我的世界、自动 Java、微软正版登录、第三方 Yggdrasil 外置登录、服务器直连。使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；外置登录仅用于支持该认证方式的第三方服务器。非官方第三方启动器，与 Mojang 或 Microsoft 无关。">
 <meta name="twitter:image" content="https://dlwnb666.github.io/DLW-Launcher/og-image.jpg">
 
 <!--
@@ -526,7 +526,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     <div class="install-guide" role="note">
       <b>下载后先看这里（必读）</b>
       <ol>
-        <li><b>解压位置：</b>下载完整压缩包后，解压到 <b>除 C 盘以外</b> 的位置（例如 <code>D:\DLW</code>），路径尽量不含中文；不要只把 <code>DLW.exe</code> 单独拖出来运行。官网主线路为 <code>.7z</code> 格式（98.9 MB），可用 7-Zip / WinRAR 或 Windows 11 自带解压；如果官网线路测速偏慢，下载按钮会自动切换到 GitHub 备用线路 <code>.zip</code>（155.9 MB）。</li>
+        <li><b>解压位置：</b>下载完整压缩包后，解压到 <b>除 C 盘以外</b> 的位置（例如 <code>D:\DLW</code>），路径尽量不含中文；不要只把 <code>DLW.exe</code> 单独拖出来运行。官网主线路为 <code>.7z</code> 格式（98.2 MB），可用 7-Zip / WinRAR 或 Windows 11 自带解压；如果官网线路测速偏慢，下载按钮会自动切换到 GitHub 备用线路 <code>.zip</code>（156.0 MB）。</li>
         <li><b>启动：</b>双击解压目录里的 <code>DLW.exe</code> 打开启动器。</li>
         <li><b>创建快捷方式：</b>打开启动器后进入「<b>设置 → 快捷方式</b>」（设置页第一个入口），点击「一键创建」即可在桌面生成快捷方式。</li>
         <li><b>安全警告：</b>首次打开可能出现 Windows 安全警告 / 未知发布者提示，这是因为本项目<b>没有购买代码签名证书</b>，属于正常情况；确认从官方页面下载并核对 SHA-256 后，选择「更多信息 → 仍要运行」即可。</li>
@@ -539,7 +539,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
     <div class="beta-alert" role="note">
       <b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b>
-      <span>DLW Launcher 是免费、非商业的第三方启动器，与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系。当前版本为 V0.1.0，已通过 Minecraft: Java Edition Game Service API 允许列表审核。使用 DLW 前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；Microsoft 登录通过官方 OAuth 设备码流程完成，仅使用本应用自有的 Azure Application Client ID。DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能。</span>
+      <span>DLW Launcher 是免费、非商业的第三方启动器，与 Mojang Studios、Microsoft 及其关联公司无任何隶属、合作或背书关系。当前版本为 V0.1.0，已通过 Minecraft: Java Edition Game Service API 允许列表审核。使用 DLW 前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；Microsoft 登录通过官方 OAuth 设备码流程完成，仅使用本应用自有的 Azure Application Client ID。另支持 Yggdrasil / authlib-injector 外置登录，仅用于支持该认证方式的第三方服务器，不能进入微软正版验证服。DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能。</span>
     </div>
 
     <div class="en-summary" lang="en">
@@ -547,7 +547,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <p><b>DLW Launcher</b> is a free, non-commercial, third-party Windows x64 launcher for Minecraft: Java Edition (Electron + @xmcl). It is an independent project and is not affiliated with Mojang or Microsoft. A genuine, purchased copy of Minecraft: Java Edition is required to use DLW.</p>
       <ul>
         <li><b>Allowlist status:</b> Minecraft: Java Edition Game Service API allowlist review <b>approved</b>. Current release: <b>v0.1.0</b> (contact: <a href="mailto:dlwlaunchernb@qq.com">dlwlaunchernb@qq.com</a>).</li>
-        <li><b>Authentication:</b> Microsoft OAuth 2.0 Device Authorization Grant (public client, no client secret) → Xbox Live → XSTS → Minecraft Services <code>login_with_xbox</code> → ownership check via <code>entitlements/mcstore</code> before launch. A genuine, purchased copy of Minecraft: Java Edition is required. DLW does not provide authentication or ownership bypass, or allow profiles to impersonate genuine accounts on online-mode servers.</li>
+        <li><b>Authentication:</b> Microsoft OAuth 2.0 Device Authorization Grant (public client, no client secret) → Xbox Live → XSTS → Minecraft Services <code>login_with_xbox</code> → ownership check via <code>entitlements/mcstore</code> before launch. Also supports Yggdrasil / authlib-injector external login for third-party servers using that authentication; it cannot be used to join Microsoft-authenticated online-mode servers. A genuine, purchased copy of Minecraft: Java Edition is required. DLW does not provide authentication or ownership bypass, or allow profiles to impersonate genuine accounts on online-mode servers.</li>
         <li><b>Data handling:</b> no DLW-operated backend; no ads, analytics or tracking SDKs; no selling or sharing of user data. Tokens are encrypted locally with Electron <code>safeStorage</code> (Windows DPAPI), with Windows DPAPI/AES-256-GCM fallback; logs and support bundles are redacted before export. Public game files use official Mojang endpoints first, with BMCLAPI only as a fallback mirror.</li>
         <li><b>Project materials:</b> <a href="https://github.com/DLWNB666/DLW-Launcher" target="_blank" rel="noopener">Public source &amp; README</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/REVIEWER_GUIDE.md" target="_blank" rel="noopener">Project Guide &amp; source map</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://github.com/DLWNB666/DLW-Launcher/blob/main/SECURITY.md" target="_blank" rel="noopener">Security Policy</a></li>
       </ul>
@@ -559,10 +559,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       <span class="chip">扫描磁盘 <b>世界 / 模组 / 光影 / 材质</b></span>
       <span class="chip">自动 <b>Java</b> 下载</span>
       <span class="chip">微软 <b>正版登录</b></span>
+      <span class="chip">外置 <b>Yggdrasil 登录</b></span>
       <span class="chip">服务器 <b>直连</b></span>
     </div>
 
-    <p class="hint-warn" style="margin:10px 0 0"><b>正版要求</b>：使用 DLW 前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录。DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能。下载后请核对 SHA-256 校验值。</p>
+    <p class="hint-warn" style="margin:10px 0 0"><b>正版要求</b>：使用 DLW 前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；另支持 Yggdrasil 外置登录，仅用于支持该认证方式的第三方服务器，不能进入微软正版验证服。DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能。下载后请核对 SHA-256 校验值。</p>
 
     <div class="meta" id="metaText">正在读取版本信息…</div>
 
@@ -587,7 +588,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
       <div class="card info-card side-buy">
         <h3>购买正版</h3>
-        <p class="side-buy-lead"><b>使用 DLW 前需先购买正版 Minecraft: Java Edition</b>，再通过 Microsoft 正版账户登录。</p>
+        <p class="side-buy-lead"><b>使用 DLW 前需先购买正版 Minecraft: Java Edition</b>，再通过 Microsoft 正版账户登录；外置登录仅用于支持 Yggdrasil 认证的第三方服务器。</p>
         <a class="btn btn-primary side-btn" href="https://www.minecraft.net/zh-hans/store/minecraft-java-bedrock-edition-pc" target="_blank" rel="noopener">前往 Minecraft 官方购买 ↗</a>
         <a class="btn btn-ghost side-btn" href="https://www.microsoft.com/zh-cn/p/minecraft-java-bedrock-edition-for-pc/9nxp44l49shj" target="_blank" rel="noopener">Microsoft Store 购买 ↗</a>
         <p class="hint-ok">中国大陆可在 Windows 的 Microsoft Store / Xbox App 购买，结算页一般支持支付宝（以实际页面为准）；也可在 <a href="https://www.minecraft.net/zh-hans/redeem" target="_blank" rel="noopener">官方兑换页</a> 兑换礼品码。<a href="#buy">查看详细方法 →</a></p>
@@ -657,7 +658,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
     <div class="steps">
       <div class="card step" data-n="1"><span class="no">1</span><div><strong>解压运行</strong>解压 V0.1.0 免安装压缩包到除 C 盘以外的位置（如 D:\DLW），双击解压目录里的 DLW.exe 运行，不要只单独拖出 DLW.exe 运行；首次打开若出现 Windows 安全警告，是未购买代码签名证书导致的正常现象。</div></div>
       <div class="card step" data-n="2"><span class="no">2</span><div><strong>基础设置</strong>进入「设置 → 快捷方式」可一键创建桌面快捷方式；设置游戏目录、分配内存（推荐 4G 以上，别拉满）。</div></div>
-      <div class="card step" data-n="3"><span class="no">3</span><div><strong>账户</strong>使用前需先购买正版 Minecraft: Java Edition；支持 Microsoft 正版账户登录，正版登录在微软官方页面完成。</div></div>
+      <div class="card step" data-n="3"><span class="no">3</span><div><strong>账户</strong>使用前需先购买正版 Minecraft: Java Edition；支持 Microsoft 正版账户登录（微软官方页面完成），也支持用于第三方 Yggdrasil 服务器的外置登录，外置登录不能进入微软正版验证服。</div></div>
       <div class="card step" data-n="4"><span class="no">4</span><div><strong>版本</strong>选游戏版本再装加载器（Fabric 轻量，Forge 适合整合包）。</div></div>
       <div class="card step" data-n="5"><span class="no">5</span><div><strong>Mod</strong>在资源面板装模组、光影、资源包，装完自动生效。</div></div>
       <div class="card step" data-n="6"><span class="no">6</span><div><strong>启动</strong>确认配置无误，点击开始游戏，首次启动编译着色器会慢。</div></div>
@@ -741,7 +742,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="card feature">
         <i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></i>
-        <b>正版账户</b><span>支持 Microsoft 正版账户登录，在微软官方页面完成 OAuth 设备码流程；令牌本地加密存储，不保存账号密码。使用前需先购买正版 Minecraft: Java Edition。</span>
+        <b>正版账户</b><span>支持 Microsoft 正版账户登录，在微软官方页面完成 OAuth 设备码流程；令牌本地加密存储，不保存账号密码。另支持 Yggdrasil / authlib-injector 外置登录（LittleSkin 预设或自定义服务器），皮肤自动缓存用于启动器预览，仅适用于支持该认证方式的第三方服务器，不能进入微软正版验证服。使用前需先购买正版 Minecraft: Java Edition。</span>
       </div>
       <div class="card feature">
         <i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21 7v10l-9 4.5L3 17V7l9-4.5Z"/><path d="m3 7 9 4.5L21 7"/><path d="M12 11.5V21"/></svg></i>
@@ -816,7 +817,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq7" role="button" tabindex="0" aria-expanded="false" aria-controls="fa7">支持哪些账户？需要先买正版吗？</div>
-        <div class="faq-a" id="fa7" role="region" aria-labelledby="fq7">使用 DLW 前需先购买正版 Minecraft: Java Edition；DLW 支持 Microsoft 正版账户登录。正版登录在微软官方页面完成 OAuth 设备码流程，并通过 Xbox Live / XSTS 与 Minecraft Services 检查游戏所有权。DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能。</div>
+        <div class="faq-a" id="fa7" role="region" aria-labelledby="fq7">使用 DLW 前需先购买正版 Minecraft: Java Edition；DLW 支持 Microsoft 正版账户登录。正版登录在微软官方页面完成 OAuth 设备码流程，并通过 Xbox Live / XSTS 与 Minecraft Services 检查游戏所有权。另支持 Yggdrasil / authlib-injector 外置登录，仅用于支持该认证方式的第三方服务器，不能进入微软正版验证服。DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq8" role="button" tabindex="0" aria-expanded="false" aria-controls="fa8">旧存档、模组、光影和材质包怎么迁移？</div>
@@ -853,7 +854,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
       <div class="clause">
         <h4>3. 账户与登录</h4>
-        <p>微软正版登录在微软官方页面完成，本启动器不收集、不保存你的微软账号密码。登录令牌与本地配置仅保存在本地设备，并按当前版本能力进行加密或脱敏处理；请自行保管设备与备份。使用 DLW 前需先购买正版 Minecraft: Java Edition；支持 Microsoft 正版账户登录，不得用于绕过正版验证或从事违规行为。</p>
+        <p>微软正版登录在微软官方页面完成，本启动器不收集、不保存你的微软账号密码。外置登录的账号密码仅用于当次向所填认证服务器登录，不保存在本地；登录令牌与本地配置仅保存在本地设备，并按当前版本能力进行加密或脱敏处理；请自行保管设备与备份。使用 DLW 前需先购买正版 Minecraft: Java Edition；支持 Microsoft 正版账户登录，外置登录仅用于支持该认证方式的第三方服务器，不得用于绕过正版验证或从事违规行为。</p>
       </div>
 
       <div class="clause">
@@ -1202,13 +1203,13 @@ var PREVIEW_DATA = {
   available: true,
   date: "2026-12-30",
   fileName: "DLW-0.1.0-win-x64.zip",
-  size: 163528954,
-  sha256: "63a0aea9b3a7e97291dc75ed5a3766ef6214e6e21bb57f989a11339ab3aabdae",
+  size: 163548256,
+  sha256: "aefbb659fee9f2e00d69a11c9cb1597fc423aa1be418b1b908a954782d79109e",
   url: "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
   sitePackage: {
     fileName: "DLW-0.1.0-win-x64.7z",
-    size: 103695547,
-    sha256: "93640a2ca11e2729137158ce45211c6835fc1dc0313a11113624707073c2279d",
+    size: 102961446,
+    sha256: "bd295385936fd71d631237f354a995ce064b395147e741b9f9d6583e05c16a4d",
     path: "./DLW-0.1.0-win-x64.7z",
     format: "7z"
   },
@@ -1217,7 +1218,7 @@ var PREVIEW_DATA = {
     os: "Windows 10 / 11 / Server 2016 及以上，64 位",
     arch: "x64（不支持 32 位系统与 ARM64 原生）",
     memory: "8 GB 及以上，推荐 16 GB",
-    disk: "官网直链压缩包约 98.9 MB（GitHub 备用 .zip 约 155.9 MB），解压后约 372 MB，另需为游戏与 Java 预留 3 GB 以上",
+    disk: "官网直链压缩包约 98.2 MB（GitHub 备用 .zip 约 156.0 MB），解压后约 372 MB，另需为游戏与 Java 预留 3 GB 以上",
     gpu: "支持 OpenGL 3.2 的显卡",
     network: "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   }

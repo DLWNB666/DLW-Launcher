@@ -15,7 +15,8 @@ This guide maps the source subset published in this repository and explains how 
 | --- | --- |
 | `app/release-flavor.mjs` | Allowlist-review build switch `BUILD_CHANNEL = 'microsoft-only-review'` and the single own Azure client ID. No public/third-party client ID fallback. |
 | `app/msauth.mjs` | OAuth 2.0 device-code flow, token polling/single-flight, Xbox Live → XSTS → Minecraft token exchange, entitlement/profile check, skin/cape API calls. |
-| `app/preload.cjs` | Electron `contextBridge` surface exposed to the renderer. The published subset exposes Microsoft account APIs only. |
+| `app/yggdrasil.mjs` | Yggdrasil / authlib-injector external-login protocol: HTTPS server metadata resolution (loopback HTTP allowed for local tests), login/refresh/profile requests, skin-domain allowlist and error mapping. |
+| `app/preload.cjs` | Electron `contextBridge` surface exposed to the renderer, including Microsoft and Yggdrasil account APIs. |
 | `app/secrets.mjs` | Encrypted local credential storage: Electron `safeStorage` → Windows DPAPI → AES-256-GCM local-key fallback. No plaintext token writes. |
 | `app/paths.mjs` | Default game root, managed instance directory layout (`dlw-instance`), schema constant, root-path switching. |
 | `app/redact.mjs` | Shared redaction for bearer tokens/JWTs, email addresses, Windows/Unix user paths and optional server hostnames/IPs. |
@@ -32,7 +33,8 @@ This guide maps the source subset published in this repository and explains how 
 3. **Token polling** — `requestDeviceToken()` / `pollDeviceCode()` poll the OAuth token endpoint with `grant_type=urn:ietf:params:oauth:grant-type:device_code`. Single-flight maps prevent the poll loop and the UI button from redeeming the same device code twice.
 4. **Xbox Live → XSTS → Minecraft** — `minecraftLoginFromMs()` uses `@xmcl/user` `MicrosoftAuthenticator`: `authenticateXboxLive()` → `authorizeXboxLive(..., 'rp://api.minecraftservices.com/')` → `loginMinecraftWithXBox(uhs, xsts.Token)`.
 5. **Ownership/profile check** — after obtaining a Minecraft token, the launcher calls `GET https://api.minecraftservices.com/entitlements/mcstore` and rejects an empty entitlement list when the response is available, and requires a valid profile from `GET https://api.minecraftservices.com/minecraft/profile` (HTTP 404 rejects accounts without a Java profile). Skin/cape operations use the official `api.minecraftservices.com` profile endpoints with the Minecraft bearer token.
-6. **Genuine copy requirement** — a genuine, purchased copy of Minecraft: Java Edition is required to use DLW Launcher, with Microsoft account sign-in. DLW does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers.
+6. **External login (Yggdrasil / authlib-injector)** — DLW also supports third-party Yggdrasil authentication servers (LittleSkin preset or custom HTTPS server). Credentials are used only for that login request and are never stored; access tokens are stored encrypted, skins are fetched only from allowlisted `skinDomains`, and authlib-injector 1.2.8 (build 56) is downloaded on first external launch with size and SHA-256 verification. External login can only join servers using that authentication and cannot join Microsoft-authenticated online-mode servers.
+7. **Genuine copy requirement** — a genuine, purchased copy of Minecraft: Java Edition is required to use DLW Launcher, with Microsoft account sign-in for official servers. DLW does not bypass authentication or ownership checks and cannot be used to impersonate a genuine account on online-mode servers.
 
 ## 3. Local token storage and redaction
 
@@ -69,7 +71,7 @@ Xbox Live / XSTS calls are made through `@xmcl/user` `MicrosoftAuthenticator` (p
 
 **Current release asset** (tag `v0.1.0`):
 
-- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `63a0aea9b3a7e97291dc75ed5a3766ef6214e6e21bb57f989a11339ab3aabdae`
+- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `aefbb659fee9f2e00d69a11c9cb1597fc423aa1be418b1b908a954782d79109e`
 
 The previous allowlist-review build remains available under tag `v0.2.0-allowlist-review` for historical reference.
 
