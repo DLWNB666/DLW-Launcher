@@ -1,6 +1,7 @@
 /**
  * 账号 token 等敏感信息的加密存储。
- * 优先 Electron safeStorage（Windows 走 DPAPI）；不可用时回退 AES-256-GCM 本地密钥。
+ * 优先 Electron safeStorage（Windows 走 DPAPI）；不可用时回退 AES-256-GCM 机派生密钥（不落盘明文密钥）。
+ * 兼容旧版 aes: 密文 + dlw-secrets.key：首次读写时自动迁移到当前加密方式并清理旧密钥文件。
  * 禁止把 token 明文写进 dlw-config.json 或日志。
  */
 import fs from 'node:fs'
@@ -14,11 +15,13 @@ import { ROOT } from './paths.mjs'
 const require = createRequire(import.meta.url)
 let SECRETS_FILE = path.join(ROOT, 'dlw-secrets.json')
 let KEY_FILE = path.join(ROOT, 'dlw-secrets.key')
+let legacyChecked = false
 
 /** 切换游戏根目录后重新绑定密钥/凭据存储路径（每个根目录独立一份） */
 export function refreshSecretsRoot() {
   SECRETS_FILE = path.join(ROOT, 'dlw-secrets.json')
   KEY_FILE = path.join(ROOT, 'dlw-secrets.key')
+  legacyChecked = false
 }
 
 function safeStorage() {
@@ -38,6 +41,17 @@ function readStore() {
   }
 }
 
+function readStoreChecked() {
+  try {
+    if (!fs.existsSync(SECRETS_FILE)) return { ok: true, store: {} }
+    const data = JSON.parse(fs.readFileSync(SECRETS_FILE, 'utf8'))
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, store: {} }
+    return { ok: true, store: data }
+  } catch {
+    return { ok: false, store: {} }
+  }
+}
+
 function writeStore(store) {
   fs.mkdirSync(ROOT, { recursive: true })
   const tmp = SECRETS_FILE + '.tmp'
@@ -45,16 +59,101 @@ function writeStore(store) {
   fs.renameSync(tmp, SECRETS_FILE)
 }
 
-function localKey() {
+function secretMaterial() {
   try {
-    const buf = Buffer.from(fs.readFileSync(KEY_FILE, 'utf8').trim(), 'base64')
-    if (buf.length === 32) return buf
+    return `${os.hostname()}|${os.userInfo().username}|${ROOT}`
+  } catch {
+    return `${os.hostname()}|${process.env.USERNAME || process.env.USER || ''}|${ROOT}`
+  }
+}
+
+function deriveKey(tag) {
+  return crypto.scryptSync(secretMaterial(), tag, 32)
+}
+
+// 新回退密钥只由机器信息 + 当前根目录派生，使用独立盐值区分旧版，不落盘。
+function localKey() {
+  return deriveKey('dlw-launcher-secrets-v2')
+}
+
+function legacyDerivedKey() {
+  return deriveKey('dlw-launcher-secrets-v1')
+}
+
+function readLegacyKeyFile() {
+  try {
+    const raw = fs.readFileSync(KEY_FILE, 'utf8').trim()
+    if (!raw) return null
+    const buf = Buffer.from(raw, 'base64')
+    return buf.length === 32 ? buf : null
+  } catch {
+    return null
+  }
+}
+
+function parseAesPayload(raw) {
+  const [scheme, ivB64, tagB64, dataB64] = String(raw || '').split(':')
+  if ((scheme !== 'aes' && scheme !== 'aes2') || !ivB64 || !tagB64 || !dataB64) return null
+  return { scheme, ivB64, tagB64, dataB64 }
+}
+
+function decryptAesPayload(raw, key) {
+  const p = parseAesPayload(raw)
+  if (!p) throw new Error('invalid aes payload')
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(p.ivB64, 'base64'))
+  decipher.setAuthTag(Buffer.from(p.tagB64, 'base64'))
+  return Buffer.concat([decipher.update(Buffer.from(p.dataB64, 'base64')), decipher.final()]).toString('utf8')
+}
+
+function decryptLegacyAes(raw) {
+  const tries = []
+  const legacyFileKey = readLegacyKeyFile()
+  if (legacyFileKey) tries.push(legacyFileKey)
+  tries.push(legacyDerivedKey())
+  for (const key of tries) {
+    try { return decryptAesPayload(raw, key) } catch {}
+  }
+  throw new Error('legacy aes key unavailable')
+}
+
+function writeLegacyKeyFileCleanup() {
+  try { fs.rmSync(KEY_FILE, { force: true }) } catch {}
+}
+
+/**
+ * 旧版回退路径会把明文 AES 密钥写到 dlw-secrets.key。
+ * 首次读写当前根目录时：
+ * - 若没有任何 aes: 密文依赖它，直接清理残留 key 文件；
+ * - 若仍有 aes: 密文，先用旧 key 解密并重新加密为当前首选方式（safeStorage/DPAPI/aes2:），
+ *   全部成功后再删除旧 key 文件；解密失败的条目保留原样，避免丢 token。
+ */
+function migrateLegacySecrets() {
+  if (legacyChecked) return
+  legacyChecked = true
+  const loaded = readStoreChecked()
+  if (!loaded.ok) return
+  const store = loaded.store
+  const aesKeys = Object.keys(store).filter((k) => typeof store[k] === 'string' && store[k].startsWith('aes:'))
+  if (!aesKeys.length) {
+    if (fs.existsSync(KEY_FILE)) writeLegacyKeyFileCleanup()
+    return
+  }
+  let changed = false
+  let failed = 0
+  for (const k of aesKeys) {
+    try {
+      const plain = decryptLegacyAes(store[k])
+      store[k] = encryptPreferred(plain)
+      changed = true
+    } catch {
+      failed++
+    }
+  }
+  if (!changed) return
+  try {
+    writeStore(store)
+    if (failed === 0) writeLegacyKeyFileCleanup()
   } catch {}
-  // 回退密钥：由机器信息派生，不落明文 token
-  const material = `${os.hostname()}|${os.userInfo().username}|${ROOT}`
-  const key = crypto.scryptSync(material, 'dlw-launcher-secrets-v1', 32)
-  try { fs.writeFileSync(KEY_FILE, key.toString('base64'), { encoding: 'utf8', mode: 0o600 }) } catch {}
-  return key
 }
 
 /* ---------- 回退方案 1：Windows DPAPI（系统凭据保护，仅当前用户可解密） ---------- */
@@ -86,7 +185,16 @@ function encryptLocal(plain) {
   const cipher = crypto.createCipheriv('aes-256-gcm', localKey(), iv)
   const enc = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()])
   const tag = cipher.getAuthTag()
-  return `aes:${iv.toString('base64')}:${tag.toString('base64')}:${enc.toString('base64')}`
+  return `aes2:${iv.toString('base64')}:${tag.toString('base64')}:${enc.toString('base64')}`
+}
+
+function encryptPreferred(plain) {
+  const ss = safeStorage()
+  if (ss && ss.isEncryptionAvailable()) {
+    return `ss:${ss.encryptString(plain).toString('base64')}`
+  }
+  const dp = dpapiEncrypt(plain)
+  return dp ? `dpapi:${dp}` : encryptLocal(plain)
 }
 
 function dpapiEncrypt(plain) {
@@ -98,29 +206,22 @@ function dpapiDecrypt(payload) {
   return out ? Buffer.from(out, 'base64').toString('utf8') : null
 }
 
-/* 回退方案 2（DPAPI 也不可用时，如非 Windows）：AES-256-GCM + 机器派生密钥 */
+/* 回退方案 2（DPAPI 也不可用时，如非 Windows）：AES-256-GCM + 机器派生密钥（不落盘） */
 function decryptLocal(payload) {
-  const [, ivB64, tagB64, dataB64] = payload.split(':')
-  const decipher = crypto.createDecipheriv('aes-256-gcm', localKey(), Buffer.from(ivB64, 'base64'))
-  decipher.setAuthTag(Buffer.from(tagB64, 'base64'))
-  return Buffer.concat([decipher.update(Buffer.from(dataB64, 'base64')), decipher.final()]).toString('utf8')
+  return decryptAesPayload(payload, localKey())
 }
 
 export function setSecret(key, value) {
+  migrateLegacySecrets()
   const store = readStore()
   const plain = String(value ?? '')
-  const ss = safeStorage()
-  if (ss && ss.isEncryptionAvailable()) {
-    store[key] = `ss:${ss.encryptString(plain).toString('base64')}`
-  } else {
-    const dp = dpapiEncrypt(plain)
-    store[key] = dp ? `dpapi:${dp}` : encryptLocal(plain)
-  }
+  store[key] = encryptPreferred(plain)
   writeStore(store)
   return true
 }
 
 export function getSecret(key) {
+  migrateLegacySecrets()
   const raw = readStore()[key]
   if (!raw) return null
   try {
@@ -130,12 +231,14 @@ export function getSecret(key) {
       return ss.decryptString(Buffer.from(raw.slice(3), 'base64'))
     }
     if (raw.startsWith('dpapi:')) return dpapiDecrypt(raw.slice(6))
-    if (raw.startsWith('aes:')) return decryptLocal(raw)
+    if (raw.startsWith('aes2:')) return decryptLocal(raw)
+    if (raw.startsWith('aes:')) return decryptLegacyAes(raw)
   } catch {}
   return null
 }
 
 export function deleteSecret(key) {
+  migrateLegacySecrets()
   const store = readStore()
   if (!(key in store)) return false
   delete store[key]

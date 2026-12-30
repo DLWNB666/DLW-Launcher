@@ -155,11 +155,39 @@ export async function listLogSourcesAsync(root) {
   return result
 }
 
+/**
+ * 解析并校验崩溃报告路径：只允许游戏根目录或隔离实例 crash-reports 下的 .txt 文件。
+ * 返回解析后的绝对路径；不合法返回 null。用于 log-read / log-clear，防止借助 crash: key 读写其它文件。
+ */
+export function resolveCrashReportPath(root, rawPath) {
+  if (!rawPath) return null
+  const rootResolved = path.resolve(root)
+  const candidate = path.resolve(String(rawPath))
+  const rel = path.relative(rootResolved, candidate)
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || rel.includes('\0')) return null
+  const segs = rel.split(path.sep).filter(Boolean)
+  const ok = (segs.length === 2 && segs[0].toLowerCase() === 'crash-reports' && /\.txt$/i.test(segs[1]))
+    || (segs.length === 5 && segs[0].toLowerCase() === 'versions' && segs[2].toLowerCase() === 'dlw-instance' && segs[3].toLowerCase() === 'crash-reports' && /\.txt$/i.test(segs[4]))
+  if (!ok) return null
+  try {
+    if (fs.existsSync(candidate)) {
+      const realRoot = fs.realpathSync(rootResolved)
+      const realFile = fs.realpathSync(candidate)
+      const rr = path.relative(realRoot, realFile)
+      if (!rr || rr.startsWith('..') || path.isAbsolute(rr)) return null
+    }
+  } catch { return null }
+  return candidate
+}
+
 export async function readLogSourceAsync(root, key, fallbackLines = []) {
   let file = ''
   if (key === 'launcher') file = path.join(root, 'logs', 'launcher.log')
   else if (key === 'game') file = await findGameLatestAsync(root) || path.join(root, 'logs', 'latest.log')
-  else if (String(key).startsWith('crash:')) file = String(key).slice(6)
+  else if (String(key).startsWith('crash:')) {
+    file = resolveCrashReportPath(root, String(key).slice(6)) || ''
+    if (!file) throw new Error('不允许读取崩溃报告以外的文件')
+  }
   if (!file) {
     if (key === 'launcher') return { key, path: '', text: fallbackLines.join('\n'), truncated: false, size: 0 }
     throw new Error('日志文件不存在')

@@ -39,7 +39,7 @@
 1. 检查更新：拉取清单（10 秒超时）→ 校验字段 → 与 `package.json` 的版本比较。
 2. 下载更新包：存到 `.minecraft/updates/DLW-<version>.zip.part`，边下边算 SHA256；长度或哈希不符删除 `.part` 并报具体错误，旧版本不受影响；通过后改名为 `.zip` 并写入 `.minecraft/updates/update-state.json`。
 3. 重启并更新：确认弹窗 → 再次校验磁盘 zip 的 SHA256 → 通过 `updater-launch.ps1`（WMI `Win32_Process.Create`）拉起 `updater-helper.ps1`，脱离启动器进程树；主进程 1.2 秒后退出。
-4. 替换脚本：等待旧进程退出 → 解压到临时目录 → 校验包结构（`DLW-win-x64/DLW.exe`）→ robocopy 备份当前程序文件（排除 `.minecraft`）→ robocopy 覆盖程序文件（排除 `.minecraft`）→ 写 `update-result.json` → 启动新 `DLW.exe` → 清理临时目录。复制失败自动回滚，结果写 `ok:false` 与具体错误。
+4. 替换脚本：校验待执行更新包是更新目录直接子文件且不是符号链接 → 等待旧进程退出并复查（超时仍在运行则中止、不动安装文件）→ 解压前预检 zip 全部条目（拒绝绝对路径、盘符、`..`、`:` 数据流、符号链接和越出暂存目录的目标）→ 解压到临时目录 → 校验包结构（`DLW-win-x64/DLW.exe` 与 `build-manifest.json`）→ robocopy `/E` 备份当前程序文件（排除 `.minecraft`）→ 校验安装目录与更新源不重叠 → robocopy `/E` 覆盖程序文件（排除 `.minecraft`）→ 按旧 `build-manifest.json` 仅删除新版已废弃的旧程序文件（不镜像删除用户文件）→ 写 `update-result.json` → 启动新 `DLW.exe` → 清理临时目录。复制失败自动回滚，结果写 `ok:false` 与具体错误。
 5. 下次启动：设置页「关于与更新」显示「上次更新结果」。开发模式（源码 `electron .`）只允许检查/下载，点替换会明确提示仅安装版支持。
 
 ## 4. 数据与限制

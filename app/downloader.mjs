@@ -35,6 +35,27 @@ function isBmclUrl(url) {
   try { return /^bmclapi\d*\.bangbang93\.com$/i.test(new URL(String(url)).hostname) } catch { return false }
 }
 
+function isLoopbackHost(hostname) {
+  const h = String(hostname || '').toLowerCase()
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1'
+}
+
+/** 下载只允许 HTTPS；仅本机回环地址允许 HTTP（供本地测试/本地服务使用），并阻止 HTTPS 重定向降级到明文 */
+function assertSafeDownloadUrl(raw) {
+  let u
+  try { u = new URL(String(raw ?? '')) } catch {
+    const e = new Error('下载地址格式无效')
+    e.dlwKind = 'invalid_url'
+    e.noRetry = true
+    throw e
+  }
+  if (u.protocol === 'https:' || (u.protocol === 'http:' && isLoopbackHost(u.hostname))) return u
+  const e = new Error(`已拒绝不安全的下载地址（仅允许 HTTPS，本机回环地址除外）：${u.protocol}//${u.host}`)
+  e.dlwKind = 'insecure_url'
+  e.noRetry = true
+  throw e
+}
+
 /** 所有候选 URL 的网络策略统一入口：official 严格去掉 BMCLAPI，mirror 把镜像排最前，auto 保持原顺序。 */
 export function applySourcePolicy(input) {
   const urls = [...new Set((Array.isArray(input) ? input : [input]).filter(Boolean))]
@@ -45,6 +66,7 @@ export function applySourcePolicy(input) {
 
 export async function netFetch(url, init = {}) {
   const { skipHostBudget = false, ...fetchInit } = init
+  assertSafeDownloadUrl(url)
   if (sourceMode === 'official' && isBmclUrl(url)) {
     const e = new Error('当前为“仅官方”下载源模式，已拒绝访问 BMCLAPI')
     e.dlwKind = 'source_policy'
@@ -60,7 +82,15 @@ export async function netFetch(url, init = {}) {
       throw e
     }
   }
-  return undiciFetch(url, { ...fetchInit, dispatcher: HTTP_AGENT })
+  const res = await undiciFetch(url, { ...fetchInit, dispatcher: HTTP_AGENT })
+  // 重定向后的最终地址也必须安全，避免官方 HTTPS 被重定向降级到明文 HTTP
+  try {
+    assertSafeDownloadUrl(res.url || url)
+  } catch (e) {
+    try { await res.body?.cancel() } catch {}
+    throw e
+  }
+  return res
 }
 
 /** 下载设置：HTTP(S) 代理与下载源偏好（改动后重建连接池，后续请求立即生效） */
@@ -813,7 +843,8 @@ export async function probeSize(url, headers = {}) {
       signal: AbortSignal.timeout(8000),
       skipHostBudget: true,
     })
-    const len = Number(res.headers.get('content-length') ?? 0)
+    const rawLen = res.headers.get('content-length')
+    const len = strictContentLength(rawLen)
     try { await res.body?.cancel() } catch {}
     if (len > 0) return len
     // 个别镜像 HEAD 不给长度：退回 0，让单连接自己从 206 响应取
@@ -837,6 +868,54 @@ function parseContentRange(header) {
 function parseUnsatisfiedTotal(header) {
   const m = /^\s*bytes\s+\*\/(\d+)\s*$/i.exec(String(header || ''))
   return m ? Number(m[1]) : 0
+}
+
+function positiveByteSize(v) {
+  const n = Number(v)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
+}
+
+/** 严格解析 Content-Length：缺失返回 0，非纯数字或非法值返回 -1（不能用 Number() 把脏值当成缺失） */
+function strictContentLength(v) {
+  if (v == null) return 0
+  const s = String(v).trim()
+  if (!s) return 0
+  if (!/^\d+$/.test(s)) return -1
+  const n = Number(s)
+  return Number.isSafeInteger(n) && n >= 0 ? n : -1
+}
+
+function lengthError(message, kind, { retryable = false } = {}) {
+  const err = new Error(message)
+  err.dlwKind = kind
+  if (!retryable) err.noRetry = true
+  return err
+}
+
+// 网络中断时先把已收到的字节刷进 .part 再关闭，避免 WriteStream 缓冲区数据被 destroy 丢掉，
+// 否则后续按 Range 续传会从错误偏移开始（甚至无法续传）。
+async function flushWriteStream(ws) {
+  if (!ws || ws.destroyed) return
+  await new Promise((resolve) => {
+    let settled = false
+    const done = () => {
+      if (settled) return
+      settled = true
+      resolve()
+    }
+    if (ws.writableFinished || ws.writableEnded) {
+      if (ws.writableFinished) return done()
+      ws.once('finish', done)
+      ws.once('error', done)
+      ws.once('close', done)
+      return
+    }
+    ws.once('finish', done)
+    ws.once('error', done)
+    ws.once('close', done)
+    try { ws.end() } catch { done() }
+  })
+  try { if (!ws.destroyed) ws.destroy() } catch {}
 }
 
 async function downloadSingle(url, target, opts = {}) {
@@ -946,7 +1025,8 @@ async function downloadSingle(url, target, opts = {}) {
     throw err
   }
 
-  const contentLen = Number(res.headers.get('content-length') ?? 0)
+  const rawContentLen = String(res.headers.get('content-length') ?? '').trim()
+  const contentLen = /^\d+$/.test(rawContentLen) ? Number(rawContentLen) : 0
   let append = false
   let base = 0
   let rangeTotal = 0
@@ -955,6 +1035,7 @@ async function downloadSingle(url, target, opts = {}) {
     const expectStart = existing > 0 ? existing : 0
     const valid = cr && cr.start === expectStart && (!contentLen || contentLen === cr.end - cr.start + 1)
     if (!valid) {
+      clearTimeout(timer)
       try { await res.body?.cancel() } catch {}
       if (existing > 0 && !opts.__dlwRestarted) {
         unlinkQuiet(part)
@@ -973,6 +1054,23 @@ async function downloadSingle(url, target, opts = {}) {
     const m = /\/(\d+)\s*$/.exec(cr)
     if (m) total = Number(m[1])
   }
+  const expectedSize = positiveByteSize(opts.size)
+  // 响应头长度与清单长度必须一致：既防止错源/旧缓存拼接，也避免把异常长度当正常文件
+  if (expectedSize > 0 && total > 0 && expectedSize !== total) {
+    clearTimeout(timer)
+    try { await res.body?.cancel() } catch {}
+    throw lengthError(`服务器返回的文件大小与清单不一致（清单 ${expectedSize}，响应 ${total}）`, 'size_mismatch')
+  }
+  // 最终应达到的总字节数；响应头未给长度（chunked）时用清单大小兜底
+  const expectedTotal = total || expectedSize
+  const byteLimit = expectedTotal
+  if (byteLimit > 0 && base > byteLimit) {
+    clearTimeout(timer)
+    try { await res.body?.cancel() } catch {}
+    unlinkQuiet(part)
+    if (!opts.__dlwRestarted) return await downloadSingle(url, target, { ...opts, __dlwRestarted: true })
+    throw lengthError(`已有分片长度 ${base} 超出预期 ${byteLimit}，且重新下载仍失败`, 'length_overflow')
+  }
 
   const ws = fs.createWriteStream(part, { flags: append ? 'a' : 'w' })
   let received = base
@@ -990,16 +1088,24 @@ async function downloadSingle(url, target, opts = {}) {
       } else {
         kick(idle, 'idle_timeout', '空闲超时（下载长时间没有数据）')
       }
-      received += chunk.length
+      const nextReceived = received + chunk.length
+      if (byteLimit > 0 && nextReceived > byteLimit) {
+        throw lengthError(`下载长度超出预期（已收到 ${nextReceived}，上限 ${byteLimit}）`, 'length_overflow')
+      }
+      received = nextReceived
 
       if (!ws.write(chunk)) await once(ws, 'drain')
-      if (onProgress) onProgress({ received, total: total || received })
+      if (onProgress) onProgress({ received, total: expectedTotal || received })
     }
     await new Promise((resolve, reject) => ws.end((err) => (err ? reject(err) : resolve())))
   } catch (e) {
     clearTimeout(timer)
     try { await reader.cancel() } catch {}
-    try { ws.destroy() } catch {}
+    if (signal?.aborted) {
+      try { ws.destroy() } catch {}
+    } else {
+      await flushWriteStream(ws)
+    }
     if (signal?.aborted) throw abortError(signal)
     if (!e?.dlwKind && ctrl.signal?.reason?.dlwKind) e = ctrl.signal.reason
     throw classifyNetError(e, { phase, timeout: idle, stage })
@@ -1007,9 +1113,13 @@ async function downloadSingle(url, target, opts = {}) {
   clearTimeout(timer)
 
   if (!received) { unlinkQuiet(part); throw new Error('下载内容为空') }
-  if (Number(opts.size) > 0 && received !== Number(opts.size)) {
-    unlinkQuiet(part)
-    throw new Error(`文件大小与清单不一致（期望 ${opts.size}，实际 ${received}）`)
+  // 长度不符不能改名成成品；保留 .part 供本轮的 Range 重试/后续续传，
+  // 全部源都失败后是否清理由 downloadFileInner 的 keepPartialOnFail 统一决定。
+  if (total > 0 && received !== total) {
+    throw lengthError(`下载长度不符（收到 ${received}，预期 ${total}），已保留分片供续传`, 'length_truncated', { retryable: true })
+  }
+  if (expectedSize > 0 && received !== expectedSize) {
+    throw lengthError(`文件大小与清单不一致（期望 ${expectedSize}，实际 ${received}），已保留分片供续传`, 'length_truncated', { retryable: true })
   }
 
   await verifyFile(part, opts)
@@ -1173,8 +1283,9 @@ async function downloadSegmented(url, target, opts, size) {
           throw err
         }
         const crSeg = parseContentRange(res.headers.get('content-range'))
-        const lenSeg = Number(res.headers.get('content-length') ?? 0)
-        if (!crSeg || crSeg.start !== start || crSeg.end !== end || (crSeg.total && crSeg.total !== size) || (lenSeg && lenSeg !== expect)) {
+        const rawLenSeg = res.headers.get('content-length')
+        const lenSeg = strictContentLength(rawLenSeg)
+        if (!crSeg || crSeg.start !== start || crSeg.end !== end || (crSeg.total && crSeg.total !== size) || lenSeg < 0 || (rawLenSeg != null && lenSeg !== expect)) {
           try { await res.body?.cancel() } catch {}
           throw new Error(`分段响应范围不匹配（期望 ${start}-${end}/${size}，收到 ${res.headers.get('content-range') || '无 Content-Range'}）`)
         }
@@ -1467,7 +1578,7 @@ async function downloadFileInner(input, target, opts = {}) {
         markHostFailure(url)
         const _hostBadNow = isHostPenalized(hostOf(url))
         const _bmclHasAlt = isBmclUrl(url) && sources.slice(si + 1).some((u) => hostOf(u) !== hostOf(url))
-        if (si === 0 && round === 1 && !_hostBadNow && !_bmclHasAlt && !(err?.status >= 400 && err?.status < 500)) {
+        if (si === 0 && round === 1 && !err.noRetry && !_hostBadNow && !_bmclHasAlt && !(err?.status >= 400 && err?.status < 500)) {
           round++
           dlStats.retries++
           try { await sleep(150, signal) } catch (se) {

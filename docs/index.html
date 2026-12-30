@@ -824,7 +824,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq9" role="button" tabindex="0" aria-expanded="false" aria-controls="fa9">V0.1.0 版本有哪些主要变化？</div>
-        <div class="faq-a" id="fa9" role="region" aria-labelledby="fq9">V0.1.0 版本重点修复稳定性问题：本机扫描导入重做为「扫描电脑中的我的世界」，可多选磁盘深度扫描 level.dat 世界、mods 模组、shaderpacks 光影包与 resourcepacks 材质包，扫描与导入均有进度条和取消，世界按副本默认保留 1 个并可再选 1 个；首次启动缺少 Java 25/21 时启动进度条不再停在 5%，会在启动按钮实时显示 Java 下载/解压进度，且下载失败保留 .part 与已完成分片供续传；英文界面侧栏「截图」补全翻译；清理未使用的旧日志读取、旧下载兼容接口与未引用素材。此前修复一并保留：强化 NeoForge 依赖预下载与 jar/模组扫描超时兜底；修复整合包未完成创建实例状态提示、侧栏模组数统计与资源卡片标题挤压；底部下载中心整任务总进度条；基础体验推荐模组新增 Xaero's World Map（按 M 打开全屏地图）；重做启动输入法守护，Ctrl+Space 切回中文输入法后自动恢复英文并关闭游戏窗口输入法，避免移动键被吞导致角色不前进；快照回滚路径校验与备份失败中止、实例与整合包路径安全校验、自动更新镜像覆盖与失败回滚、更新前拦截运行中的游戏和任务、Java 版本匹配统一、在线整合包导入后直接回主页、轻量状态轮询、游戏运行时禁用手动备份、正版令牌并发续期、下载缓存隔离与进度修复、简洁版主页整合包标题、导出整合包加载器版本识别，以及打包源码指纹自动刷新。</div>
+        <div class="faq-a" id="fa9" role="region" aria-labelledby="fq9">V0.1.0 版本重点修复稳定性与安全问题：资源文件名、版本 ID、快照 ID 与存档备份名改为单段白名单校验，阻止相对路径越界重命名/删除并避免快照 ID 为 . 时误删整个快照目录；崩溃日志只允许读取/清空 crash-reports 下的 .txt 并校验真实路径，求助包强制走系统保存对话框；下载仅允许 HTTPS（本机回环测试例外）且重定向后再次校验、严格解析 Content-Length；整合包与更新包解压前拒绝路径穿越、绝对路径、盘符、NTFS 数据流和符号链接条目，应用更新前校验更新包位于更新目录且非符号链接；密钥回退不再写入明文 key，旧密文自动迁移并清理旧 key；主窗口启用 contextIsolation 与 sandbox，禁用 nodeIntegration 与 webviewTag，拦截外部导航与新窗口并拒绝页面权限请求，远程预设地址仅允许 HTTPS。本机扫描导入重做为「扫描电脑中的我的世界」，可多选磁盘深度扫描 level.dat 世界、mods 模组、shaderpacks 光影包与 resourcepacks 材质包，扫描与导入均有进度条和取消，世界按副本默认保留 1 个并可再选 1 个；首次启动缺少 Java 25/21 时启动进度条不再停在 5%，会在启动按钮实时显示 Java 下载/解压进度，且下载失败保留 .part 与已完成分片供续传；英文界面侧栏「截图」补全翻译；清理未使用的旧日志读取、旧下载兼容接口与未引用素材。此前修复一并保留：强化 NeoForge 依赖预下载与 jar/模组扫描超时兜底；修复整合包未完成创建实例状态提示、侧栏模组数统计与资源卡片标题挤压；底部下载中心整任务总进度条；基础体验推荐模组新增 Xaero's World Map（按 M 打开全屏地图）；重做启动输入法守护，Ctrl+Space 切回中文输入法后自动恢复英文并关闭游戏窗口输入法，避免移动键被吞导致角色不前进；快照回滚路径校验与备份失败中止、实例与整合包路径安全校验、自动更新镜像覆盖与失败回滚、更新前拦截运行中的游戏和任务、Java 版本匹配统一、在线整合包导入后直接回主页、轻量状态轮询、游戏运行时禁用手动备份、正版令牌并发续期、下载缓存隔离与进度修复、简洁版主页整合包标题、导出整合包加载器版本识别，以及打包源码指纹自动刷新。</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" id="fq10" role="button" tabindex="0" aria-expanded="false" aria-controls="fa10">中国大陆地区怎么购买正版 Minecraft？</div>
@@ -1200,15 +1200,15 @@ var PREVIEW_DATA = {
   version: "0.1.0",
   displayVersion: "V0.1.0",
   available: true,
-  date: "2026-12-28",
+  date: "2026-12-30",
   fileName: "DLW-0.1.0-win-x64.zip",
-  size: 163520536,
-  sha256: "ae716ed28b0236bcc6181259a377909080b29338b1e7f2cfacf298aec6faa518",
+  size: 163528954,
+  sha256: "63a0aea9b3a7e97291dc75ed5a3766ef6214e6e21bb57f989a11339ab3aabdae",
   url: "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
   sitePackage: {
     fileName: "DLW-0.1.0-win-x64.7z",
-    size: 103688664,
-    sha256: "4819ee44f1e62d1c578937b7fa6ff6725242f1bd90ad2710e8532fb741478ac5",
+    size: 103695547,
+    sha256: "93640a2ca11e2729137158ce45211c6835fc1dc0313a11113624707073c2279d",
     path: "./DLW-0.1.0-win-x64.7z",
     format: "7z"
   },

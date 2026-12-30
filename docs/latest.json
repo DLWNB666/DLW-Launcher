@@ -1,19 +1,19 @@
 {
   "version": "0.1.0",
   "displayVersion": "V0.1.0",
-  "date": "2026-12-28",
+  "date": "2026-12-30",
   "channel": "official",
   "platform": "Windows x64",
   "name": "DLW Launcher",
   "fileName": "DLW-0.1.0-win-x64.zip",
-  "size": 163522322,
-  "sha256": "f10630b350370ee6666930cf225f7f721e44f70670ae8dc50caca54b890e114e",
+  "size": 163528954,
+  "sha256": "63a0aea9b3a7e97291dc75ed5a3766ef6214e6e21bb57f989a11339ab3aabdae",
   "signature": "",
   "url": "https://github.com/DLWNB666/DLW-Launcher/releases/download/v0.1.0/DLW-0.1.0-win-x64.zip",
   "sitePackage": {
     "fileName": "DLW-0.1.0-win-x64.7z",
-    "size": 103689906,
-    "sha256": "dbb8367b9c180644057748a4a8a90283f8a78298790f6bf49769d8ed3f143d29",
+    "size": 103695547,
+    "sha256": "93640a2ca11e2729137158ce45211c6835fc1dc0313a11113624707073c2279d",
     "path": "./DLW-0.1.0-win-x64.7z",
     "format": "7z"
   },
@@ -29,6 +29,9 @@
     "network": "首次运行需联网下载游戏文件、Java 与 Modrinth 资源"
   },
   "changelog": [
+    "安全加固：资源文件名、版本 ID、快照 ID 与存档备份名改为单段白名单校验，阻止通过相对路径越界重命名或删除文件，也避免快照 ID 为 . 时误删整个快照目录；崩溃日志只允许读取与清空 crash-reports 下的 .txt 文件并校验真实路径；求助包强制使用系统保存对话框，不再接受任意输出路径",
+    "下载与更新安全：下载仅允许 HTTPS（本机回环测试例外），重定向后再次校验并拒绝 HTTPS 降级到 HTTP，严格解析 Content-Length；整合包与更新包解压前拒绝路径穿越、绝对路径、盘符、NTFS 数据流和符号链接条目；应用更新前校验更新包位于更新目录的直接子文件且不是符号链接；密钥回退不再写入明文 key，旧密文自动迁移并清理旧 key",
+    "窗口与 IPC 加固：主窗口启用 contextIsolation 与 sandbox，禁用 nodeIntegration 与 webviewTag，拦截外部导航、新窗口与 webview 挂载并拒绝页面权限请求；远程预设地址仅允许 HTTPS，并通过安全下载器拉取",
     "扫描导入重做：在「存档」页顶部提供「扫描电脑中的世界」直达按钮，也可从「目录与日志」页首进入；选择要扫描的磁盘（支持 C 盘及多盘同时勾选），只读深度查找 level.dat 世界、mods 中的 jar、shaderpacks 光影包与 resourcepacks 材质包；扫描和导入都有进度条与取消按钮，世界按副本默认保留 1 个并可再选 1 个，光影包和材质包复制到当前实例并跳过同名文件，复制导入失败自动回滚且不改动原目录",
     "首次启动 Java 进度：缺少 Java 17/21/25 时启动进度条不再停在 5%，启动按钮实时显示 Java 下载/解压百分比；Java 下载失败保留 .part 与已完成分片供下次续传，修复分段失败时已完成分段状态未落盘的问题",
     "界面翻译修复：英文界面侧栏「截图」改为 Screenshots，繁体中文改为「截圖」",
@@ -47,5 +50,5 @@
     "推荐模组与光影：修复 1.20.1 Fabric 推荐安装时 Iris 锁定依赖导致 Sodium 出现两个版本的问题，同一项目已有文件时只跳过重复前置；新增推荐光影包 Complementary Shaders - Reimagined，自动安装到 shaderpacks 并设为当前光影",
     "使用前需先购买正版 Minecraft: Java Edition，并通过 Microsoft 正版账户登录；DLW 不提供绕过正版验证或伪装正版进入在线服务器的功能"
   ],
-  "termsUpdated": "2026-12-28"
+  "termsUpdated": "2026-12-30"
 }

@@ -1,6 +1,6 @@
 # Project & Allowlist Guide — DLW Launcher
 
-**Current public release:** `V0.1.0` (portable ZIP `DLW-0.1.0-win-x64.zip`, 2026-12-28)  
+**Current public release:** `V0.1.0` (portable ZIP `DLW-0.1.0-win-x64.zip`, 2026-12-30)  
 **Allowlist status:** Minecraft: Java Edition Game Service API allowlist review **approved**  
 **Azure Application (client) ID:** `ac80edd2-b80a-43fe-95e9-c7f3b1c7f6a1` (public client identifier, not a secret)  
 **Allowlist compliance contact:** `2162087001@qq.com` · **Public project contact:** `dlwlaunchernb@qq.com`
@@ -44,7 +44,7 @@ This guide maps the source subset published in this repository and explains how 
 ## 4. Downloads, updates and integrity
 
 - **Unified downloader** — `app/downloader.mjs` is the single download implementation used by the launcher. It supports `.part` resume, bounded concurrency/rate limits, source health tracking, multi-source retry and SHA-1/SHA-512 verification before a downloaded file is accepted. `bmclapi2.bangbang93.com` is used only as a fallback mirror for public game metadata/assets and loader metadata; official endpoints are tried first where applicable.
-- **Update manifest** — `latest.json` follows `app/updater-schema.json` and carries `version` (three-part semantic version, e.g. `1.0.0`), `url`, `sha256` (64 hex) and `signature` (empty string; reserved). The launcher downloads the update zip while computing SHA-256 and discards a mismatching file; it re-checks the on-disk zip SHA-256 before applying. Update application excludes `.minecraft` user data and rolls back on copy failure.
+- **Update manifest** — `latest.json` follows `app/updater-schema.json` and carries `version` (three-part semantic version, e.g. `1.0.0`), `url`, `sha256` (64 hex) and `signature` (empty string; reserved). The launcher downloads the update zip while computing SHA-256 and discards a mismatching file; it re-checks the on-disk zip SHA-256 before applying. Update application verifies the package is a direct regular file under the update directory, pre-validates every ZIP entry (rejecting absolute/drive paths, `..` traversal, NTFS streams and symlinks) before extraction, excludes `.minecraft` user data and rolls back on copy failure.
 - **Documented limitation** — as noted in `app/updater-schema.md`, the current version verifies SHA-256 only; the `signature` field is recorded/reserved and public-key signature verification is not yet implemented. This guide does not claim signature verification.
 - **Update sources** — the official update manifest is hosted at `https://dlwnb666.github.io/DLW-Launcher/latest.json`, and release assets are hosted on this project's GitHub Releases (`https://github.com/DLWNB666/DLW-Launcher/releases`). The launcher restricts update package URLs to this project's GitHub Releases (plus local loopback addresses for testing).
 
@@ -69,7 +69,7 @@ Xbox Live / XSTS calls are made through `@xmcl/user` `MicrosoftAuthenticator` (p
 
 **Current release asset** (tag `v0.1.0`):
 
-- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `f10630b350370ee6666930cf225f7f721e44f70670ae8dc50caca54b890e114e`
+- `DLW-0.1.0-win-x64.zip` — portable ZIP only (no installer), SHA-256 `63a0aea9b3a7e97291dc75ed5a3766ef6214e6e21bb57f989a11339ab3aabdae`
 
 The previous allowlist-review build remains available under tag `v0.2.0-allowlist-review` for historical reference.
 
